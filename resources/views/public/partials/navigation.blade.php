@@ -30,8 +30,8 @@
 </style>
 
 <!-- Top bar (Visible on Mobile & Desktop - High z-index so dropdowns stay clickable) -->
-<header class="bg-[#0a0703] border-b border-gold-500/10 text-xs py-1 sm:py-1.5 relative z-[100]">
-    <div class="max-w-7xl mx-auto px-4 flex items-center justify-between">
+<header class="bg-[#0a0703] border-b border-gold-500/10 text-xs h-11 relative z-[100]">
+    <div class="max-w-7xl mx-auto px-4 h-full flex items-center justify-between">
         {{-- Left: Phone & Info --}}
         <div class="flex items-center gap-4 text-gray-400 text-[11px] sm:text-xs">
             <a href="tel:{{ $phone }}" class="inline-flex items-center gap-1.5 min-h-[36px] hover:text-gold-400 transition-colors animate-phone-breathe">
@@ -46,7 +46,7 @@
         <div class="flex items-center gap-2 sm:gap-4 relative z-[100]">
             <!-- Currency Switcher -->
             <div class="relative" x-data="{open: false}" @keydown.escape.window="open = false">
-                <button type="button" @click.stop="open = !open" @click.outside="open = false" aria-label="{{ __('Choose currency') }}" class="flex items-center gap-1 min-h-[36px] px-2.5 py-1 text-gray-300 hover:text-gold-400 font-bold text-[11px] sm:text-xs rounded bg-white/10 border border-white/10 cursor-pointer select-none">
+                <button type="button" @click.stop="open = !open" @click.outside="open = false" aria-label="{{ __('Choose currency') }}" class="flex items-center gap-1 min-h-[44px] min-w-[44px] justify-center px-2.5 py-1 text-gray-300 hover:text-gold-400 font-bold text-[11px] sm:text-xs rounded bg-white/10 border border-white/10 cursor-pointer select-none">
                     <span>{{ session('currency', 'USD') }}</span>
                     <svg class="w-3 h-3 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
@@ -57,7 +57,7 @@
                      x-transition:enter-end="opacity-100 scale-100"
                      class="absolute right-0 top-full mt-1.5 w-32 bg-[#0a0703] border border-gold-500/30 rounded-xl shadow-2xl z-[100] overflow-hidden">
                     @foreach(['USD'=>'USD ($)','EUR'=>'EUR (€)','GBP'=>'GBP (£)','TZS'=>'TZS (Sh)'] as $code=>$label)
-                    <a href="{{ route('currency.switch', $code) }}" class="flex items-center min-h-[40px] px-4 py-2 text-xs text-gray-300 hover:text-gold-400 hover:bg-white/10 transition-colors {{ session('currency', 'USD')===$code?'text-gold-400 bg-white/10 font-bold':'' }}">{{ $label }}</a>
+                    <a href="{{ route('currency.switch', $code) }}" class="flex items-center min-h-[44px] px-4 py-2 text-xs text-gray-300 hover:text-gold-400 hover:bg-white/10 transition-colors {{ session('currency', 'USD')===$code?'text-gold-400 bg-white/10 font-bold':'' }}">{{ $label }}</a>
                     @endforeach
                 </div>
             </div>
@@ -65,7 +65,7 @@
             <!-- Language Switcher -->
             @unless(\App\Helpers\SeoHelper::hasEnglishOnlyContent(request()))
             <div class="relative" x-data="{open: false}" @keydown.escape.window="open = false">
-                <button type="button" @click.stop="open = !open" @click.outside="open = false" aria-label="{{ __('Choose language') }}" class="flex items-center gap-1 min-h-[36px] px-2.5 py-1 text-gray-300 hover:text-gold-400 font-bold text-[11px] sm:text-xs rounded bg-white/10 border border-white/10 cursor-pointer select-none">
+                <button type="button" @click.stop="open = !open" @click.outside="open = false" aria-label="{{ __('Choose language') }}" class="flex items-center gap-1 min-h-[44px] min-w-[44px] justify-center px-2.5 py-1 text-gray-300 hover:text-gold-400 font-bold text-[11px] sm:text-xs rounded bg-white/10 border border-white/10 cursor-pointer select-none">
                     <svg class="w-3.5 h-3.5 text-gold-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9-9c1.657 0 3 1.343 3 3s-1.343 3-3 3m0-6H7m10 0v6m0 6H7m10 0v-6M3 12a9 9 0 019-9m-9 9a9 9 0 009 9m-9-9c1.657 0-3 1.343-3 3s1.343 3 3 3m0-6h10"></path></svg>
                     <span class="uppercase">{{ app()->getLocale() }}</span>
                     <svg class="w-3 h-3 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -76,9 +76,9 @@
                      x-transition:enter-start="opacity-0 scale-95"
                      x-transition:enter-end="opacity-100 scale-100"
                      class="absolute right-0 top-full mt-1.5 w-40 bg-[#0a0703] border border-gold-500/30 rounded-xl shadow-2xl z-[100] overflow-hidden max-h-60 overflow-y-auto">
-                    <p class="px-4 py-2 text-[10px] leading-tight text-gray-400 border-b border-white/10">{{ __('Interface language') }}</p>
+                    <p class="px-4 py-2 text-[10px] leading-tight text-gray-400 border-b border-white/10">{{ __('Interface language - tour content in English') }}</p>
                     @foreach(['en'=>'🇬🇧 English','de'=>'🇩🇪 Deutsch','fr'=>'🇫🇷 Français','es'=>'🇪🇸 Español','it'=>'🇮🇹 Italiano','zh'=>'🇨🇳 中文','nl'=>'🇳🇱 Nederlands'] as $code=>$label)
-                    <a href="{{ route('lang.switch', ['locale' => $code, 'redirect' => request()->getPathInfo()]) }}" class="flex items-center min-h-[40px] px-4 py-2 text-xs text-gray-300 hover:text-gold-400 hover:bg-white/10 transition-colors {{ app()->getLocale() === $code ? 'text-gold-400 bg-white/10 font-bold' : '' }}">{{ $label }}</a>
+                    <a href="{{ route('lang.switch', ['locale' => $code, 'redirect' => request()->getPathInfo()]) }}" class="flex items-center min-h-[44px] px-4 py-2 text-xs text-gray-300 hover:text-gold-400 hover:bg-white/10 transition-colors {{ app()->getLocale() === $code ? 'text-gold-400 bg-white/10 font-bold' : '' }}">{{ $label }}</a>
                     @endforeach
                 </div>
             </div>
@@ -91,7 +91,7 @@
 <nav id="main-nav"
      x-data="{ mobileMenuOpen: false, activeAccordion: null }"
      @keydown.escape.window="mobileMenuOpen = false"
-     class="nav-transparent fixed top-10 sm:top-11 left-0 right-0 z-40 transition-all duration-300">
+     class="nav-transparent fixed top-11 lg:top-11 left-0 right-0 z-50 transition-all duration-300">
     <div class="max-w-7xl mx-auto px-4">
         <div class="flex items-center justify-between py-2 sm:py-3">
             <!-- Logo -->
@@ -162,7 +162,7 @@
                         aria-label="{{ __('Toggle navigation menu') }}"
                         aria-controls="mobile-menu"
                         :aria-expanded="mobileMenuOpen"
-                        class="lg:hidden w-11 h-11 min-h-[44px] min-w-[44px] rounded-xl bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors focus:outline-none cursor-pointer select-none relative z-50">
+                        class="lg:hidden w-11 h-11 min-h-[44px] min-w-[44px] rounded-xl bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors focus:outline-none cursor-pointer select-none">
                     <svg x-show="!mobileMenuOpen" class="w-6 h-6 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     <svg x-show="mobileMenuOpen" x-cloak class="w-6 h-6 text-gold-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
@@ -181,7 +181,7 @@
          x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100 translate-y-0"
          x-transition:leave-end="opacity-0 -translate-y-2"
-         class="lg:hidden bg-[#0a0703]/98 border-t border-gold-500/20 backdrop-blur-2xl max-h-[calc(100vh-100px)] max-h-[calc(100dvh-100px)] overflow-y-auto overscroll-contain pb-8 z-50 shadow-2xl">
+         class="lg:hidden bg-[#0a0703]/98 border-t border-gold-500/20 backdrop-blur-2xl max-h-[calc(100vh-116px)] max-h-[calc(100dvh-116px)] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] z-[70] shadow-2xl">
 
         <div class="max-w-7xl mx-auto px-4 py-6 space-y-4">
             {{-- Navigation Links --}}
@@ -226,8 +226,8 @@
                     <span class="block text-[10px] font-black uppercase tracking-widest text-gold-400 mb-2.5 px-2">{{ __('Language & Currency') }}</span>
                     <div class="grid grid-cols-2 gap-2">
                         {{-- Mobile Currency Switcher --}}
-                        <div x-data="{ open: false }" @keydown.escape.window="open = false" class="relative">
-                            <button type="button" @click="open = !open" class="w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold text-gray-200 cursor-pointer">
+                        <div id="mobile-currency-menu" x-data="{ open: false }" @keydown.escape.window="open = false" class="relative">
+                            <button type="button" @click="open = !open" aria-label="{{ __('Choose currency') }}" class="w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold text-gray-200 cursor-pointer">
                                 <span>{{ session('currency', 'USD') }}</span>
                                 <svg class="w-3.5 h-3.5 text-gold-400 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                             </button>
@@ -239,12 +239,13 @@
                         </div>
 
                         {{-- Mobile Language Switcher --}}
-                        <div x-data="{ open: false }" @keydown.escape.window="open = false" class="relative">
-                            <button type="button" @click="open = !open" class="w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold text-gray-200 cursor-pointer">
+                        <div id="mobile-language-menu" x-data="{ open: false }" @keydown.escape.window="open = false" class="relative">
+                            <button type="button" @click="open = !open" aria-label="{{ __('Choose language') }}" class="w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs font-bold text-gray-200 cursor-pointer">
                                 <span class="uppercase">{{ app()->getLocale() }}</span>
                                 <svg class="w-3.5 h-3.5 text-gold-400 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                             </button>
                             <div x-show="open" @click.outside="open = false" class="mt-1 bg-[#120d06] border border-gold-500/30 rounded-xl overflow-hidden shadow-2xl space-y-1 p-1 max-h-48 overflow-y-auto z-50">
+                                <p class="px-3 py-2 text-[10px] leading-tight text-gray-400 border-b border-white/10">{{ __('Interface language - tour content in English') }}</p>
                                 @foreach(['en'=>'🇬🇧 English','de'=>'🇩🇪 Deutsch','fr'=>'🇫🇷 Français','es'=>'🇪🇸 Español','it'=>'🇮🇹 Italiano','zh'=>'🇨🇳 中文','nl'=>'🇳🇱 Nederlands'] as $code=>$label)
                                 <a href="{{ route('lang.switch', ['locale' => $code, 'redirect' => request()->getPathInfo()]) }}" class="flex items-center min-h-[44px] px-3 py-2 text-xs text-gray-300 hover:text-gold-400 hover:bg-white/10 rounded-lg {{ app()->getLocale() === $code ? 'text-gold-400 bg-white/10 font-bold' : '' }}">{{ $label }}</a>
                                 @endforeach

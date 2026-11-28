@@ -76,7 +76,7 @@ class ChristmasSafariTourSeederTest extends TestCase
         $response->assertOk();
         $response->assertSee('Christmas &amp; New Year Safari in Tanzania 2026/2027', false);
         $response->assertSee('3 Days / 2 Nights', false);
-        $response->assertSee('Bei nafuu zaidi');
+        $response->assertSee('Budget');
         $response->assertSee('Charity Hotel, Arusha');
         $response->assertSee('Omega View Lodge');
         $response->assertSee('Gran Melia Arusha');

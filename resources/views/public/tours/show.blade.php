@@ -1395,14 +1395,6 @@
                             <p class="text-[9px] text-stone-400 mt-1 italic">Select optional extras to recalculate total price</p>
                         </div>
                     @endif
-                                            <span class="font-bold text-stone-900 shrink-0">+${{ number_format($exPrice, 0) }}</span>
-                                        </li>
-                                    @endif
-                                @endforeach
-                            </ul>
-                            <p class="text-[9px] text-stone-400 mt-1.5 italic">Select your preferred extras during checkout</p>
-                        </div>
-                    @endif
 
                     <a :href="bookHref" href="{{ route('booking.create', $tour->slug) }}{{ $defaultSelectedId ? '?tier='.urlencode($defaultSelectedId) : '' }}" class="btn-gold w-full block text-center py-4 rounded-2xl font-black text-sm uppercase tracking-wider shadow-md transition-all mb-6">
                         See dates & prices
