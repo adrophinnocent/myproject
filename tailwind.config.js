@@ -28,7 +28,7 @@ export default {
                 safari: {
                     dark: '#0a0703',
                     mid: '#1a1209',
-                    light: '#8B6914'
+                    light: '#faf9f6'
                 },
                 brand: {
                     50: '#fffbeb',
