@@ -155,6 +155,21 @@
         return is_array($opt) && (! isset($opt['is_active']) || ! empty($opt['is_active'])) && ! empty($opt['name']);
     }));
 
+    $englishTierNames = [
+        'Bei nafuu zaidi' => 'Budget',
+        'Cha kati' => 'Standard',
+        'Cha kati juu' => 'Comfort',
+        'Hadhi ya juu' => 'Premium',
+        'Anasa zaidi' => 'Luxury',
+    ];
+
+    foreach ($activeAccOptions as &$aoItem) {
+        if (isset($englishTierNames[$aoItem['name']])) {
+            $aoItem['name'] = $englishTierNames[$aoItem['name']];
+        }
+    }
+    unset($aoItem);
+
     $defaultAccOption = null;
     foreach ($activeAccOptions as $accOption) {
         if (! empty($accOption['is_default'])) {
@@ -432,6 +447,7 @@
          x-data="{
              tiers: @js($activeAccOptions),
              selectedTierId: '{{ $defaultSelectedId }}',
+             selectedExtrasMap: {},
              symbol: @js(\App\Helpers\Currency::symbol()),
              rate: {{ \App\Helpers\Currency::rate(\App\Helpers\Currency::current()) }},
              decimals: {{ in_array(\App\Helpers\Currency::current(), ['TZS', 'KES', 'UGX'], true) ? 0 : 2 }},
@@ -444,8 +460,27 @@
              get selectedTier() {
                  return (this.tiers || []).find(o => String(o.id) === String(this.selectedTierId)) || null;
              },
+             get extrasTotalUsd() {
+                 let sum = 0;
+                 Object.values(this.selectedExtrasMap || {}).forEach(p => sum += parseFloat(p || 0));
+                 return sum;
+             },
+             get currentTotalUsd() {
+                 const base = this.selectedTier ? parseFloat(this.selectedTier.price || 0) : 0;
+                 return base + this.extrasTotalUsd;
+             },
              get bookHref() {
                  return '{{ route('booking.create', $tour->slug) }}?tier=' + encodeURIComponent(this.selectedTierId);
+             },
+             toggleExtra(id, priceUsd) {
+                 const key = String(id);
+                 if (this.selectedExtrasMap[key]) {
+                     delete this.selectedExtrasMap[key];
+                 } else {
+                     this.selectedExtrasMap[key] = priceUsd;
+                 }
+                 this.selectedExtrasMap = Object.assign({}, this.selectedExtrasMap);
+                 this.syncExternalUi();
              },
              init() {
                  if (!this.selectedTierId && this.tiers.length > 0) {
@@ -455,10 +490,7 @@
                  this.$watch('selectedTierId', () => this.syncExternalUi());
              },
              syncExternalUi() {
-                 const tier = this.selectedTier;
-                 if (!tier) return;
-
-                 const label = this.tierLabel(tier.price);
+                 const label = this.tierLabel(this.currentTotalUsd);
                  ['displayed-tour-price', 'sidebar-tour-price', 'mobile-tour-price'].forEach(id => {
                      const el = document.getElementById(id);
                      if (el) el.textContent = label;
@@ -672,7 +704,7 @@
 
                     <div class="sm:text-right shrink-0">
                         <span class="text-xs text-stone-400 block uppercase font-bold">{{ __('Selected Tier Price') }}</span>
-                        <span class="text-2xl md:text-3xl font-black text-amber-600 font-display" x-text="selectedTier ? tierLabel(selectedTier.price) : ''">{{ $defaultAccOption ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : '' }}</span>
+                        <span class="text-2xl md:text-3xl font-black text-amber-600 font-display" x-text="tierLabel(currentTotalUsd)">{{ $defaultAccOption ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : '' }}</span>
                     </div>
                 </div>
 
@@ -715,20 +747,13 @@
                                            class="w-4 h-4 text-amber-600 focus:ring-amber-500 border-stone-300">
                                 </td>
 
-                                {{-- Option Level Name + Thumbnail --}}
+                                {{-- Option Level Name (Clean, English, No Placeholder Images) --}}
                                 <td class="p-3.5 font-bold text-stone-900">
-                                    <div class="flex items-center gap-3">
-                                        @if(!empty($ao['image']))
-                                            <button type="button" aria-label="{{ __('Open photo of') }} {{ $ao['name'] }}" class="w-10 h-10 rounded-xl border border-stone-200 shadow-2xs shrink-0 cursor-pointer" onclick="event.stopPropagation(); openLightbox('{{ $ao['image'] }}')">
-                                                <img src="{{ $ao['image'] }}" width="80" height="80" alt="{{ $ao['name'] }}" class="w-full h-full object-cover rounded-xl" loading="lazy" decoding="async">
-                                            </button>
+                                    <div>
+                                        <span class="block text-sm sm:text-base font-black text-stone-900">{{ $ao['name'] }}</span>
+                                        @if(!empty($ao['is_default']))
+                                            <span class="inline-block text-[9px] font-black uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800">Popular</span>
                                         @endif
-                                        <div>
-                                            <span class="block text-sm sm:text-base font-black text-stone-900">{{ $ao['name'] }}</span>
-                                            @if(!empty($ao['is_default']))
-                                                <span class="inline-block text-[9px] font-black uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800">Popular</span>
-                                            @endif
-                                        </div>
                                     </div>
                                 </td>
 
@@ -1304,7 +1329,7 @@
                 <div id="booking-card" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/90 shadow-lg relative overflow-hidden">
                     <div class="mb-4">
                         <span class="text-xs font-bold text-stone-900 uppercase tracking-wider">{{ \App\Helpers\Currency::current() }}</span>
-                        <span id="sidebar-tour-price" class="text-3xl md:text-4xl font-black text-stone-900 tracking-tight" x-text="selectedTier ? tierLabel(selectedTier.price) : ''">{{ $defaultAccOption ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : $tour->display_price_formatted }}</span>
+                        <span id="sidebar-tour-price" class="text-3xl md:text-4xl font-black text-stone-900 tracking-tight" x-text="tierLabel(currentTotalUsd)">{{ $defaultAccOption ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : $tour->display_price_formatted }}</span>
                         <span class="text-xs font-semibold text-stone-500">per person</span>
                     </div>
 
@@ -1338,21 +1363,38 @@
                     </div>
 
                     @if(!empty($tour->extras) && is_array($tour->extras) && count($tour->extras) > 0)
-                        <div class="mb-5 p-3.5 bg-[#fcfaf5] border border-[#e8dfcf] rounded-xl text-xs">
-                            <div class="flex items-center justify-between font-bold text-stone-900 mb-1.5">
-                                <span class="flex items-center gap-1.5 text-amber-800 uppercase text-[10px] tracking-wider">
+                        <div class="mb-5 p-3.5 bg-[#fcfaf5] border border-[#e8dfcf] rounded-xl text-xs space-y-2">
+                            <div class="flex items-center justify-between font-bold text-stone-900 pb-1.5 border-b border-[#e8dfcf]">
+                                <span class="flex items-center gap-1.5 text-amber-800 uppercase text-[10px] tracking-wider font-black">
                                     <svg class="w-3.5 h-3.5 text-[#b8920d]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
                                     Optional Extras Available
                                 </span>
                                 <span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-black">{{ count($tour->extras) }}</span>
                             </div>
-                            <ul class="space-y-1 text-[11px] text-stone-600">
-                                @foreach(array_slice($tour->extras, 0, 3) as $ext)
-                                    @php $exName = is_array($ext) ? ($ext['name'] ?? $ext['title'] ?? '') : $ext; @endphp
-                                    @php $exPrice = is_array($ext) ? ($ext['price'] ?? 0) : 0; @endphp
+                            <div class="space-y-1.5">
+                                @foreach($tour->extras as $eIdx => $ext)
+                                    @php
+                                        $exId = 'ext_' . $eIdx;
+                                        $exName = is_array($ext) ? ($ext['name'] ?? $ext['title'] ?? '') : $ext;
+                                        $exPriceUsd = is_array($ext) ? (float)($ext['price'] ?? 0) : 0;
+                                    @endphp
                                     @if($exName)
-                                        <li class="flex justify-between items-center">
-                                            <span class="truncate pr-2">• {{ $exName }}</span>
+                                        <label class="flex items-center justify-between p-2 rounded-lg border transition-all cursor-pointer select-none"
+                                               :class="selectedExtrasMap['{{ $exId }}'] ? 'bg-amber-100/80 border-amber-500 font-bold text-stone-900' : 'bg-white border-stone-200 hover:border-amber-300 text-stone-700'">
+                                            <div class="flex items-center gap-2 min-w-0 pr-1">
+                                                <input type="checkbox"
+                                                       @change="toggleExtra('{{ $exId }}', {{ $exPriceUsd }})"
+                                                       class="w-3.5 h-3.5 text-amber-600 rounded border-stone-300 focus:ring-amber-500 cursor-pointer">
+                                                <span class="text-[11px] leading-tight truncate">{{ $exName }}</span>
+                                            </div>
+                                            <span class="text-xs font-black text-amber-800 shrink-0">+<span x-text="tierLabel({{ $exPriceUsd }})"></span></span>
+                                        </label>
+                                    @endif
+                                @endforeach
+                            </div>
+                            <p class="text-[9px] text-stone-400 mt-1 italic">Select optional extras to recalculate total price</p>
+                        </div>
+                    @endif
                                             <span class="font-bold text-stone-900 shrink-0">+${{ number_format($exPrice, 0) }}</span>
                                         </li>
                                     @endif
