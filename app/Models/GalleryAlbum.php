@@ -12,7 +12,7 @@ class GalleryAlbum extends Model
 {
     use HasSlug, Translatable;
 
-    protected $fillable = ['name', 'slug', 'description', 'cover_image', 'is_published', 'sort_order'];
+    protected $fillable = ['name', 'slug', 'description', 'cover_image', 'cover_alt_text', 'is_published', 'sort_order'];
 
     protected function casts(): array
     {
@@ -32,6 +32,16 @@ class GalleryAlbum extends Model
     public function images(): HasMany
     {
         return $this->hasMany(GalleryImage::class, 'album_id')->orderBy('sort_order');
+    }
+
+    /**
+     * Only photographs cleared for public display, in curator-defined order.
+     */
+    public function publishedImages(): HasMany
+    {
+        return $this->hasMany(GalleryImage::class, 'album_id')
+            ->where('is_published', true)
+            ->orderBy('sort_order');
     }
 
     public function getCoverUrlAttribute(): ?string

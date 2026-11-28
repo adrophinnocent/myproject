@@ -4,6 +4,7 @@ namespace App\Helpers;
 
 use App\Models\Setting;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class AssetHelper
 {
@@ -21,15 +22,84 @@ class AssetHelper
     }
 
     /**
+     * A stored path may live on an externally mounted public disk or in the
+     * local public/storage directory, depending on the deployment.
+     */
+    public static function storedFileExists(?string $path): bool
+    {
+        $path = ltrim((string) $path, '/');
+        if ($path === '') {
+            return false;
+        }
+
+        return file_exists(public_path('storage/'.$path))
+            || file_exists(storage_path('app/public/'.$path))
+            || Storage::disk('public')->exists($path);
+    }
+
+    /**
+     * Build a srcset for an uploaded image when responsive derivatives exist.
+     * Returns an empty string when no variants are available, so templates can
+     * omit the attribute safely.
+     */
+    public static function responsiveSrcset(?string $storagePath, int $fallbackWidth = 2000): string
+    {
+        $storagePath = ltrim((string) $storagePath, '/');
+        if ($storagePath === '') {
+            return '';
+        }
+
+        try {
+            $info = pathinfo($storagePath);
+            $ext = strtolower($info['extension'] ?? '');
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                return '';
+            }
+            $dir = ($info['dirname'] ?? '.') === '.' ? '' : $info['dirname'].'/';
+            $sources = [];
+            foreach ([480, 960, 1600] as $width) {
+                $variant = $dir.($info['filename'] ?? '').'-'.$width.'.'.$ext;
+                if (file_exists(public_path('storage/'.$variant))) {
+                    $sources[] = Storage::disk('public')->url($variant).' '.$width.'w';
+                }
+            }
+            if ($sources === []) {
+                return '';
+            }
+            $sources[] = Storage::disk('public')->url($storagePath).' '.$fallbackWidth.'w';
+
+            return implode(', ', $sources);
+        } catch (\Throwable $e) {
+            Log::error('AssetHelper responsive srcset error: '.$e->getMessage());
+
+            return '';
+        }
+    }
+
+    /**
+     * Convenience wrapper for templates that already hold a storage URL.
+     */
+    public static function responsiveSrcsetFromUrl(?string $url, int $fallbackWidth = 2000): string
+    {
+        $path = parse_url((string) $url, PHP_URL_PATH) ?: '';
+        $prefix = '/storage/';
+
+        return str_starts_with($path, $prefix)
+            ? self::responsiveSrcset(substr($path, strlen($prefix)), $fallbackWidth)
+            : '';
+    }
+
+    /**
      * Get the URL for a banner, trying different extensions.
      */
     public static function getBannerUrl($name, $default = null)
     {
         try {
-            // Check Admin Settings First
+            // Check Admin Settings first, but only when the file really exists.
+            // Stale settings must not produce broken image URLs.
             $settingValue = Setting::get($name);
-            if ($settingValue && is_string($settingValue)) {
-                return asset('storage/'.$settingValue);
+            if ($settingValue && is_string($settingValue) && self::storedFileExists($settingValue)) {
+                return asset('storage/'.ltrim($settingValue, '/'));
             }
 
             $extensions = ['webp', 'jpg', 'jpeg', 'png', 'JPG', 'PNG', 'JPEG', 'WEBP'];

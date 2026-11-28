@@ -1,19 +1,30 @@
 @extends('public.layouts.app')
 @php
-    $seoTitle = trim(strip_tags((string) ($album->name ?: 'Twina Safaris Photo Gallery'))).' Photo Gallery | Twina Safaris';
-    $seoDescription = trim(strip_tags((string) ($album->description ?: '')));
-    if ($seoDescription !== '') {
-        $seoDescription = 'Browse '.$seoDescription.' photos and moments from Twina Safaris in Tanzania.';
-    } else {
-        $seoDescription = 'Browse Twina Safaris photo galleries with wildlife, landscape and travel moments from Tanzania.';
+    $albumName = trim(strip_tags((string) ($album->translate('name') ?: $album->name ?: 'Twina Safaris Photo Gallery')));
+    $seoTitle = \Illuminate\Support\Str::limit($albumName.' Photo Gallery | Twina Safaris', 60, '');
+
+    // Placeholder text such as "sdfgh" is not a description: never publish it
+    // as metadata. Fall back to a short, honest line based on the collection.
+    $realDescription = (string) preg_replace('/\s+/u', ' ', trim(strip_tags((string) ($album->translate('description') ?: $album->description ?: ''))));
+    if (mb_strlen($realDescription) < 20 || ! str_contains($realDescription, ' ')) {
+        $realDescription = 'Wildlife and landscape photographs from a Tanzania safari';
     }
-    if (mb_strlen($seoDescription) < 145) {
-        $seoDescription .= str_repeat(' Explore more safari, trekking and Zanzibar moments.', 4);
-    }
-    $seoDescription = \Illuminate\Support\Str::limit($seoDescription, 158, '');
+    $seoDescription = \Illuminate\Support\Str::limit($albumName.': '.$realDescription, 158, '');
 @endphp
-@section('title', \Illuminate\Support\Str::limit($seoTitle, 60, ''))
+@section('title', $seoTitle)
 @section('meta_description', $seoDescription)
+
+@php
+    $firstImage = $album->publishedImages->first();
+    $cover = $album->cover_url ?: $firstImage?->image_url;
+    $coverAlt = $album->cover_url
+        ? ($album->cover_alt_text ?: $albumName.' photo gallery cover')
+        : ($firstImage?->alt_text ?: $albumName.' safari photograph');
+@endphp
+@if($cover)
+    @section('og_image', $cover)
+    @section('og_image_alt', $coverAlt)
+@endif
 
 @php
     $canonicalUrl = \App\Helpers\SeoHelper::canonicalUrl(request());
@@ -40,11 +51,14 @@
 {{-- Hero Section --}}
 <div class="relative pt-32 pb-20 bg-safari-dark">
     <div class="absolute inset-0 z-0">
-        @php
-            $cover = $album->cover_url ?? ($album->images->first() ? $album->images->first()->image_url : null);
-        @endphp
         @if($cover)
-            <img src="{{ $cover }}" width="1920" height="1080" alt="{{ $album->name }} gallery cover" class="w-full h-full object-cover opacity-30" loading="eager" decoding="async">
+            <img src="{{ $cover }}"
+             srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($cover) }}"
+             sizes="100vw"
+             width="1920" height="1080"
+             alt="{{ $coverAlt }}"
+             class="w-full h-full object-cover opacity-30"
+             loading="eager" fetchpriority="high" decoding="async">
         @endif
         <div class="absolute inset-0 bg-gradient-to-t from-safari-dark to-transparent"></div>
     </div>
@@ -70,7 +84,7 @@
 
 {{-- Gallery Grid --}}
 <div class="max-w-7xl mx-auto px-4 py-24 bg-white min-h-[500px]">
-    @php $allImages = $album->images; @endphp
+    @php $allImages = $album->publishedImages; @endphp
 
     @if($allImages->count() > 0)
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
@@ -79,12 +93,14 @@
                     <a href="{{ $image->image_url }}"
                        class="glightbox group block relative rounded-[2.5rem] overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-700 bg-gray-50 border border-gray-100"
                        data-gallery="gallery-{{ $album->id }}"
-                       data-title="{{ $image->caption ?? '' }}">
+                       data-title="{{ $image->alt_text ?: $image->caption ?: ($albumName.' gallery photograph') }}">
 
                         <div class="relative pb-[125%] w-full h-0">
                             <img src="{{ $image->image_url }}"
+                                 srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($image->image_url) }}"
+                                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                  width="800" height="1000"
-                                 alt="{{ $image->caption ?? ($album->name . ' gallery photo') }}"
+                                 alt="{{ $image->alt_text ?: $image->caption ?: ($albumName.' gallery photograph') }}"
                                  class="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
                                  loading="lazy" decoding="async">
                         </div>
@@ -105,8 +121,8 @@
     @else
         <div class="text-center py-40 bg-gray-50 rounded-[4rem] border-2 border-dashed border-gray-200">
             <div class="text-9xl mb-10 grayscale opacity-20">📸</div>
-            <h2 class="font-display text-3xl font-black text-gray-800">{{ __('This collection is coming soon') }}</h2>
-            <p class="text-gray-500 mt-4 max-w-md mx-auto">{{ __('Our photographers are currently uploading high-resolution frames to this album. Please check back in a few moments.') }}</p>
+            <h2 class="font-display text-3xl font-black text-gray-800">{{ __('No photos in this collection yet') }}</h2>
+            <p class="text-gray-500 mt-4 max-w-md mx-auto">{{ __('This album does not have any published photographs yet. Explore the other collections for wildlife and landscape images from our Tanzania safaris.') }}</p>
             <a href="{{ route('gallery.index') }}" class="btn-gold inline-block mt-12 px-10 py-5 rounded-full text-xs font-black uppercase tracking-widest shadow-xl">{{ __('Explore Other Collections') }}</a>
         </div>
     @endif

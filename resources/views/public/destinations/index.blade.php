@@ -27,7 +27,13 @@
             @foreach($destinations as $destination)
             <div class="group bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-2xl transition-all duration-500">
                 <a href="{{ route('tours.index', ['destination' => $destination->id]) }}" class="block relative h-80 overflow-hidden">
-                    <img src="{{ $destination->featured_image_url }}" width="800" height="600" alt="{{ $destination->name }} safari landscape" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" loading="lazy" decoding="async">
+                    <img src="{{ $destination->featured_image_url }}"
+                         srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($destination->featured_image_url) }}"
+                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                         width="800" height="600"
+                         alt="{{ $destination->name }} safari landscape"
+                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                         loading="lazy" decoding="async">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-80 group-hover:opacity-100 transition-opacity"></div>
                     <div class="absolute inset-0 flex flex-col justify-end p-8">
                         <span class="text-gold-400 text-xs font-bold uppercase tracking-widest mb-2">{{ $destination->country }}</span>
@@ -53,7 +59,7 @@
 {{-- CTA Section --}}
 <section class="py-20 bg-safari-dark relative overflow-hidden">
     <div class="absolute inset-0 opacity-10">
-        <img src="{{ asset('images/pattern.png') }}" width="1200" height="800" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async">
+        <img src="{{ asset('images/banners/hero_fallback.webp') }}" width="1920" height="1282" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async">
     </div>
     <div class="max-w-4xl mx-auto px-4 text-center relative z-10">
         <h2 class="font-display text-3xl md:text-5xl text-white font-bold mb-6">Can't decide where to go?</h2>

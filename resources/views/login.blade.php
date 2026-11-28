@@ -13,36 +13,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-    tailwind.config = {
-        theme: {
-            extend: {
-                colors: {
-                    brand: {
-                        50:  '#edfaf3',
-                        100: '#c8f5da',
-                        200: '#9aecb8',
-                        300: '#5dd98a',
-                        400: '#28c268',
-                        500: '#1a9b50',
-                        600: '#147a3e',
-                        700: '#0f5a2e',
-                        800: '#0a3d1f',
-                        900: '#052010',
-                    }
-                },
-                fontFamily: {
-                    display: ['"Outfit"','system-ui','sans-serif'],
-                    body:    ['"Outfit"','system-ui','sans-serif'],
-                }
-            }
-        }
-    }
-    </script>
+    <!-- Locally built Tailwind CSS; the green brand palette lives in tailwind.config.js as `loginbrand`. -->
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
+        /* Preserve this screen's original Outfit typography. */
+        .font-display, .font-body { font-family: 'Outfit', system-ui, sans-serif !important; }
+
         :root {
             --clay-bg: #ffffff;
             --clay-shadow-out: 20px 20px 60px #d1d9e6, -20px -20px 60px #ffffff;
@@ -114,22 +91,22 @@
     <main id="main-content" class="w-full max-w-5xl flex flex-col md:flex-row clay-container overflow-hidden">
 
         <!-- Left Side - Decorative -->
-        <div class="hidden md:flex md:w-5/12 bg-gradient-to-br from-brand-600 to-brand-900 p-12 flex-col justify-center items-center text-white clay-side-dark z-10">
+        <div class="hidden md:flex md:w-5/12 bg-gradient-to-br from-loginbrand-600 to-loginbrand-900 p-12 flex-col justify-center items-center text-white clay-side-dark z-10">
             <div class="text-center animate-float">
                 <div class="w-28 h-28 mx-auto mb-8 bg-white/10 rounded-[35px] flex items-center justify-center shadow-2xl border border-white/20 backdrop-blur-md">
                     <span class="text-5xl">🦁</span>
                 </div>
                 <p class="text-4xl font-extrabold mb-4 tracking-tight">Twinasafaris</p>
-                <p class="text-brand-100 text-lg font-medium mb-2 uppercase tracking-widest">Admin Dashboard</p>
-                <div class="w-12 h-1.5 bg-brand-400 mx-auto mb-6 rounded-full"></div>
-                <p class="text-sm text-brand-200/80 leading-relaxed max-w-[250px]">Welcome back! Manage your safari business with ease.</p>
+                <p class="text-loginbrand-100 text-lg font-medium mb-2 uppercase tracking-widest">Admin Dashboard</p>
+                <div class="w-12 h-1.5 bg-loginbrand-400 mx-auto mb-6 rounded-full"></div>
+                <p class="text-sm text-loginbrand-200/80 leading-relaxed max-w-[250px]">Welcome back! Manage your safari business with ease.</p>
             </div>
         </div>
 
         <!-- Right Side - Login Form -->
         <div class="w-full md:w-7/12 p-8 md:p-16 z-10">
             <div class="mb-10 md:hidden text-center">
-                <div class="w-16 h-16 bg-brand-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <div class="w-16 h-16 bg-loginbrand-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
                     <span class="text-3xl">🦁</span>
                 </div>
                 <p class="text-2xl font-bold text-gray-900 leading-tight">Twinasafaris Admin</p>
@@ -164,7 +141,7 @@
                     <label for="email" class="block text-sm font-bold text-gray-700 mb-3 ml-2">Email Address</label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-                            <svg class="w-5 h-5 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-5 h-5 text-loginbrand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 0 9 9 0 009 0zm-4.5 7.5a2.5 2.5 0 005 0v-1.5" />
                             </svg>
                         </div>
@@ -179,7 +156,7 @@
                     <label for="password" class="block text-sm font-bold text-gray-700 mb-3 ml-2">Password</label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-                            <svg class="w-5 h-5 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-5 h-5 text-loginbrand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                             </svg>
                         </div>
@@ -195,16 +172,16 @@
                         <div class="relative">
                             <input type="checkbox" id="remember" name="remember" class="w-5 h-5 opacity-0 absolute cursor-pointer">
                             <div class="w-5 h-5 bg-white rounded-md clay-input flex items-center justify-center border-none transition-all group-hover:scale-110">
-                                <div class="w-2.5 h-2.5 bg-brand-500 rounded-sm opacity-0 check-mark"></div>
+                                <div class="w-2.5 h-2.5 bg-loginbrand-500 rounded-sm opacity-0 check-mark"></div>
                             </div>
                         </div>
-                        <span class="text-sm text-gray-600 font-bold group-hover:text-brand-600 transition-colors">Remember me</span>
+                        <span class="text-sm text-gray-600 font-bold group-hover:text-loginbrand-600 transition-colors">Remember me</span>
                     </label>
                     <style>input:checked + div .check-mark { opacity: 1 !important; }</style>
                 </div>
 
                 <!-- Login Button -->
-                <button type="submit" class="w-full bg-gradient-to-r from-brand-500 to-brand-600 py-4.5 rounded-[22px] text-white font-extrabold text-lg uppercase tracking-wider clay-button flex items-center justify-center gap-3" style="padding-top: 1.125rem; padding-bottom: 1.125rem;">
+                <button type="submit" class="w-full bg-gradient-to-r from-loginbrand-500 to-loginbrand-600 py-4.5 rounded-[22px] text-white font-extrabold text-lg uppercase tracking-wider clay-button flex items-center justify-center gap-3" style="padding-top: 1.125rem; padding-bottom: 1.125rem;">
                     <span>Sign In</span>
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -214,7 +191,7 @@
 
             <!-- Footer Links -->
             <div class="mt-12 flex flex-col items-center gap-5">
-                <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-brand-600 transition-colors">
+                <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-loginbrand-600 transition-colors">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                     Back to website
                 </a>

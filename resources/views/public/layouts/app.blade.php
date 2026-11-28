@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     {{-- SEO Meta Tags --}}
@@ -30,6 +30,12 @@
     @endphp
     <link rel="canonical" href="{{ $canonical }}">
 
+    {{-- Canonical/Open Graph defaults must match the document title and description. --}}
+    @php
+        $defaultTitle = trim(app('view')->yieldContent('title')) ?: \App\Models\Setting::get('seo_title', config('app.name', 'Twina Safaris'));
+        $defaultDescription = trim(app('view')->yieldContent('meta_description')) ?: \App\Models\Setting::get('meta_description', 'Explore Africa\'s finest safari experiences with Twina Safaris.');
+    @endphp
+
     {{-- Meta Robots: private flows and filters stay out of the index --}}
     @hasSection('meta_robots')
         <meta name="robots" content="@yield('meta_robots')">
@@ -45,21 +51,21 @@
     <link rel="dns-prefetch" href="https://connect.facebook.net">
     <link rel="dns-prefetch" href="https://www.google-analytics.com">
     <link rel="dns-prefetch" href="https://fonts.googleapis.com">
-    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 
-    {{-- Favicon --}}
+    {{-- Favicon / PWA icons. CSP is sent once by SecurityHeaders middleware. --}}
     @php $favicon = \App\Helpers\AssetHelper::getFaviconUrl(); @endphp
     <link rel="icon" type="image/x-icon" href="{{ $favicon }}">
-    <link rel="apple-touch-icon" href="{{ $favicon }}">
-    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('icons/icon-192.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('icons/icon-192.png') }}">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
     <meta name="theme-color" content="#D4AF37">
 
     {{-- Open Graph / Facebook --}}
     <meta property="og:type"        content="@yield('og_type', 'website')">
     <meta property="og:url"         content="{{ $canonical }}">
     <meta property="og:site_name"   content="{{ \App\Models\Setting::get('site_name', 'Twina Safaris') }}">
-    <meta property="og:title"       content="@yield('title', \App\Models\Setting::get('seo_title', config('app.name')))">
-    <meta property="og:description" content="@yield('meta_description', \App\Models\Setting::get('meta_description'))">
+    <meta property="og:title"       content="{{ $defaultTitle }}">
+    <meta property="og:description" content="{{ $defaultDescription }}">
     <meta property="og:image"       content="@yield('og_image', \App\Helpers\AssetHelper::getOgImageUrl())">
     <meta property="og:image:alt"   content="@yield('og_image_alt', 'Twina Safaris safari and trekking in Tanzania')">
     <meta property="og:locale"      content="{{ \App\Helpers\SeoHelper::ogLocale($seoLocale) }}">
@@ -68,8 +74,8 @@
     {{-- Twitter --}}
     <meta name="twitter:card"        content="summary_large_image">
     <meta name="twitter:url"         content="{{ $canonical }}">
-    <meta name="twitter:title"       content="@yield('title', \App\Models\Setting::get('seo_title', config('app.name')))">
-    <meta name="twitter:description" content="@yield('meta_description', \App\Models\Setting::get('meta_description'))">
+    <meta name="twitter:title"       content="{{ $defaultTitle }}">
+    <meta name="twitter:description" content="{{ $defaultDescription }}">
     <meta name="twitter:image"       content="@yield('og_image', \App\Helpers\AssetHelper::getOgImageUrl())">
     <meta name="twitter:image:alt"   content="@yield('og_image_alt', 'Twina Safaris safari and trekking in Tanzania')">
     <meta name="twitter:site"        content="@TwinaSafaris">
@@ -202,40 +208,13 @@
     {{-- SEO Schema --}}
     @yield('schema')
 
-    {{-- Fonts & CSS --}}
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    {{-- Fonts: two brand families only, non-blocking with a no-JS fallback. --}}
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript>
-        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     </noscript>
 
-    {{-- Tailwind CSS CDN Fallback for Production --}}
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              'safari-dark': '#0a0a0a',
-              'safari-light': '#faf9f6',
-              'gold': {
-                50: '#fcfaf7',
-                100: '#fbf4dc',
-                400: '#e5c358',
-                500: '#D4AF37',
-                600: '#8A6D0B',
-                700: '#704f0f',
-              }
-            },
-            fontFamily: {
-              display: ['Playfair Display', 'serif'],
-              body: ['Inter', 'sans-serif'],
-              serifTitle: ['Cormorant Garamond', 'serif'],
-            }
-          }
-        }
-      }
-    </script>
-
+    {{-- All styling comes from the local Tailwind/Vite build. No runtime CDN compiler. --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
@@ -256,10 +235,13 @@
         .nav-scrolled { background: rgba(10, 7, 3, 0.96) !important; backdrop-filter: blur(20px); border-bottom: 1px solid rgba(212, 175, 55, 0.2); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5); transition: all 0.4s ease; }
         .btn-gold { background: linear-gradient(135deg,#D4AF37,#8A6D0B); color:#1a1209; transition: all 0.3s; }
         .btn-gold:hover { transform:translateY(-2px); box-shadow:0 8px 25px rgba(212,175,55,0.4); }
-        .btn-outline-gold { border:2px solid #8A6D0B; color:#8A6D0B; transition: all 0.3s; }
-        .btn-outline-gold:hover { background:#8A6D0B; color:#ffffff; }
+        {{-- Contrast-safe overrides: light gold on dark surfaces, dark gold on light. --}}
+        .btn-outline-gold { border:2px solid #e3b81a; color:#f4e48a; transition: all 0.3s; }
+        .btn-outline-gold:hover { background:#e3b81a; color:#1a1209; }
         .text-gold-600 { color: #8A6D0B !important; }
-        {{-- Preserve the exact shades used by the former CDN config. --}}
+        .bg-safari-dark .text-gold-600,
+        footer .text-gold-600,
+        header .text-gold-600 { color: #e3b81a !important; }
         .bg-gold-600 { background-color: #8A6D0B !important; }
         .to-gold-600 { --tw-gradient-to: #8A6D0B !important; }
         .text-gold-700 { color: #704f0f !important; }
@@ -547,16 +529,16 @@
     </main>
 
     <!-- Floating WhatsApp & AI Chat -->
+    {{-- Launchers are visible in server-rendered HTML; Alpine only enhances them.
+         Keeping x-cloak off this container prevents a zero-width/height widget
+         when the JS bundle is slow or fails to load. --}}
     <div x-data="{
-        showWidgets: false,
+        showWidgets: true,
         isChatOpen: false,
         isAiOpen: false,
         messages: [],
         userInput: '',
         isLoading: false,
-        init() {
-            setTimeout(() => { this.showWidgets = true; }, 3000);
-        },
         async sendMessage() {
             if (!this.userInput.trim() || this.isLoading) return;
 
@@ -598,12 +580,12 @@
         }
     }"
     x-show="showWidgets"
-    x-cloak
     role="region"
     aria-label="{{ __('Safari assistance widgets') }}"
-    class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 items-end">
+    class="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))] z-50 flex flex-col gap-3 items-end">
         <!-- AI Chat Widget -->
-        <div x-show="isAiOpen"
+        <div id="ai-chat-panel"
+             x-show="isAiOpen"
              x-cloak
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 scale-90 translate-y-4"
@@ -647,7 +629,7 @@
                         </div>
                     </div>
                 </template>
-                <div x-show="isLoading" class="mr-auto text-left" x-cloak>
+                <div x-show="isLoading" class="mr-auto text-left" x-cloak role="status" aria-live="polite" aria-label="{{ __('Twina AI Assistant is typing') }}">
                     <div class="bg-white text-gray-700 p-3 rounded-xl rounded-tl-none shadow-sm inline-block border border-gray-100">
                         <div class="flex gap-1">
                             <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></div>
@@ -680,6 +662,8 @@
         <!-- AI Chat Button -->
         <button @@click="isAiOpen = !isAiOpen; isChatOpen = false"
                 aria-label="{{ __('Toggle AI safari assistant') }}"
+                aria-controls="ai-chat-panel"
+                aria-expanded="false"
                 :aria-expanded="isAiOpen.toString()"
                 class="w-14 h-14 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-xl flex items-center justify-center hover:scale-110 transition-all ring-4 ring-white/50">
             <svg x-show="!isAiOpen" class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -691,7 +675,7 @@
         </button>
 
         <!-- WhatsApp Button -->
-        <a href="https://wa.me/255795482197?text=Hello%20Twina%20Safaris%2C%20I%27m%20interested%20in%20your%20tours!"
+        <a href="https://wa.me/{{ \App\Models\Setting::get('site_whatsapp', '255795482197') }}?text={{ rawurlencode(__('Hello Twina Safaris, I\'m interested in your tours!')) }}"
            target="_blank"
            rel="noopener noreferrer"
            aria-label="{{ __('Chat with us on WhatsApp') }}"
@@ -701,12 +685,24 @@
         </a>
     </div>
 
+    {{-- Functional fallback when JavaScript is unavailable: real links, not dead buttons. --}}
+    <noscript>
+        <div class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50 flex flex-col gap-2 items-end">
+            <a href="https://wa.me/{{ \App\Models\Setting::get('site_whatsapp', '255795482197') }}"
+               class="w-14 h-14 rounded-full bg-[#25D366] text-white shadow-xl flex items-center justify-center font-bold text-xs"
+               aria-label="{{ __('Chat with us on WhatsApp') }}">WA</a>
+            <a href="{{ route('contact.index') }}"
+               class="w-14 h-14 rounded-full bg-safari-dark text-white shadow-xl flex items-center justify-center font-bold text-xs"
+               aria-label="{{ __('Contact Twina Safaris') }}">{{ __('Contact') }}</a>
+        </div>
+    </noscript>
+
     {{-- GDPR Cookie Consent Banner --}}
     <div x-data="{ accepted: localStorage.getItem('cookieConsent') === 'accepted' }"
          x-show="!accepted" x-cloak x-transition
          role="region"
          aria-label="{{ __('Cookie and privacy notice') }}"
-         class="fixed bottom-4 left-4 right-4 md:left-6 md:right-auto md:max-w-md bg-[#0a0703] border border-gold-500/30 text-white p-5 rounded-2xl shadow-2xl z-50 flex flex-col gap-3">
+         class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 right-[5.5rem] md:left-6 md:right-auto md:max-w-md bg-[#0a0703] border border-gold-500/30 text-white p-5 rounded-2xl shadow-2xl z-50 flex flex-col gap-3">
         <div class="flex items-start gap-3">
             <div class="w-8 h-8 rounded-full bg-gold-500/20 text-gold-400 flex items-center justify-center shrink-0 text-sm font-bold">🍪</div>
             <div>
@@ -718,7 +714,7 @@
         </div>
         <div class="flex items-center gap-2 justify-end pt-1">
             <button @click="localStorage.getItem('cookieConsent') ? null : localStorage.setItem('cookieConsent', 'accepted'); accepted = true"
-                    class="px-5 py-2 bg-gold-500 hover:bg-gold-600 text-safari-dark font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow">
+                    class="min-h-[44px] px-5 py-2 bg-gold-500 hover:bg-gold-600 text-safari-dark font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow">
                 Accept Cookies
             </button>
         </div>

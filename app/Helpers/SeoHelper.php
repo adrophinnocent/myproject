@@ -138,6 +138,45 @@ class SeoHelper
         return $locale !== null && in_array($locale, self::supportedLocales(), true);
     }
 
+    /**
+     * Build a unique, bounded page title. A brand suffix is added only when the
+     * content title does not already carry it, so pages stay distinguishable.
+     */
+    public static function pageTitle(?string $title, string $brand = 'Twina Safaris', int $max = 60): string
+    {
+        $title = trim(strip_tags((string) $title));
+        if ($title === '') {
+            return $brand;
+        }
+        if (str_contains($title, $brand)) {
+            return mb_strlen($title) > $max ? mb_substr($title, 0, $max - 1).'…' : $title;
+        }
+
+        $suffix = ' | '.$brand;
+        $room = max(1, $max - mb_strlen($suffix));
+        $base = mb_strlen($title) > $room ? rtrim(mb_substr($title, 0, $room)) : $title;
+
+        return $base.$suffix;
+    }
+
+    /**
+     * Build a unique, useful description. Short content is completed with one
+     * subject-specific sentence instead of repeating generic filler.
+     */
+    public static function contentDescription(?string $description, string $completion, int $min = 100, int $max = 158): string
+    {
+        $text = trim(strip_tags((string) $description));
+        if (mb_strlen($text) < $min) {
+            $separator = $text === '' || str_ends_with($text, '.') ? ' ' : '. ';
+            $text = $text.$separator.trim($completion);
+        }
+        if (mb_strlen($text) > $max) {
+            $text = rtrim(mb_substr($text, 0, $max - 1)).'…';
+        }
+
+        return $text;
+    }
+
     public static function ogLocale(string $locale): string
     {
         return match ($locale) {

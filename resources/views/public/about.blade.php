@@ -16,10 +16,12 @@
 {{-- 1. HERO BANNER --}}
 <div class="relative h-[70vh] min-h-[500px] flex items-center bg-safari-dark overflow-hidden text-center">
     <img src="{{ \App\Helpers\AssetHelper::getBannerUrl('about_banner') }}"
+         srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl(\App\Helpers\AssetHelper::getBannerUrl('about_banner')) }}"
+         sizes="100vw"
          width="1920" height="1080"
-         alt=""
+         alt="Twina Safaris team and Tanzania wilderness"
          class="absolute inset-0 w-full h-full object-cover"
-         loading="eager" decoding="async">
+         loading="eager" fetchpriority="high" decoding="async">
     <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/20 to-transparent"></div>
     <div class="relative z-10 max-w-7xl mx-auto px-4">
         <span class="inline-block text-gold-400 text-xs font-black uppercase tracking-[0.5em] mb-6 animate-pulse bg-black/30 backdrop-blur-sm px-6 py-2 rounded-full border border-gold-500/20">
@@ -88,7 +90,7 @@
                 <div class="relative group">
                     <div class="absolute -inset-4 bg-gold-500/10 rounded-full blur-2xl group-hover:bg-gold-500/20 transition-all"></div>
                     <div class="relative aspect-square rounded-full overflow-hidden shadow-2xl border-4 border-white ring-8 ring-gold-50">
-                        <img src="{{ asset('images/founder.jpg') }}"
+                        <img src="{{ asset('images/founder.webp') }}"
                              width="800" height="800"
                              onerror="this.src='{{ asset('images/logo.png') }}'"
                              class="w-full h-full object-cover"

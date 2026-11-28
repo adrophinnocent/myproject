@@ -39,4 +39,29 @@ return [
         'key' => env('OPENAI_API_KEY'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Card payments (hosted checkout)
+    |--------------------------------------------------------------------------
+    |
+    | DISABLED BY DEFAULT. No merchant credentials are stored in this repository.
+    | Enable only after a verified merchant account and live keys have been
+    | provisioned in the production secret manager. The public key is kept here
+    | for completeness; hosted checkout itself is created server-side with the
+    | secret key, so no card data ever touches this application.
+    |
+    */
+    'payments' => [
+        'card_enabled' => env('PAYMENT_CARD_ENABLED', false),
+        'provider' => env('PAYMENT_CARD_PROVIDER', 'flutterwave'),
+
+        'flutterwave' => [
+            'public_key' => env('FLW_PUBLIC_KEY'),
+            'secret_key' => env('FLW_SECRET_KEY'),
+            'webhook_secret' => env('FLW_WEBHOOK_SECRET'),
+            'api_url' => env('FLW_API_URL', 'https://api.flutterwave.com/v3'),
+            'checkout_host' => 'checkout.flutterwave.com',
+        ],
+    ],
+
 ];

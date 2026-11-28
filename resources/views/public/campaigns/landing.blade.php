@@ -1,14 +1,13 @@
 @extends('public.layouts.app')
 
 @php
-    $seoTitle = trim(strip_tags((string) ($campaign->title ?: 'Special Safari Offer')));
-    $seoDescription = trim(strip_tags((string) ($campaign->description ?: '')));
-    if (mb_strlen($seoDescription) < 145) {
-        $seoDescription .= str_repeat(' Explore this limited safari offer with Twina Safaris.', 5);
-    }
-    $seoDescription = \Illuminate\Support\Str::limit($seoDescription, 158, '');
+    $seoTitle = \App\Helpers\SeoHelper::pageTitle($campaign->title ?: 'Special Safari Offer');
+    $seoDescription = \App\Helpers\SeoHelper::contentDescription(
+        $campaign->description,
+        sprintf('Discover %s with Twina Safaris: local guides, transparent pricing and a tailored Tanzania itinerary.', $campaign->title ?? 'this safari offer')
+    );
 @endphp
-@section('title', \Illuminate\Support\Str::limit($seoTitle, 60, ''))
+@section('title', $seoTitle)
 @section('meta_description', $seoDescription)
 
 @section('og_image', $campaign->image_url)

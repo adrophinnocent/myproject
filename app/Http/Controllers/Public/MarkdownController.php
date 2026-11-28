@@ -290,6 +290,7 @@ class MarkdownController extends Controller
         }
 
         $lines[] = '';
+
         return $this->response(implode("\n", $lines), $site.'/blog');
     }
 

@@ -21,7 +21,13 @@
 
 @section('content')
 <div class="relative h-[40vh] min-h-80 flex items-center bg-safari-dark">
-    <img src="{{ \App\Helpers\AssetHelper::getBannerUrl('contact_banner') }}" width="1920" height="1080" alt="" class="absolute inset-0 w-full h-full object-cover opacity-60" loading="eager" decoding="async">
+    <img src="{{ \App\Helpers\AssetHelper::getBannerUrl('contact_banner') }}"
+         srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl(\App\Helpers\AssetHelper::getBannerUrl('contact_banner')) }}"
+         sizes="100vw"
+         width="1920" height="1080"
+         alt="Tanzania safari landscape behind the Twina Safaris contact page"
+         class="absolute inset-0 w-full h-full object-cover opacity-60"
+         loading="eager" fetchpriority="high" decoding="async">
     <div class="absolute inset-0 bg-black/40"></div>
     <div class="absolute inset-0 flex items-end">
         <div class="max-w-7xl mx-auto px-4 pb-12 w-full text-center md:text-left">

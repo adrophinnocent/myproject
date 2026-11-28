@@ -55,6 +55,7 @@ class Booking extends Model
         'flexible_dates',
         'special_requests',
         'accommodation_preference',
+        'pickup_location',
         'status',
         'total_price',
         'selected_accommodation_tier',

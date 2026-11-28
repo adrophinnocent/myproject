@@ -2,6 +2,18 @@
 @section('title', 'Visual Journey - Twina Safaris Photo Gallery')
 @section('meta_description', 'Browse Twina Safaris photos of Serengeti wildlife, Ngorongoro landscapes, Kilimanjaro treks and Zanzibar beaches, then plan your own Tanzania journey.')
 
+@php
+    $ogAlbum = $albums->first();
+    $ogImage = $ogAlbum ? ($ogAlbum->cover_url ?: $ogAlbum->publishedImages->first()?->image_url) : null;
+    $ogAlt = $ogAlbum
+        ? ($ogAlbum->cover_alt_text ?: $ogAlbum->name.' photo gallery cover')
+        : 'Twina Safaris photo gallery from Tanzania';
+@endphp
+@if($ogImage)
+    @section('og_image', $ogImage)
+    @section('og_image_alt', $ogAlt)
+@endif
+
 @section('schema')
     @include('public.partials.schema-breadcrumb', [
         'crumbs' => [
@@ -40,11 +52,21 @@
                     {{-- Album Image Container --}}
                     <div class="relative h-[400px] overflow-hidden">
                         @php
-                            $coverImg = $album->cover_url ?? ($album->images->first() ? $album->images->first()->image_url : null);
+                            $firstImage = $album->publishedImages->first();
+                            $coverImg = $album->cover_url ?: $firstImage?->image_url;
+                            $coverAlt = $album->cover_url
+                                ? ($album->cover_alt_text ?: $album->name.' photo gallery cover')
+                                : ($firstImage?->alt_text ?: $album->name.' safari photograph');
                         @endphp
 
                         @if($coverImg)
-                            <img src="{{ $coverImg }}" width="500" height="400" alt="{{ $album->name }}" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" loading="lazy" decoding="async">
+                            <img src="{{ $coverImg }}"
+                                 srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($coverImg) }}"
+                                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                                 width="500" height="400"
+                                 alt="{{ $coverAlt }}"
+                                 class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                                 loading="lazy" decoding="async">
                         @else
                             <div class="w-full h-full bg-gray-100 flex items-center justify-center">🦁</div>
                         @endif
@@ -56,7 +78,7 @@
                         <div class="absolute inset-0 p-8 flex flex-col justify-end transform transition-transform duration-500">
                             <div class="flex items-center gap-3 mb-4">
                                 <span class="px-4 py-1.5 bg-gold-500 text-safari-dark text-[10px] font-black uppercase tracking-widest rounded-full shadow-lg">
-                                    {{ $album->images->count() }} {{ __('Frames') }}
+                                    {{ $album->published_images_count ?? $album->publishedImages->count() }} {{ __('Frames') }}
                                 </span>
                             </div>
                             <h2 class="font-display text-3xl font-black text-white leading-tight group-hover:text-gold-400 transition-colors mb-2">

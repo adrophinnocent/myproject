@@ -1,0 +1,1802 @@
+[
+  {
+    "innerWidth": 320,
+    "scrollWidth": 320,
+    "bodyScrollWidth": 320,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 240,
+      "y": 492,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 389,
+      "w": 216,
+      "h": 236
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Safari costs",
+        "h": 24,
+        "w": 70
+      },
+      {
+        "tag": "A",
+        "label": "Best time to visit",
+        "h": 24,
+        "w": 97
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar",
+    "device": "320-narrow-android",
+    "page": "home",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 320,
+    "scrollWidth": 320,
+    "bodyScrollWidth": 320,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 240,
+      "y": 492,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 389,
+      "w": 216,
+      "h": 236
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 40,
+        "w": 48
+      },
+      {
+        "tag": "A",
+        "label": "Tours",
+        "h": 40,
+        "w": 55
+      },
+      {
+        "tag": "INPUT",
+        "label": "Christmas & New Year Safari – Classic Pa",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Airport Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Hotel Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "A",
+        "label": "+255 795 482 197",
+        "h": 28,
+        "w": 222
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Book Christmas & New Year Safari in Tanzania 2026/2027 - Twina Safaris",
+    "device": "320-narrow-android",
+    "page": "booking",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 375,
+    "scrollWidth": 375,
+    "bodyScrollWidth": 375,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 295,
+      "y": 519,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 451,
+      "w": 271,
+      "h": 200
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Safari costs",
+        "h": 24,
+        "w": 70
+      },
+      {
+        "tag": "A",
+        "label": "Best time to visit",
+        "h": 24,
+        "w": 97
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 35,
+        "w": 168
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar",
+    "device": "iphone-se-375",
+    "page": "home",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 375,
+    "scrollWidth": 375,
+    "bodyScrollWidth": 375,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 295,
+      "y": 519,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 451,
+      "w": 271,
+      "h": 200
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 40,
+        "w": 48
+      },
+      {
+        "tag": "A",
+        "label": "Tours",
+        "h": 40,
+        "w": 55
+      },
+      {
+        "tag": "INPUT",
+        "label": "Christmas & New Year Safari – Classic Pa",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Airport Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Hotel Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "A",
+        "label": "+255 795 482 197",
+        "h": 28,
+        "w": 277
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 35,
+        "w": 168
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Book Christmas & New Year Safari in Tanzania 2026/2027 - Twina Safaris",
+    "device": "iphone-se-375",
+    "page": "booking",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 310,
+      "y": 696,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 628,
+      "w": 286,
+      "h": 200
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Safari costs",
+        "h": 24,
+        "w": 70
+      },
+      {
+        "tag": "A",
+        "label": "Best time to visit",
+        "h": 24,
+        "w": 97
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 35,
+        "w": 168
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar",
+    "device": "iphone-13-390",
+    "page": "home",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 310,
+      "y": 696,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 628,
+      "w": 286,
+      "h": 200
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 40,
+        "w": 48
+      },
+      {
+        "tag": "A",
+        "label": "Tours",
+        "h": 40,
+        "w": 55
+      },
+      {
+        "tag": "INPUT",
+        "label": "Christmas & New Year Safari – Classic Pa",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Airport Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Hotel Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "A",
+        "label": "+255 795 482 197",
+        "h": 28,
+        "w": 292
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 35,
+        "w": 168
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Book Christmas & New Year Safari in Tanzania 2026/2027 - Twina Safaris",
+    "device": "iphone-13-390",
+    "page": "booking",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 310,
+      "y": 696,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 628,
+      "w": 286,
+      "h": 200
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 16,
+        "w": 34
+      },
+      {
+        "tag": "A",
+        "label": "Photo Gallery",
+        "h": 16,
+        "w": 78
+      },
+      {
+        "tag": "A",
+        "label": "Back to Collections",
+        "h": 16,
+        "w": 161
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 35,
+        "w": 168
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Tarangire Photo Gallery | Twina Safaris",
+    "device": "iphone-13-390",
+    "page": "gallery",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 310,
+      "y": 696,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 628,
+      "w": 286,
+      "h": 200
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 16,
+        "w": 34
+      },
+      {
+        "tag": "INPUT",
+        "label": "Safari",
+        "h": 16,
+        "w": 16
+      },
+      {
+        "tag": "INPUT",
+        "label": "Kilimanjaro",
+        "h": 16,
+        "w": 16
+      },
+      {
+        "tag": "INPUT",
+        "label": "Zanzibar",
+        "h": 16,
+        "w": 16
+      },
+      {
+        "tag": "INPUT",
+        "label": "Luxury Safaris",
+        "h": 16,
+        "w": 16
+      },
+      {
+        "tag": "INPUT",
+        "label": "Family Safaris",
+        "h": 16,
+        "w": 16
+      },
+      {
+        "tag": "INPUT",
+        "label": "Honeymoon",
+        "h": 16,
+        "w": 16
+      },
+      {
+        "tag": "INPUT",
+        "label": "Day Trips",
+        "h": 16,
+        "w": 16
+      },
+      {
+        "tag": "INPUT",
+        "label": "Group Tours",
+        "h": 16,
+        "w": 16
+      },
+      {
+        "tag": "A",
+        "label": "Machame Route Kilimanjaro Trek",
+        "h": 22,
+        "w": 243
+      },
+      {
+        "tag": "A",
+        "label": "VIEW TOUR",
+        "h": 36,
+        "w": 134
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Tanzania Safari Packages & Prices | Twina Safaris",
+    "device": "iphone-13-390",
+    "page": "tours",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 430,
+    "scrollWidth": 430,
+    "bodyScrollWidth": 430,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 350,
+      "y": 784,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 736,
+      "w": 326,
+      "h": 181
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Safari costs",
+        "h": 24,
+        "w": 70
+      },
+      {
+        "tag": "A",
+        "label": "Best time to visit",
+        "h": 24,
+        "w": 97
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar",
+    "device": "iphone-15-pro-max-430",
+    "page": "home",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 430,
+    "scrollWidth": 430,
+    "bodyScrollWidth": 430,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 350,
+      "y": 784,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 736,
+      "w": 326,
+      "h": 181
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 20,
+        "w": 48
+      },
+      {
+        "tag": "A",
+        "label": "Tours",
+        "h": 20,
+        "w": 55
+      },
+      {
+        "tag": "INPUT",
+        "label": "Christmas & New Year Safari – Classic Pa",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Airport Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Hotel Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "A",
+        "label": "+255 795 482 197",
+        "h": 28,
+        "w": 332
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Book Christmas & New Year Safari in Tanzania 2026/2027 - Twina Safaris",
+    "device": "iphone-15-pro-max-430",
+    "page": "booking",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 360,
+    "scrollWidth": 360,
+    "bodyScrollWidth": 360,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 280,
+      "y": 652,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 568,
+      "w": 256,
+      "h": 216
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Safari costs",
+        "h": 24,
+        "w": 70
+      },
+      {
+        "tag": "A",
+        "label": "Best time to visit",
+        "h": 24,
+        "w": 97
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar",
+    "device": "android-360",
+    "page": "home",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 360,
+    "scrollWidth": 360,
+    "bodyScrollWidth": 360,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 280,
+      "y": 652,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 568,
+      "w": 256,
+      "h": 216
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 40,
+        "w": 48
+      },
+      {
+        "tag": "A",
+        "label": "Tours",
+        "h": 40,
+        "w": 55
+      },
+      {
+        "tag": "INPUT",
+        "label": "Christmas & New Year Safari – Classic Pa",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Airport Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Hotel Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "A",
+        "label": "+255 795 482 197",
+        "h": 28,
+        "w": 262
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Book Christmas & New Year Safari in Tanzania 2026/2027 - Twina Safaris",
+    "device": "android-360",
+    "page": "booking",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 412,
+    "scrollWidth": 412,
+    "bodyScrollWidth": 412,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 332,
+      "y": 767,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 719,
+      "w": 308,
+      "h": 181
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Safari costs",
+        "h": 24,
+        "w": 70
+      },
+      {
+        "tag": "A",
+        "label": "Best time to visit",
+        "h": 24,
+        "w": 97
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar",
+    "device": "android-412",
+    "page": "home",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 412,
+    "scrollWidth": 412,
+    "bodyScrollWidth": 412,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 332,
+      "y": 767,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 16,
+      "y": 719,
+      "w": 308,
+      "h": 181
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 20,
+        "w": 48
+      },
+      {
+        "tag": "A",
+        "label": "Tours",
+        "h": 20,
+        "w": 55
+      },
+      {
+        "tag": "INPUT",
+        "label": "Christmas & New Year Safari – Classic Pa",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Airport Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Hotel Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "A",
+        "label": "+255 795 482 197",
+        "h": 28,
+        "w": 314
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Book Christmas & New Year Safari in Tanzania 2026/2027 - Twina Safaris",
+    "device": "android-412",
+    "page": "booking",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 768,
+    "scrollWidth": 768,
+    "bodyScrollWidth": 768,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 688,
+      "y": 876,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 24,
+      "y": 847,
+      "w": 448,
+      "h": 161
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Book Now",
+        "h": 40,
+        "w": 108
+      },
+      {
+        "tag": "A",
+        "label": "Safari costs",
+        "h": 24,
+        "w": 70
+      },
+      {
+        "tag": "A",
+        "label": "Best time to visit",
+        "h": 24,
+        "w": 97
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar",
+    "device": "ipad-768",
+    "page": "home",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 768,
+    "scrollWidth": 768,
+    "bodyScrollWidth": 768,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 688,
+      "y": 876,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 24,
+      "y": 847,
+      "w": 448,
+      "h": 161
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Book Now",
+        "h": 40,
+        "w": 108
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 20,
+        "w": 48
+      },
+      {
+        "tag": "A",
+        "label": "Tours",
+        "h": 20,
+        "w": 55
+      },
+      {
+        "tag": "INPUT",
+        "label": "Christmas & New Year Safari – Classic Pa",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Airport Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Hotel Pickup",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "A",
+        "label": "+255 795 482 197",
+        "h": 28,
+        "w": 670
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Book Christmas & New Year Safari in Tanzania 2026/2027 - Twina Safaris",
+    "device": "ipad-768",
+    "page": "booking",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 1024,
+    "scrollWidth": 1024,
+    "bodyScrollWidth": 1024,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 944,
+      "y": 1218,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 24,
+      "y": 1189,
+      "w": 448,
+      "h": 161
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "A",
+        "label": "About",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Safaris",
+        "h": 36,
+        "w": 89
+      },
+      {
+        "tag": "A",
+        "label": "Destinations",
+        "h": 36,
+        "w": 107
+      },
+      {
+        "tag": "A",
+        "label": "Gallery",
+        "h": 36,
+        "w": 71
+      },
+      {
+        "tag": "A",
+        "label": "Blog",
+        "h": 36,
+        "w": 54
+      },
+      {
+        "tag": "A",
+        "label": "Contact",
+        "h": 36,
+        "w": 77
+      },
+      {
+        "tag": "A",
+        "label": "Safari costs",
+        "h": 24,
+        "w": 70
+      },
+      {
+        "tag": "A",
+        "label": "Best time to visit",
+        "h": 24,
+        "w": 97
+      },
+      {
+        "tag": "A",
+        "label": "Privacy Policy",
+        "h": 15,
+        "w": 81
+      },
+      {
+        "tag": "A",
+        "label": "FAQs",
+        "h": 44,
+        "w": 34
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar",
+    "device": "ipad-pro-1024",
+    "page": "home",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 1024,
+    "scrollWidth": 1024,
+    "bodyScrollWidth": 1024,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 944,
+      "y": 1218,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 24,
+      "y": 1189,
+      "w": 448,
+      "h": 161
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "A",
+        "label": "About",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Safaris",
+        "h": 36,
+        "w": 89
+      },
+      {
+        "tag": "A",
+        "label": "Destinations",
+        "h": 36,
+        "w": 107
+      },
+      {
+        "tag": "A",
+        "label": "Gallery",
+        "h": 36,
+        "w": 71
+      },
+      {
+        "tag": "A",
+        "label": "Blog",
+        "h": 36,
+        "w": 54
+      },
+      {
+        "tag": "A",
+        "label": "Contact",
+        "h": 36,
+        "w": 77
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 20,
+        "w": 48
+      },
+      {
+        "tag": "A",
+        "label": "Tours",
+        "h": 20,
+        "w": 55
+      },
+      {
+        "tag": "INPUT",
+        "label": "Christmas & New Year Safari – Classic Pa",
+        "h": 20,
+        "w": 20
+      },
+      {
+        "tag": "INPUT",
+        "label": "Airport Pickup",
+        "h": 20,
+        "w": 20
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Book Christmas & New Year Safari in Tanzania 2026/2027 - Twina Safaris",
+    "device": "ipad-pro-1024",
+    "page": "booking",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "bodyScrollWidth": 1425,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 1345,
+      "y": 752,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 24,
+      "y": 723,
+      "w": 448,
+      "h": 161
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "A",
+        "label": "About",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Safaris",
+        "h": 36,
+        "w": 89
+      },
+      {
+        "tag": "A",
+        "label": "Destinations",
+        "h": 36,
+        "w": 107
+      },
+      {
+        "tag": "A",
+        "label": "Best Time",
+        "h": 36,
+        "w": 91
+      },
+      {
+        "tag": "A",
+        "label": "Safari Costs",
+        "h": 36,
+        "w": 105
+      },
+      {
+        "tag": "A",
+        "label": "All Tours",
+        "h": 36,
+        "w": 83
+      },
+      {
+        "tag": "A",
+        "label": "Gallery",
+        "h": 36,
+        "w": 71
+      },
+      {
+        "tag": "A",
+        "label": "Blog",
+        "h": 36,
+        "w": 54
+      },
+      {
+        "tag": "A",
+        "label": "Contact",
+        "h": 36,
+        "w": 77
+      },
+      {
+        "tag": "A",
+        "label": "Plan My Trip",
+        "h": 40,
+        "w": 120
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar",
+    "device": "desktop-1440",
+    "page": "home",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "bodyScrollWidth": 1425,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 1345,
+      "y": 752,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 24,
+      "y": 723,
+      "w": 448,
+      "h": 161
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "A",
+        "label": "About",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Safaris",
+        "h": 36,
+        "w": 89
+      },
+      {
+        "tag": "A",
+        "label": "Destinations",
+        "h": 36,
+        "w": 107
+      },
+      {
+        "tag": "A",
+        "label": "Best Time",
+        "h": 36,
+        "w": 91
+      },
+      {
+        "tag": "A",
+        "label": "Safari Costs",
+        "h": 36,
+        "w": 105
+      },
+      {
+        "tag": "A",
+        "label": "All Tours",
+        "h": 36,
+        "w": 83
+      },
+      {
+        "tag": "A",
+        "label": "Gallery",
+        "h": 36,
+        "w": 71
+      },
+      {
+        "tag": "A",
+        "label": "Blog",
+        "h": 36,
+        "w": 54
+      },
+      {
+        "tag": "A",
+        "label": "Contact",
+        "h": 36,
+        "w": 77
+      },
+      {
+        "tag": "A",
+        "label": "Plan My Trip",
+        "h": 40,
+        "w": 120
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Book Christmas & New Year Safari in Tanzania 2026/2027 - Twina Safaris",
+    "device": "desktop-1440",
+    "page": "booking",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "bodyScrollWidth": 1425,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 1345,
+      "y": 752,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 24,
+      "y": 723,
+      "w": 448,
+      "h": 161
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "A",
+        "label": "About",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Safaris",
+        "h": 36,
+        "w": 89
+      },
+      {
+        "tag": "A",
+        "label": "Destinations",
+        "h": 36,
+        "w": 107
+      },
+      {
+        "tag": "A",
+        "label": "Best Time",
+        "h": 36,
+        "w": 91
+      },
+      {
+        "tag": "A",
+        "label": "Safari Costs",
+        "h": 36,
+        "w": 105
+      },
+      {
+        "tag": "A",
+        "label": "All Tours",
+        "h": 36,
+        "w": 83
+      },
+      {
+        "tag": "A",
+        "label": "Gallery",
+        "h": 36,
+        "w": 71
+      },
+      {
+        "tag": "A",
+        "label": "Blog",
+        "h": 36,
+        "w": 54
+      },
+      {
+        "tag": "A",
+        "label": "Contact",
+        "h": 36,
+        "w": 77
+      },
+      {
+        "tag": "A",
+        "label": "Plan My Trip",
+        "h": 40,
+        "w": 120
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Tarangire Photo Gallery | Twina Safaris",
+    "device": "desktop-1440",
+    "page": "gallery",
+    "consoleErrors": []
+  },
+  {
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "bodyScrollWidth": 1425,
+    "horizontalOverflow": false,
+    "alpine": true,
+    "widget": {
+      "x": 1345,
+      "y": 752,
+      "w": 56,
+      "h": 124
+    },
+    "cookie": {
+      "x": 24,
+      "y": 723,
+      "w": 448,
+      "h": 161
+    },
+    "widgetCookieOverlap": false,
+    "whatsapp": true,
+    "smallControls": [
+      {
+        "tag": "A",
+        "label": "Skip to main content",
+        "h": 1,
+        "w": 1
+      },
+      {
+        "tag": "A",
+        "label": "Home",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "A",
+        "label": "About",
+        "h": 36,
+        "w": 64
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Safaris",
+        "h": 36,
+        "w": 89
+      },
+      {
+        "tag": "A",
+        "label": "Destinations",
+        "h": 36,
+        "w": 107
+      },
+      {
+        "tag": "A",
+        "label": "Best Time",
+        "h": 36,
+        "w": 91
+      },
+      {
+        "tag": "A",
+        "label": "Safari Costs",
+        "h": 36,
+        "w": 105
+      },
+      {
+        "tag": "A",
+        "label": "All Tours",
+        "h": 36,
+        "w": 83
+      },
+      {
+        "tag": "A",
+        "label": "Gallery",
+        "h": 36,
+        "w": 71
+      },
+      {
+        "tag": "A",
+        "label": "Blog",
+        "h": 36,
+        "w": 54
+      },
+      {
+        "tag": "A",
+        "label": "Contact",
+        "h": 36,
+        "w": 77
+      },
+      {
+        "tag": "A",
+        "label": "Plan My Trip",
+        "h": 40,
+        "w": 120
+      }
+    ],
+    "cloakedHidden": 0,
+    "viewportFitCover": true,
+    "drawerMaxHeight": null,
+    "title": "Tanzania Safari Packages & Prices | Twina Safaris",
+    "device": "desktop-1440",
+    "page": "tours",
+    "consoleErrors": []
+  }
+]

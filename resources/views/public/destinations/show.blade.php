@@ -92,7 +92,13 @@
 @section('content')
 <div class="relative pt-32 pb-20 bg-safari-dark">
     <div class="absolute inset-0 z-0">
-        <img src="{{ $destination->featured_image_url }}" alt="" width="1920" height="800" class="w-full h-full object-cover opacity-30">
+        <img src="{{ $destination->featured_image_url }}"
+             srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($destination->featured_image_url, 1600) }}"
+             sizes="100vw"
+             alt="{{ $destination->name }} landscape in Tanzania"
+             width="1920" height="800"
+             class="w-full h-full object-cover opacity-30"
+             loading="eager" fetchpriority="high" decoding="async">
         <div class="absolute inset-0 bg-gradient-to-t from-safari-dark to-transparent"></div>
     </div>
     <div class="relative z-10 max-w-7xl mx-auto px-4">

@@ -4,6 +4,7 @@ import laravel from 'laravel-vite-plugin';
 export default defineConfig({
     plugins: [
         laravel({
+            // Single CSS/JS entry set is used by public, admin, proposal and login layouts.
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
         }),

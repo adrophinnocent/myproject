@@ -2,6 +2,8 @@
 
 @section('title', 'Twina Safaris | Tanzania Safaris, Kilimanjaro & Zanzibar')
 @section('meta_description', 'Plan Tanzania safaris, Kilimanjaro treks and Zanzibar holidays with Twina Safaris. Compare Serengeti and Ngorongoro itineraries, prices and expert guides.')
+@section('og_image', asset('images/og-default.jpg'))
+@section('og_image_alt', 'Lion in the Serengeti on a Twina Safaris Tanzania safari')
 
 @section('content')
 
@@ -230,6 +232,18 @@
 
             $heroItinerary = $heroTour->translate('itinerary');
             $heroItinerary = is_array($heroItinerary) ? array_values($heroItinerary) : [];
+
+            // Responsive variants exist only for the restored spotlight hero.
+            $heroHasResponsive = ($heroTour->featured_image ?? '') === 'tours/christmas-safari/hero.webp';
+            $heroSrcset = $heroHasResponsive
+                ? asset('storage/tours/christmas-safari/hero-480.webp').' 480w, '
+                  .asset('storage/tours/christmas-safari/hero-960.webp').' 960w, '
+                  .$heroTour->featured_image_url.' 1600w'
+                : '';
+
+            // Never fabricate ratings. Only approved reviews count as genuine.
+            $heroReviewCount = (int) ($heroTour->review_count ?? 0);
+            $heroRating = (float) ($heroTour->average_rating ?? 0);
         @endphp
 
         {{-- TourRadar Style Horizontal Expedition Card --}}
@@ -245,6 +259,9 @@
                         '{{ \App\Helpers\AssetHelper::getBannerUrl('ngorongoro_bg') }}',
                         '{{ \App\Helpers\AssetHelper::getBannerUrl('zanzibar_bg') }}'
                     ],
+                    srcsets: [
+                        '{{ $heroSrcset }}', '', '', ''
+                    ],
                     init() {
                         setInterval(() => {
                             this.activeSlide = (this.activeSlide + 1) % this.slides.length;
@@ -258,7 +275,15 @@
                                  x-transition:enter-start="opacity-0 scale-105"
                                  x-transition:enter-end="opacity-100 scale-100"
                                  class="absolute inset-0 w-full h-full">
-                                <img :src="slide" width="800" height="600" class="w-full h-full object-cover" alt="{{ $heroTour->translate('title') }}" loading="lazy" decoding="async">
+                                <img :src="slide"
+                                     :srcset="srcsets[index] || null"
+                                     sizes="(max-width: 1024px) 100vw, 33vw"
+                                     width="1600" height="1068"
+                                     class="w-full h-full object-cover"
+                                     alt="{{ $heroTour->translate('title') }} - Twina Safaris featured expedition"
+                                     :loading="index === 0 ? 'eager' : 'lazy'"
+                                     :fetchpriority="index === 0 ? 'high' : 'auto'"
+                                     decoding="async">
                             </div>
                         </template>
                         <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none"></div>
@@ -272,7 +297,11 @@
 
                         <div class="absolute bottom-3 left-3 right-3 z-10 flex justify-between items-center text-white text-xs font-bold bg-black/60 backdrop-blur-sm p-2.5 rounded-xl border border-white/20">
                             <span>{{ $heroTour->duration_text }}</span>
-                            <span class="text-amber-400 font-extrabold">★ 5.0 (Certified Guides)</span>
+                            @if($heroReviewCount > 0)
+                                <span class="text-amber-300 font-extrabold" aria-label="{{ __(':count verified reviews', ['count' => $heroReviewCount]) }}">★ {{ number_format($heroRating, 1) }} ({{ $heroReviewCount }} {{ __('reviews') }})</span>
+                            @else
+                                <span class="text-amber-200 font-bold uppercase tracking-wider">{{ __('New Tour') }}</span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -324,7 +353,7 @@
                     <div class="pt-2 border-t border-stone-100" x-data="{ openRoute: false }">
                         <div class="flex justify-between items-center mb-2">
                             <span class="text-[10px] font-black uppercase tracking-wider text-stone-400">Route summary:</span>
-                            <a href="{{ route('tours.show', ['type' => $heroTour->item_type ?? 'tour', 'slug' => $heroTour->slug]) }}" class="text-[10px] font-bold text-amber-800 hover:underline uppercase">
+                            <a href="{{ route('tours.show', ['type' => $heroTour->item_type ?? 'tour', 'slug' => $heroTour->slug]) }}" class="inline-flex min-h-[44px] items-center text-[10px] font-bold text-amber-800 hover:underline uppercase">
                                 {{ __('See full itinerary') }}
                             </a>
                         </div>
@@ -342,7 +371,7 @@
                 {{-- Block 3: Pricing & Action Box (3 Cols) --}}
                 <div class="lg:col-span-3 bg-[#fffdfa] border border-[#f3e8d3] rounded-2xl p-6 flex flex-col justify-between space-y-5 text-center shadow-xs">
                     <div>
-                        <span class="text-[10px] font-black uppercase tracking-wider text-stone-400 block mb-1">Platinum Operator</span>
+                        <span class="text-[10px] font-black uppercase tracking-wider text-stone-400 block mb-1">{{ __('Local Safari Specialists') }}</span>
                         <span class="font-bold text-stone-900 text-xs block mb-3">Twina Safaris Tanzania</span>
 
                         <div class="p-3 bg-amber-50/60 border border-amber-200/60 rounded-xl mb-2">
@@ -356,10 +385,10 @@
                         <a href="{{ route('booking.create', $heroTour->slug) }}" class="btn-gold w-full block text-center py-3.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-md">
                             {{ __('BOOK THIS TOUR') }}
                         </a>
-                        <a href="{{ route('tours.show', ['type' => $heroTour->item_type ?? 'tour', 'slug' => $heroTour->slug]) }}" class="w-full block text-center py-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs uppercase tracking-wider transition-colors border border-stone-200">
+                        <a href="{{ route('tours.show', ['type' => $heroTour->item_type ?? 'tour', 'slug' => $heroTour->slug]) }}" class="min-h-[44px] w-full block text-center py-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs uppercase tracking-wider transition-colors border border-stone-200">
                             {{ __('TOUR DETAILS') }}
                         </a>
-                        <a href="{{ route('tours.index') }}" class="w-full block text-center py-2.5 rounded-xl border border-stone-300 text-stone-700 font-bold text-xs uppercase tracking-wider hover:bg-stone-100 transition-colors">
+                        <a href="{{ route('tours.index') }}" class="min-h-[44px] w-full block text-center py-2.5 rounded-xl border border-stone-300 text-stone-700 font-bold text-xs uppercase tracking-wider hover:bg-stone-100 transition-colors">
                             {{ __('EXPLORE ALL TOURS') }}
                         </a>
                     </div>
@@ -609,7 +638,7 @@
                     {{-- Background Cover Image with Zoom Effect --}}
                     <img src="{{ $tour->featured_image_url }}"
                          width="800" height="600"
-                         alt=""
+                         alt="{{ $titleStr }} - Tanzania safari and trekking expedition"
                          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                          loading="lazy" decoding="async">
 
@@ -745,7 +774,7 @@
                     {{-- Background Cover Image with Zoom Effect --}}
                     <img src="{{ $post->featured_image_url }}"
                          width="800" height="600"
-                         alt=""
+                         alt="{{ \App\Helpers\AssetHelper::asString($post->title) }} - Twina Safaris travel article"
                          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                          loading="lazy" decoding="async">
 

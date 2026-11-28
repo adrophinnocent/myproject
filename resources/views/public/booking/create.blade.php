@@ -32,7 +32,7 @@
 @section('title', 'Book ' . $tour->title . ' - Twina Safaris')
 
 @section('content')
-<div class="bg-gray-50 min-h-screen py-12">
+<div class="bg-gray-50 min-h-screen py-12 pb-32 lg:pb-12">
     <div class="max-w-7xl mx-auto px-4">
         {{-- Breadcrumbs --}}
         <nav aria-label="{{ __('Breadcrumb') }}" class="flex mb-8 text-sm text-gray-500 font-medium uppercase tracking-widest">
@@ -45,12 +45,17 @@
 
         {{-- One Alpine component owns the estimate so the form controls and the
              sticky price summary always read the same live state. --}}
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12" x-data="{
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12" @pickup-updated="pickupPoint = $event.detail.name" x-data="{
+                step: 1,
+                goToStep(n) { if (n >= 1 && n <= 3) this.step = n; },
+                nextStep() { this.step = Math.min(3, this.step + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+                prevStep() { this.step = Math.max(1, this.step - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); },
                 adults: {{ old('number_of_adults', 1) }},
                 children: {{ old('number_of_children', 0) }},
                 tourPrice: {{ \App\Helpers\Currency::convert((float) $tour->price) }},
                 childPrice: {{ \App\Helpers\Currency::convert((float) ($tour->child_price ?? ($tour->price * 0.7))) }},
-                depositPct: {{ \App\Models\Booking::DEPOSIT_PERCENTAGE }},
+                depositPct: {{ $depositPercentage }},
+                pickupPoint: @js($selectedPickupLocation),
                 selectedPackageId: {{ !empty($selectedPackageId) ? (int) $selectedPackageId : 'null' }},
                 selectedRoomTypeId: {{ !empty($selectedRoomTypeId) ? (int) $selectedRoomTypeId : 'null' }},
                 packageOptions: @js($packageOptions),
@@ -149,92 +154,50 @@
 
                     <form action="{{ route('booking.store', $tour->slug) }}" method="POST" class="p-8">
                         @csrf
-                        <input type="hidden" name="tier" value="{{ old('tier', request('tier')) }}">
+                        <input type="hidden" name="tier" value="{{ $selectedTierId }}">
 
+                        {{-- Progress indicator. Each control is a labelled button;
+                             the active step is announced to assistive tech. --}}
+                        <nav aria-label="{{ __('Booking progress') }}" class="mb-10">
+                            <ol class="flex flex-wrap gap-3">
+                                <li class="flex-1">
+                                    <button type="button" @click="goToStep(1)" aria-label="{{ __('Go to step 1: Trip details') }}"
+                                            :aria-current="step === 1 ? 'step' : null"
+                                            class="w-full flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-colors"
+                                            :class="step === 1 ? 'border-gold-500 bg-gold-50 text-gold-700' : 'border-gray-200 text-gray-500 hover:border-gold-300'">
+                                        <span class="w-8 h-8 shrink-0 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center text-sm font-bold" aria-hidden="true">1</span>
+                                        <span>{{ __('Trip Details') }}</span>
+                                    </button>
+                                </li>
+                                <li class="flex-1">
+                                    <button type="button" @click="goToStep(2)" aria-label="{{ __('Go to step 2: Customer information') }}"
+                                            :aria-current="step === 2 ? 'step' : null"
+                                            class="w-full flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-colors"
+                                            :class="step === 2 ? 'border-gold-500 bg-gold-50 text-gold-700' : 'border-gray-200 text-gray-500 hover:border-gold-300'">
+                                        <span class="w-8 h-8 shrink-0 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center text-sm font-bold" aria-hidden="true">2</span>
+                                        <span>{{ __('Customer Information') }}</span>
+                                    </button>
+                                </li>
+                                <li class="flex-1">
+                                    <button type="button" @click="goToStep(3)" aria-label="{{ __('Go to step 3: Summary and payment') }}"
+                                            :aria-current="step === 3 ? 'step' : null"
+                                            class="w-full flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-colors"
+                                            :class="step === 3 ? 'border-gold-500 bg-gold-50 text-gold-700' : 'border-gray-200 text-gray-500 hover:border-gold-300'">
+                                        <span class="w-8 h-8 shrink-0 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center text-sm font-bold" aria-hidden="true">3</span>
+                                        <span>{{ __('Summary & Payment') }}</span>
+                                    </button>
+                                </li>
+                            </ol>
+                            <span class="sr-only" aria-live="polite" x-text="'{{ __('Step') }} ' + step + ' / 3'"></span>
+                        </nav>
+
+                        {{-- STEP 1: TRIP DETAILS. x-show (not x-if) keeps every field
+                             in the DOM so values survive step navigation. --}}
+                        <div x-show="step === 1" class="space-y-10">
+
+                        {{-- Travel dates & guests --}}
                         <div class="mb-10">
-                            <h2 class="text-lg font-bold text-gray-900 mb-6 flex items-center gap-3">
-                                <span class="w-8 h-8 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center text-sm font-bold">1</span>
-                                {{ __('Personal Information') }}
-                            </h2>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label for="first_name" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('First Name') }}</label>
-                                    <input id="first_name" type="text" name="first_name" required value="{{ old('first_name') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
-                                </div>
-                                <div>
-                                    <label for="last_name" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Last Name') }}</label>
-                                    <input id="last_name" type="text" name="last_name" required value="{{ old('last_name') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
-                                </div>
-                                <div>
-                                    <label for="email" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Email Address') }}</label>
-                                    <input id="email" type="email" name="email" required value="{{ old('email') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
-                                </div>
-                                <div>
-                                    <label for="phone" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Phone Number') }}</label>
-                                    <input id="phone" type="tel" name="phone" required value="{{ old('phone') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
-                                </div>
-                                <div class="md:col-span-2" x-data="{
-                                    open: false,
-                                    search: '{{ old('nationality') }}',
-                                    countries: @js($countries),
-                                    get filteredCountries() {
-                                        if (this.search === '') return this.countries;
-                                        return this.countries.filter(item => {
-                                            return item.toLowerCase().includes(this.search.toLowerCase())
-                                        })
-                                    },
-                                    select(val) {
-                                        this.search = val;
-                                        this.open = false;
-                                    }
-                                }">
-                                    <label for="country" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Nationality') }}</label>
-                                    <div class="relative">
-                                        <input type="text"
-                                               name="nationality"
-                                               id="country"
-                                               required
-                                               x-model="search"
-                                               @focus="open = true"
-                                               @click.away="open = false"
-                                               @keydown.escape="open = false"
-                                               placeholder="{{ __('Select your country...') }}"
-                                               class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-4 pr-12 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
-
-                                        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                                            <svg class="w-5 h-5 transition-transform duration-200" aria-hidden="true" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                                            </svg>
-                                        </div>
-
-                                        <div x-show="open"
-                                             x-cloak
-                                             x-transition:enter="transition ease-out duration-100"
-                                             x-transition:enter-start="opacity-0 scale-95"
-                                             x-transition:enter-end="opacity-100 scale-100"
-                                             class="absolute z-50 mt-2 w-full bg-white border border-gray-100 rounded-2xl shadow-2xl max-h-60 overflow-y-auto">
-                                            <template x-for="country in filteredCountries" :key="country">
-                                                <button type="button"
-                                                        @click="select(country)"
-                                                        class="w-full text-left px-6 py-3 text-sm text-gray-700 hover:bg-gold-50 hover:text-gold-700 transition-colors border-b border-gray-50 last:border-0"
-                                                        x-text="country">
-                                                </button>
-                                            </template>
-                                            <div x-show="filteredCountries.length === 0" class="px-6 py-4 text-sm text-gray-400 italic">
-                                                {{ __('No matches? Feel free to type manually...') }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- STEP 2: TRAVEL DATES & GUESTS --}}
-                        <div class="mb-10">
-                            <h2 class="text-lg font-bold text-gray-900 mb-6 flex items-center gap-3">
-                                <span class="w-8 h-8 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center text-sm font-bold">2</span>
-                                {{ __('Travel Dates & Guests') }}
-                            </h2>
+                            <h2 class="text-lg font-bold text-gray-900 mb-6">{{ __('Travel Dates & Guests') }}</h2>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div>
                                     <label for="travel_date" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Travel Date') }}</label>
@@ -251,13 +214,19 @@
                             </div>
                         </div>
 
-                        {{-- STEP 3: CHOOSE ACCOMMODATION PACKAGE & ROOM TYPE --}}
+                        {{-- Accommodation package & room type --}}
                         @if(isset($packages) && count($packages) > 0)
                         <div class="mb-10 pt-4 border-t border-gray-100">
-                            <h2 class="text-lg font-bold text-gray-900 mb-6 flex items-center gap-3">
-                                <span class="w-8 h-8 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center text-sm font-bold">3</span>
-                                {{ __('Select Accommodation Package') }}
-                            </h2>
+                            <h2 class="text-lg font-bold text-gray-900 mb-6">{{ __('Select Accommodation Package') }}</h2>
+
+                            @if($selectedTier && $tierDisplayPrice)
+                                <div class="mb-6 rounded-2xl border border-amber-300 bg-amber-50/70 px-5 py-4 text-sm text-amber-900">
+                                    <span class="block text-[10px] font-black uppercase tracking-widest text-amber-700">{{ __('Selected accommodation level') }}</span>
+                                    <span class="font-bold">{{ $selectedTier['name'] ?? '' }}</span>
+                                    <span class="ml-2 font-black">{{ $tierDisplayPrice }} / {{ __('person') }}</span>
+                                    <span class="block text-xs mt-1 text-amber-800">{{ __('This price is used for the booking total and deposit below.') }}</span>
+                                </div>
+                            @endif
 
                             <div class="grid grid-cols-1 gap-4 mb-6">
                                 @foreach($packages as $pkg)
@@ -268,7 +237,7 @@
                                             <input type="radio" name="tour_package_id" aria-label="{{ $pkg->name }}" value="{{ $pkg->id }}" x-model="selectedPackageId" class="w-5 h-5 text-amber-600 focus:ring-amber-500">
                                             <span class="font-bold text-gray-900 text-base">{{ $pkg->name }}</span>
                                         </div>
-                                        <span class="font-black text-amber-700 text-lg">{{ $pkg->formatted_selling_price }} / person</span>
+                                        <span class="font-black text-amber-700 text-lg">{{ $tierDisplayPrice ?: $pkg->formatted_selling_price }} / person</span>
                                     </div>
 
                                     @if($pkg->description)
@@ -311,16 +280,13 @@
                         </div>
                         @endif
 
-                        {{-- SECTION 3: ADD EXTRAS (LUXURY INTERACTIVE CARDS WITH CHECKBOX & REAL-TIME PRICE UPDATE) --}}
+                        {{-- Optional extras (cards share the live price state) --}}
                         @if(!empty($tour->extras) && is_array($tour->extras) && count($tour->extras) > 0)
                         <div class="mb-10 pt-4 border-t border-gray-100">
                             <div class="flex items-center justify-between mb-6">
-                                <div class="flex items-center gap-3">
-                                    <span class="w-8 h-8 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center text-sm font-bold">3</span>
-                                    <div>
-                                        <h2 class="text-xl font-black text-gray-900 font-display tracking-tight">{{ __('Add optional extras') }}</h2>
-                                        <p class="text-xs text-stone-500 font-medium mt-0.5">{{ __('Select add-ons to customize your safari experience.') }}</p>
-                                    </div>
+                                <div>
+                                    <h2 class="text-xl font-black text-gray-900 font-display tracking-tight">{{ __('Add optional extras') }}</h2>
+                                    <p class="text-xs text-stone-500 font-medium mt-0.5">{{ __('Select add-ons to customize your safari experience.') }}</p>
                                 </div>
 
                                 <span class="text-xs font-bold text-amber-800 bg-amber-50 px-3 py-1 rounded-full border border-amber-200"
@@ -354,14 +320,14 @@
 
                                                 <button type="button"
                                                         @click="toggleExtraById('{{ $extId }}')"
-                                                        class="mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center transition-all shrink-0 cursor-pointer"
+                                                        class="mt-0.5 min-w-[44px] min-h-[44px] rounded-lg border flex items-center justify-center transition-all shrink-0 cursor-pointer"
                                                         :class="isExtraSelected('{{ $extId }}') ? 'bg-amber-500 border-amber-600 text-stone-950 font-black shadow-xs' : 'bg-stone-100 border-stone-300 text-transparent hover:border-amber-400'">
                                                     ✓
                                                 </button>
 
                                                 <div class="space-y-1">
                                                     <div class="flex items-center gap-2">
-                                                        <button type="button" class="font-bold text-stone-900 text-base leading-snug text-left cursor-pointer hover:text-amber-800 transition-colors" @click="toggleExtraById('{{ $extId }}')">
+                                                        <button type="button" class="inline-flex min-h-[44px] items-center font-bold text-stone-900 text-base leading-snug text-left cursor-pointer hover:text-amber-800 transition-colors" @click="toggleExtraById('{{ $extId }}')">
                                                             {{ $exName }}
                                                         </button>
                                                         <span x-show="isExtraSelected('{{ $extId }}')" class="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
@@ -374,13 +340,13 @@
                                                             <template x-if="!expanded && '{{ addslashes($exDesc) }}'.length > 130">
                                                                 <span>
                                                                     {{ Str::limit($exDesc, 130) }}
-                                                                    <button type="button" @click="expanded = true" class="text-amber-800 hover:underline font-bold ml-1 cursor-pointer">Read more</button>
+                                                                    <button type="button" @click="expanded = true" class="inline-flex min-h-[44px] items-center text-amber-800 hover:underline font-bold ml-1 cursor-pointer">Read more</button>
                                                                 </span>
                                                             </template>
                                                             <template x-if="expanded || '{{ addslashes($exDesc) }}'.length <= 130">
                                                                 <span>
                                                                     {{ $exDesc }}
-                                                                    <button type="button" x-show="expanded && '{{ addslashes($exDesc) }}'.length > 130" @click="expanded = false" class="text-amber-800 hover:underline font-bold ml-1 cursor-pointer">Show less</button>
+                                                                    <button type="button" x-show="expanded && '{{ addslashes($exDesc) }}'.length > 130" @click="expanded = false" class="inline-flex min-h-[44px] items-center text-amber-800 hover:underline font-bold ml-1 cursor-pointer">Show less</button>
                                                                 </span>
                                                             </template>
                                                         </div>
@@ -413,7 +379,7 @@
                                                 {{-- Select/Add Toggle Button --}}
                                                 <button type="button"
                                                         @click="toggleExtraById('{{ $extId }}')"
-                                                        class="px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
+                                                        class="min-h-[44px] px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
                                                         :class="isExtraSelected('{{ $extId }}') ? 'bg-amber-500 text-stone-950 hover:bg-amber-600' : 'bg-stone-900 hover:bg-stone-800 text-amber-400'">
                                                     <span x-text="isExtraSelected('{{ $extId }}') ? '✓ Selected' : '+ Add Extra'"></span>
                                                 </button>
@@ -427,17 +393,19 @@
                         @endif
 
                         <div class="mb-10">
-                            <h2 class="text-lg font-bold text-gray-900 mb-6 flex items-center gap-3">
-                                <span class="w-8 h-8 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center text-sm">3</span>
-                                {{ __('Pickup Location') }}
-                            </h2>
+                            <h2 class="text-lg font-bold text-gray-900 mb-6">{{ __('Pickup Location') }}</h2>
                             <div class="space-y-8" x-data="{
-                                selectedPoint: null,
-                                points: {{ json_encode($tour->pickup_locations ?? []) }},
-                                mapUrl: 'https://maps.google.com/maps?q={{ urlencode($tour->meeting_point ?? 'Kilimanjaro') }}&t=&z=13&ie=UTF8&iwloc=&output=embed',
+                                selectedPoint: @js($selectedPickupLocation),
+                                points: @js($tour->pickup_locations ?? []),
+                                mapUrl: @js($initialMapUrl),
                                 updateMap(point) {
                                     this.selectedPoint = point.name;
                                     this.mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${parseFloat(point.lng)-0.005}%2C${parseFloat(point.lat)-0.005}%2C${parseFloat(point.lng)+0.005}%2C${parseFloat(point.lat)+0.005}&layer=mapnik&marker=${point.lat}%2C${point.lng}`;
+                                    this.$dispatch('pickup-updated', { name: point.name });
+                                },
+                                setPickup(name) {
+                                    this.selectedPoint = name;
+                                    this.$dispatch('pickup-updated', { name: name });
                                 }
                             }">
                                 {{-- Selection Grid --}}
@@ -445,7 +413,8 @@
                                     @if(is_array($tour->pickup_locations) && count($tour->pickup_locations) > 0)
                                         @foreach($tour->pickup_locations as $pl)
                                         <label class="relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm">
-                                            <input type="radio" name="accommodation_preference" aria-label="{{ __('Pickup at') }} {{ __($pl['name']) }}" value="{{ $pl['name'] }}"
+                                            <input type="radio" name="pickup_location" aria-label="{{ __('Pickup at') }} {{ __($pl['name']) }}" value="{{ $pl['name'] }}"
+                                                   {{ $selectedPickupLocation === $pl['name'] ? 'checked' : '' }}
                                                    @change="updateMap({ name: '{{ $pl['name'] }}', lat: '{{ $pl['lat'] }}', lng: '{{ $pl['lng'] }}' })"
                                                    class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500" required>
                                             <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">📍</div>
@@ -455,14 +424,14 @@
                                     @else
                                         {{-- Default Fallbacks if none configured --}}
                                         <label class="relative flex items-center gap-4 p-5 bg-white border-2 border-gray-100 rounded-2xl cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm">
-                                            <input type="radio" name="accommodation_preference" aria-label="{{ __('Airport Pickup') }}" value="Airport Pickup" class="w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500" checked required>
+                                            <input type="radio" name="pickup_location" aria-label="{{ __('Airport Pickup') }}" value="Airport Pickup" @@change="setPickup($event.target.value)" class="w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500" {{ $selectedPickupLocation === 'Airport Pickup' ? 'checked' : '' }} required>
                                             <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center text-2xl">✈️</div>
                                             <div>
                                                 <span class="block font-black text-gray-900 text-sm uppercase tracking-tight">{{ __('Airport Pickup') }}</span>
                                             </div>
                                         </label>
                                         <label class="relative flex items-center gap-4 p-5 bg-white border-2 border-gray-100 rounded-2xl cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm">
-                                            <input type="radio" name="accommodation_preference" aria-label="{{ __('Hotel Pickup') }}" value="Hotel Pickup" class="w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500" required>
+                                            <input type="radio" name="pickup_location" aria-label="{{ __('Hotel Pickup') }}" value="Hotel Pickup" @@change="setPickup($event.target.value)" class="w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500" {{ $selectedPickupLocation === 'Hotel Pickup' ? 'checked' : '' }} required>
                                             <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center text-2xl">🏨</div>
                                             <div>
                                                 <span class="block font-black text-gray-900 text-sm uppercase tracking-tight">{{ __('Hotel Pickup') }}</span>
@@ -475,7 +444,7 @@
                                 <div class="bg-white p-2 rounded-[2.5rem] border border-gray-100 shadow-xl overflow-hidden h-80 relative">
                                     <iframe :src="mapUrl" class="w-full h-full rounded-[2rem]" frameborder="0"></iframe>
                                     <div class="absolute bottom-6 left-1/2 -translate-x-1/2 bg-safari-dark/90 backdrop-blur-md px-6 py-2 rounded-full text-[10px] font-black text-white uppercase tracking-[0.2em] border border-white/10" x-show="selectedPoint">
-                                        {{ __('Selected') }}: <span class="text-gold-400" x-text="selectedPoint"></span>
+                                        {{ __('Selected') }}: <span class="text-gold-400" x-text="selectedPoint">{{ $selectedPickupLocation }}</span>
                                     </div>
                                 </div>
 
@@ -485,11 +454,129 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="mb-10">
-                            <h2 class="text-lg font-bold text-gray-900 mb-6 flex items-center gap-3">
-                                <span class="w-8 h-8 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center text-sm">3</span>
-                                {{ __('Payment Method') }}
-                            </h2>
+
+                        <div class="flex justify-end pt-4">
+                            <button type="button" @click="nextStep()" class="btn-gold px-8 py-3 rounded-2xl font-bold">{{ __('Continue to Customer Information') }}</button>
+                        </div>
+                        </div>{{-- /STEP 1 --}}
+
+                        {{-- STEP 2: CUSTOMER INFORMATION --}}
+                        <div x-show="step === 2" class="space-y-10">
+                            <div>
+                                <h2 class="text-lg font-bold text-gray-900 mb-6">{{ __('Personal Information') }}</h2>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label for="first_name" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('First Name') }}</label>
+                                        <input id="first_name" type="text" name="first_name" required value="{{ old('first_name') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
+                                    </div>
+                                    <div>
+                                        <label for="last_name" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Last Name') }}</label>
+                                        <input id="last_name" type="text" name="last_name" required value="{{ old('last_name') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
+                                    </div>
+                                    <div>
+                                        <label for="email" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Email Address') }}</label>
+                                        <input id="email" type="email" name="email" required value="{{ old('email') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
+                                    </div>
+                                    <div>
+                                        <label for="phone" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Phone Number') }}</label>
+                                        <input id="phone" type="tel" name="phone" required value="{{ old('phone') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
+                                    </div>
+                                    <div class="md:col-span-2" x-data="{
+                                        open: false,
+                                        search: '{{ old('nationality') }}',
+                                        countries: @js($countries),
+                                        get filteredCountries() {
+                                            if (this.search === '') return this.countries;
+                                            return this.countries.filter(item => {
+                                                return item.toLowerCase().includes(this.search.toLowerCase())
+                                            })
+                                        },
+                                        select(val) {
+                                            this.search = val;
+                                            this.open = false;
+                                        }
+                                    }">
+                                        <label for="country" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Nationality') }}</label>
+                                        <div class="relative">
+                                            <input type="text"
+                                                   name="nationality"
+                                                   id="country"
+                                                   required
+                                                   x-model="search"
+                                                   @focus="open = true"
+                                                   @click.away="open = false"
+                                                   @keydown.escape="open = false"
+                                                   placeholder="{{ __('Select your country...') }}"
+                                                   class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-4 pr-12 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
+
+                                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                                                <svg class="w-5 h-5 transition-transform duration-200" aria-hidden="true" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </div>
+
+                                            <div x-show="open"
+                                                 x-cloak
+                                                 x-transition:enter="transition ease-out duration-100"
+                                                 x-transition:enter-start="opacity-0 scale-95"
+                                                 x-transition:enter-end="opacity-100 scale-100"
+                                                 class="absolute z-50 mt-2 w-full bg-white border border-gray-100 rounded-2xl shadow-2xl max-h-60 overflow-y-auto">
+                                                <template x-for="country in filteredCountries" :key="country">
+                                                    <button type="button"
+                                                            @click="select(country)"
+                                                            class="w-full text-left px-6 py-3 text-sm text-gray-700 hover:bg-gold-50 hover:text-gold-700 transition-colors border-b border-gray-50 last:border-0"
+                                                            x-text="country">
+                                                    </button>
+                                                </template>
+                                                <div x-show="filteredCountries.length === 0" class="px-6 py-4 text-sm text-gray-400 italic">
+                                                    {{ __('No matches? Feel free to type manually...') }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between pt-4">
+                                <button type="button" @click="prevStep()" class="px-8 py-3 rounded-2xl font-bold border border-gray-200 text-gray-600 hover:border-gold-500">{{ __('Back to Trip Details') }}</button>
+                                <button type="button" @click="nextStep()" class="btn-gold px-8 py-3 rounded-2xl font-bold">{{ __('Continue to Summary') }}</button>
+                            </div>
+                            </div>{{-- /STEP 2 --}}
+
+                        {{-- STEP 3: SUMMARY + PAYMENT + SUBMIT --}}
+                        <div x-show="step === 3" class="space-y-10">
+                            <div class="mb-10">
+                                <h2 class="text-lg font-bold text-gray-900 mb-6">{{ __('Review Your Booking') }}</h2>
+                                <dl class="rounded-2xl bg-gray-50 border border-gray-100 divide-y divide-gray-100 text-sm">
+                                    <div class="flex justify-between gap-4 px-5 py-3">
+                                        <dt class="text-gray-500 font-medium">{{ __('Travel Date') }}</dt>
+                                        <dd class="font-bold text-gray-900">{{ old('travel_date', __('To be selected')) }}</dd>
+                                    </div>
+                                    <div class="flex justify-between gap-4 px-5 py-3">
+                                        <dt class="text-gray-500 font-medium">{{ __('Guests') }}</dt>
+                                        <dd class="font-bold text-gray-900" x-text="adults + ' {{ __('Adults') }}, ' + children + ' {{ __('Children') }}'">{{ old('number_of_adults', 1) }} {{ __('Adults') }}, {{ old('number_of_children', 0) }} {{ __('Children') }}</dd>
+                                    </div>
+                                    <div class="flex justify-between gap-4 px-5 py-3">
+                                        <dt class="text-gray-500 font-medium">{{ __('Pickup Location') }}</dt>
+                                        <dd class="font-bold text-gray-900" x-text="pickupPoint">{{ $selectedPickupLocation }}</dd>
+                                    </div>
+                                    <div class="flex justify-between gap-4 px-5 py-3">
+                                        <dt class="text-gray-500 font-medium">{{ __('Estimated Total') }}</dt>
+                                        <dd class="font-bold text-gray-900" x-text="money(totalPrice)">{{ $symbol }}{{ number_format($initialTotal, $decimals) }}</dd>
+                                    </div>
+                                    <div class="flex justify-between gap-4 px-5 py-3">
+                                        <dt class="text-gray-500 font-medium">{{ __('Deposit Required') }} ({{ $depositPercentage }}%)</dt>
+                                        <dd class="font-bold text-amber-700" x-text="money(depositRequired)">{{ $symbol }}{{ number_format($initialDeposit, $decimals) }}</dd>
+                                    </div>
+                                </dl>
+                                <div class="mt-4 rounded-2xl border border-gold-100 bg-gold-50/50 px-5 py-4 text-xs text-gray-700 leading-relaxed space-y-2">
+                                    <p><strong class="font-bold text-gray-900">{{ __('Airport pickup:') }}</strong> {{ __('Share your flight number and arrival time in Special Requests; your driver will meet you at the airport arrivals hall.') }}</p>
+                                    <p><strong class="font-bold text-gray-900">{{ __('Hotel pickup:') }}</strong> {{ __('Add your hotel name and room number in Special Requests; pickup is from the hotel lobby on the morning of the tour.') }}</p>
+                                </div>
+                            </div>
+
+                            <div class="mb-10">
+                                <h2 class="text-lg font-bold text-gray-900 mb-6">{{ __('Payment Method') }}</h2>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <label class="relative flex items-center gap-4 p-5 border border-gray-200 rounded-2xl cursor-pointer hover:border-gold-500 transition-all bg-gray-50 has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/30">
                                     <input type="radio" name="payment_method" aria-label="{{ __('Direct Bank Transfer') }}" value="bank_transfer" required {{ old('payment_method', 'bank_transfer') == 'bank_transfer' ? 'checked' : '' }} class="w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
@@ -532,10 +619,14 @@
                                     {{ __('I agree to the') }} <a href="{{ route('terms.index') }}" target="_blank" class="text-gold-600 underline">{{ __('Terms and Conditions') }}</a> {{ __('and') }} <a href="{{ route('booking.policies') }}" target="_blank" class="text-gold-600 underline">{{ __('Cancellation Policy') }}</a> {{ __('of Twina Safaris. I understand that my booking is subject to availability and will be confirmed via email.') }}
                                 </p>
                             </div>
-                            <button type="submit" class="w-full btn-gold py-5 rounded-2xl font-bold text-lg shadow-xl shadow-gold-500/20">
-                                {{ __('Submit Booking Request') }}
-                            </button>
+                            <div class="flex flex-col sm:flex-row gap-4">
+                                <button type="button" @click="prevStep()" class="px-8 py-5 rounded-2xl font-bold border border-gray-200 text-gray-600 hover:border-gold-500">{{ __('Back to Customer Information') }}</button>
+                                <button type="submit" class="flex-1 btn-gold py-5 rounded-2xl font-bold text-lg shadow-xl shadow-gold-500/20">
+                                    {{ __('Submit Booking Request') }}
+                                </button>
+                            </div>
                         </div>
+                        </div>{{-- /STEP 3 --}}
                     </form>
                 </div>
             </div>
@@ -610,12 +701,12 @@
                                 <span class="text-2xl font-display font-bold text-gold-600" x-text="money(totalPrice)">{{ $tour->display_price_formatted }}</span>
                             </div>
                             <div class="flex justify-between items-center text-xs text-stone-500 pt-1 font-medium">
-                                <span>{{ __('Deposit Required') }} (<span x-text="depositPct"></span>%)</span>
-                                <span class="font-bold text-amber-700" x-text="money(depositRequired)"></span>
+                                <span>{{ __('Deposit Required') }} (<span x-text="depositPct">{{ $depositPercentage }}</span>%)</span>
+                                <span class="font-bold text-amber-700" x-text="money(depositRequired)">{{ $symbol }}{{ number_format($initialDeposit, $decimals) }}</span>
                             </div>
                             <div class="flex justify-between items-center text-xs text-stone-500 font-medium">
-                                <span>{{ __('Remaining Balance') }} ({{ 100 - (int) \App\Models\Booking::DEPOSIT_PERCENTAGE }}% · {{ __('65 days before departure') }})</span>
-                                <span class="font-bold text-stone-700" x-text="money(balanceDue)"></span>
+                                <span>{{ __('Remaining Balance') }} ({{ 100 - $depositPercentage }}% · {{ __('65 days before departure') }})</span>
+                                <span class="font-bold text-stone-700" x-text="money(balanceDue)">{{ $symbol }}{{ number_format($initialBalance, $decimals) }}</span>
                             </div>
                         </div>
 
@@ -635,6 +726,20 @@
                             {{ \App\Models\Setting::get('site_phone', '+255 795 482 197') }}
                         </a>
                     </div>
+                </div>
+            </div>
+
+            {{-- Sticky mobile price bar: extras and tier changes are visible immediately. --}}
+            <div class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-gold-500/30 shadow-2xl px-4 py-3 pr-20 flex items-center justify-between gap-3">
+                <div>
+                    <span class="block text-[10px] font-black uppercase tracking-wider text-stone-500">
+                        {{ __('Estimated Total') }} <span x-text="countSelectedExtras > 0 ? '(+' + countSelectedExtras + ')' : ''"></span>
+                    </span>
+                    <span class="text-xl font-black text-gold-600" x-text="money(totalPrice)">{{ $symbol }}{{ number_format($initialTotal, $decimals) }}</span>
+                </div>
+                <div class="text-right">
+                    <span class="block text-[10px] font-black uppercase tracking-wider text-stone-500">{{ __('Deposit') }} (<span x-text="depositPct">{{ $depositPercentage }}</span>%)</span>
+                    <span class="text-sm font-bold text-amber-700" x-text="money(depositRequired)">{{ $symbol }}{{ number_format($initialDeposit, $decimals) }}</span>
                 </div>
             </div>
         </div>

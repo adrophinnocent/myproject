@@ -17,13 +17,15 @@ use App\Http\Controllers\Public\InquiryController;
 use App\Http\Controllers\Public\LlmsController;
 use App\Http\Controllers\Public\MarkdownController;
 use App\Http\Controllers\Public\NewsletterController;
-use App\Http\Controllers\Public\RobotsController;
 use App\Http\Controllers\Public\PaymentController;
 use App\Http\Controllers\Public\ProposalController;
 use App\Http\Controllers\Public\ReviewController;
+use App\Http\Controllers\Public\RobotsController;
 use App\Http\Controllers\Public\SitemapController;
 use App\Http\Controllers\Public\TourController;
 use App\Http\Controllers\Public\TripPlanController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -258,6 +260,18 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index']);
 Route::post('/reviews', [ReviewController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('reviews.store');
+
+// Gateway webhook (machine-to-machine, no CSRF cookie). This Laravel 13 app has
+// no app/Http/Middleware/VerifyCsrfToken.php and no registered api.php routes,
+// so the exception is applied to this route only. Authenticity is verified in
+// PaymentController with hash_equals() against FLW_WEBHOOK_SECRET.
+Route::post('/payments/webhook', [PaymentController::class, 'webhook'])
+    ->withoutMiddleware([
+        PreventRequestForgery::class,
+        VerifyCsrfToken::class,
+    ])
+    ->middleware('throttle:60,1')
+    ->name('payments.webhook');
 
 // Client Safari Proposal Routes
 Route::middleware('throttle:30,1')->group(function () {

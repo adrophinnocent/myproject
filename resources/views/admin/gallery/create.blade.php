@@ -49,6 +49,10 @@
             <input type="file" name="cover_image" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100">
         </div>
         <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Cover Image Alt Text</label>
+            <input type="text" name="cover_alt_text" value="{{ old('cover_alt_text') }}" maxlength="255" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500" placeholder="Describe what the cover photograph shows">
+        </div>
+        <div class="mb-6">
             <label class="flex items-center gap-3">
                 <input type="checkbox" name="is_published" {{ old('is_published', true) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
                 <span class="text-sm text-gray-700">Publish immediately</span>

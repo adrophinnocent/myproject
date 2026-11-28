@@ -117,7 +117,7 @@
             <div class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sticky top-24">
                 <div class="flex items-center justify-between mb-5">
                     <h3 class="font-bold text-stone-900 text-base">{{ __('Filter Tours') }}</h3>
-                    <a href="{{ route('tours.index') }}" class="text-xs font-bold text-amber-800 hover:underline">{{ __('Clear All') }}</a>
+                    <a href="{{ route('tours.index') }}" class="inline-flex min-h-[44px] items-center text-xs font-bold text-amber-800 hover:underline">{{ __('Clear All') }}</a>
                 </div>
 
                 <form method="GET" action="{{ route('tours.index') }}" id="filter-form" class="space-y-5 text-xs">
@@ -232,10 +232,21 @@
 
                             {{-- Card Body --}}
                             <div class="p-5 space-y-3">
-                                <div class="flex items-center gap-2 text-stone-500 text-[11px] font-semibold">
+                                <div class="flex items-center gap-2 text-stone-600 text-[11px] font-semibold">
                                     <span>{{ $tour->destination?->name ?? 'Tanzania' }}</span>
-                                    <span>•</span>
-                                    <span class="text-amber-800 font-bold">★ 5.0 (Certified Guides)</span>
+                                    {{-- Show a rating only when approved reviews actually exist.
+                                         Both Tour and Safari expose review_count/average_rating
+                                         from approved reviews only; never invent a score or
+                                         a guide-certification claim here. --}}
+                                    @if($tour->review_count > 0)
+                                    <span aria-hidden="true">•</span>
+                                    <span class="text-amber-800 font-bold" aria-label="{{ __(':rating out of 5 from :count reviews', ['rating' => number_format($tour->average_rating, 1), 'count' => $tour->review_count]) }}">
+                                        ★ {{ number_format($tour->average_rating, 1) }} ({{ $tour->review_count }} {{ $tour->review_count === 1 ? __('review') : __('reviews') }})
+                                    </span>
+                                    @else
+                                    <span aria-hidden="true">•</span>
+                                    <span class="text-stone-600 font-bold">{{ __('New Tour') }}</span>
+                                    @endif
                                 </div>
 
                                 <h3 class="font-display font-black text-stone-900 text-lg leading-tight group-hover:text-amber-800 transition-colors line-clamp-2">
@@ -255,7 +266,7 @@
                         {{-- Card Footer & CTA Button --}}
                         <div class="p-5 pt-0 border-t border-stone-100 flex items-center justify-between gap-2">
                             <div>
-                                <span class="text-[10px] text-stone-400 font-bold uppercase block">Starting From</span>
+                                <span class="text-[10px] text-stone-600 font-bold uppercase block">Starting From</span>
                                 <span class="text-stone-900 font-black text-base">{{ $tour->display_price_formatted }}</span>
                             </div>
 
@@ -267,11 +278,23 @@
                         </div>
                     </div>
                 @empty
-                    <div class="col-span-full text-center py-20 bg-stone-50 rounded-3xl border border-stone-200">
-                        <div class="text-6xl mb-3">🦁</div>
+                    @php($searchTerm = \App\Helpers\AssetHelper::asString(request('search')))
+                    <div class="col-span-full text-center py-20 bg-stone-50 rounded-3xl border border-stone-200" role="status" aria-live="polite" aria-atomic="true">
+                        <div class="text-6xl mb-3" aria-hidden="true">🦁</div>
                         <h3 class="font-display text-xl text-stone-800 font-bold mb-1">{{ __('No Tours Found') }}</h3>
-                        <p class="text-stone-500 text-xs mb-5">{{ __('Try adjusting your filters or search term.') }}</p>
-                        <a href="{{ route('tours.index') }}" class="btn-gold px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider">{{ __('Clear Filters') }}</a>
+                        @if($searchTerm !== '')
+                            <p class="text-stone-700 text-sm mb-2">
+                                {{ __('We could not find a tour matching') }} <strong class="text-amber-800">"{{ $searchTerm }}"</strong>.
+                            </p>
+                        @endif
+                        <p class="text-stone-600 text-xs mb-5 max-w-lg mx-auto">
+                            {{ __('Try a different search term or remove a filter. You can also browse every tour, or tell us what you have in mind and we will plan a custom trip for you.') }}
+                        </p>
+                        <div class="flex flex-wrap items-center justify-center gap-3">
+                            <a href="{{ route('tours.index') }}" class="btn-gold px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider">{{ __('Clear Filters') }}</a>
+                            <a href="{{ route('tours.index') }}" class="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-xl border border-stone-300 text-stone-800 text-xs font-bold uppercase tracking-wider hover:border-amber-700 hover:text-amber-900 transition-colors">{{ __('Browse All Tours') }}</a>
+                            <a href="{{ route('trip-plan.index') }}" class="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-xl border border-stone-300 text-stone-800 text-xs font-bold uppercase tracking-wider hover:border-amber-700 hover:text-amber-900 transition-colors">{{ __('Plan a Custom Trip') }}</a>
+                        </div>
                     </div>
                 @endforelse
             </div>

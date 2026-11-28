@@ -96,21 +96,21 @@ class HomeController extends Controller
 
         // Find the specific "Hero Tour" Spotlight requested by user: christmas-new-year-tanzania-safari-2026-2027
         $heroTour = Tour::with(['category', 'destination', 'translations'])
-                    ->where('slug', 'christmas-new-year-tanzania-safari-2026-2027')
-                    ->first()
+            ->where('slug', 'christmas-new-year-tanzania-safari-2026-2027')
+            ->first()
                     ?? Safari::with(['category', 'destination', 'translations'])
-                    ->where('slug', 'christmas-new-year-tanzania-safari-2026-2027')
-                    ->first()
+                        ->where('slug', 'christmas-new-year-tanzania-safari-2026-2027')
+                        ->first()
                     ?? Tour::with(['category', 'destination', 'translations'])
-                    ->where('slug', 'christmas-and-new-year-safari-in-tanzania-20262027')
-                    ->first()
+                        ->where('slug', 'christmas-and-new-year-safari-in-tanzania-20262027')
+                        ->first()
                     ?? Tour::with(['category', 'destination', 'translations'])
-                    ->published()
-                    ->featured()
-                    ->first()
+                        ->published()
+                        ->featured()
+                        ->first()
                     ?? Tour::with(['category', 'destination', 'translations'])
-                    ->published()
-                    ->first();
+                        ->published()
+                        ->first();
 
         return view('public.home', compact('sliders', 'featuredTours', 'testimonials', 'testimonialCount', 'testimonialAverage', 'faqs', 'latestPosts', 'heroTour'));
     }

@@ -170,12 +170,12 @@ class Tour extends Model
 
     public function getAverageRatingAttribute(): float
     {
-        // Prefer an aggregate loaded with withAvg(); otherwise reuse the
-        // reviews relation if a controller already eager-loaded it.
+        // Only genuine, approved customer reviews may produce a public rating.
+        // Prefer an aggregate loaded with withAvg([... , 'is_approved' => true]).
         $avg = $this->attributes['reviews_avg_rating']
             ?? ($this->relationLoaded('reviews')
-                ? $this->reviews->avg('rating')
-                : $this->reviews()->avg('rating'));
+                ? $this->reviews->where('is_approved', true)->avg('rating')
+                : $this->reviews()->approved()->avg('rating'));
 
         return $avg === null ? 0.0 : round((float) $avg, 1);
     }
@@ -184,8 +184,8 @@ class Tour extends Model
     {
         return (int) ($this->attributes['reviews_count']
             ?? ($this->relationLoaded('reviews')
-                ? $this->reviews->count()
-                : $this->reviews()->count()));
+                ? $this->reviews->where('is_approved', true)->count()
+                : $this->reviews()->approved()->count()));
     }
 
     public function getCurrentPriceAttribute(): float

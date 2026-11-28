@@ -27,6 +27,7 @@ class GalleryController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:gallery_albums',
             'description' => 'nullable|string',
+            'cover_alt_text' => 'nullable|string|max:255',
             'cover_image' => 'nullable|image|max:10240',
             'is_published' => 'nullable',
         ]);
@@ -35,6 +36,7 @@ class GalleryController extends Controller
         $album->name = $request->name;
         $album->slug = $request->slug;
         $album->description = $request->description;
+        $album->cover_alt_text = $request->cover_alt_text;
         $album->is_published = $request->has('is_published');
 
         if ($request->hasFile('cover_image')) {
@@ -57,13 +59,20 @@ class GalleryController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:gallery_albums,slug,'.$album->id,
             'description' => 'nullable|string',
+            'cover_alt_text' => 'nullable|string|max:255',
             'cover_image' => 'nullable|image|max:10240',
             'is_published' => 'nullable',
+            'images' => 'nullable|array',
+            'images.*.id' => 'required_with:images|integer',
+            'images.*.caption' => 'nullable|string|max:255',
+            'images.*.alt_text' => 'nullable|string|max:255',
+            'images.*.is_published' => 'nullable|boolean',
         ]);
 
         $album->name = $request->name;
         $album->slug = $request->slug;
         $album->description = $request->description;
+        $album->cover_alt_text = $request->cover_alt_text;
         $album->is_published = $request->has('is_published');
 
         if ($request->hasFile('cover_image')) {
@@ -74,6 +83,27 @@ class GalleryController extends Controller
         }
 
         $album->save();
+
+        // Alt text, captions and visibility are managed from the same album
+        // form, so an editor never has to touch the database directly.
+        foreach ((array) $request->input('images', []) as $imageData) {
+            if (! is_array($imageData) || ! isset($imageData['id'])) {
+                continue;
+            }
+
+            $image = GalleryImage::where('id', $imageData['id'])
+                ->where('album_id', $album->id)
+                ->first();
+
+            if (! $image) {
+                continue;
+            }
+
+            $image->caption = $imageData['caption'] ?? null;
+            $image->alt_text = $imageData['alt_text'] ?? null;
+            $image->is_published = ! empty($imageData['is_published']);
+            $image->save();
+        }
 
         return back()->with('success', 'Album updated!');
     }
@@ -100,12 +130,16 @@ class GalleryController extends Controller
         $request->validate([
             'image' => 'required|image|max:10240', // 10MB
             'caption' => 'nullable|string|max:255',
+            'alt_text' => 'nullable|string|max:255',
         ]);
 
         $image = new GalleryImage;
         $image->album_id = $album->id;
         $image->caption = $request->caption;
+        $image->alt_text = $request->alt_text
+            ?: ($request->caption ?: $album->name.' safari photograph');
         $image->sort_order = $album->images()->count() + 1;
+        $image->is_published = true;
         $image->image = $request->file('image')->store('gallery', 'public');
 
         $image->save();

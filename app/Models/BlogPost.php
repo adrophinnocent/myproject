@@ -68,7 +68,7 @@ class BlogPost extends Model
     {
         return $this->featured_image
             ? Storage::disk('public')->url($this->featured_image)
-            : asset('images/blog-placeholder.jpg');
+            : asset('images/og-default.jpg');
     }
 
     public function getReadingTimeAttribute(): string

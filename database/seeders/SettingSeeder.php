@@ -17,7 +17,7 @@ class SettingSeeder extends Seeder
             'hero_title' => 'Explore Tanzania',
             'hero_subtitle' => 'Beyond Expectations',
             'hero_description' => 'Unforgettable luxury safaris designed specifically for you.',
-            'hero_eyebrow' => 'Tanzania\'s #1 Boutique Safari Operator',
+            'hero_eyebrow' => 'Local Safari Specialists in Tanzania',
             'season_good_text' => 'June to October: The absolute best time for wildlife viewing.',
             'season_moderate_text' => 'Jan-Feb & Nov-Dec.',
             'season_low_text' => 'March to May: Long rains.',

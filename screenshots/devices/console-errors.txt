@@ -1,0 +1,157 @@
+{
+  "timestamp": 1795848726405.038,
+  "exceptionDetails": {
+    "exceptionId": 10,
+    "text": "Uncaught",
+    "lineNumber": 4,
+    "columnNumber": 26,
+    "scriptId": "3",
+    "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+    "stackTrace": {
+      "callFrames": [
+        {
+          "functionName": "[Alpine] selectedPoint",
+          "scriptId": "126",
+          "url": "",
+          "lineNumber": 2,
+          "columnNumber": 31
+        },
+        {
+          "functionName": "",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 1140
+        },
+        {
+          "functionName": "Ie",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 0,
+          "columnNumber": 5222
+        },
+        {
+          "functionName": "",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 34105
+        },
+        {
+          "functionName": "n",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 18781
+        },
+        {
+          "functionName": "ar",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 18579
+        },
+        {
+          "functionName": "p",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 0,
+          "columnNumber": 427
+        },
+        {
+          "functionName": "",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 0,
+          "columnNumber": 538
+        },
+        {
+          "functionName": "",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 34098
+        },
+        {
+          "functionName": "n",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 3036
+        },
+        {
+          "functionName": "ot",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 3063
+        },
+        {
+          "functionName": "I",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 5925
+        },
+        {
+          "functionName": "",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 5278
+        },
+        {
+          "functionName": "bt",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 5266
+        },
+        {
+          "functionName": "",
+          "scriptId": "3",
+          "url": "http://127.0.0.1:8000/build/assets/app-BE8lhetF.js",
+          "lineNumber": 4,
+          "columnNumber": 41151
+        }
+      ]
+    },
+    "exception": {
+      "type": "object",
+      "subtype": "error",
+      "className": "ReferenceError",
+      "description": "ReferenceError: selectedPoint is not defined\n    at [Alpine] selectedPoint (eval at <anonymous> (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:727), <anonymous>:3:32)\n    at http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:1141\n    at Ie (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:1:5223)\n    at http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:34106\n    at n (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:18782)\n    at Object.ar [as effect] (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:18580)\n    at p (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:1:428)\n    at http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:1:539\n    at Function.<anonymous> (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:34099)\n    at n (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:3037)",
+      "objectId": "-1025534802769699344.33.2",
+      "preview": {
+        "type": "object",
+        "subtype": "error",
+        "description": "ReferenceError: selectedPoint is not defined\n    at [Alpine] selectedPoint (eval at <anonymous> (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:727), <anonymous>:3:32)\n    at http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:1141\n    at Ie (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:1:5223)\n    at http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:34106\n    at n (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:18782)\n    at Object.ar [as effect] (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:18580)\n    at p (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:1:428)\n    at http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:1:539\n    at Function.<anonymous> (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:34099)\n    at n (http://127.0.0.1:8000/build/assets/app-BE8lhetF.js:5:3037)",
+        "overflow": false,
+        "properties": [
+          {
+            "name": "el",
+            "type": "object",
+            "value": "dd.font-bold.text-gray-900",
+            "subtype": "node"
+          },
+          {
+            "name": "expression",
+            "type": "string",
+            "value": "selectedPoint"
+          },
+          {
+            "name": "stack",
+            "type": "string",
+            "value": "ReferenceError: selectedPoint is not defined\n    a…7.0.0.1:8000/build/assets/app-BE8lhetF.js:5:3037)"
+          },
+          {
+            "name": "message",
+            "type": "string",
+            "value": "selectedPoint is not defined"
+          }
+        ]
+      }
+    },
+    "executionContextId": 33
+  }
+}

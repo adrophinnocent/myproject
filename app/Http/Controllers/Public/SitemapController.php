@@ -10,6 +10,7 @@ use App\Models\GalleryAlbum;
 use App\Models\Safari;
 use App\Models\Tour;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 
 class SitemapController extends Controller
 {
@@ -17,27 +18,37 @@ class SitemapController extends Controller
     {
         $siteUrl = SeoHelper::siteUrl();
 
-        // Static pages have no reliable content timestamp, so no lastmod is
-        // emitted for them. Only content that actually changed gets one.
+        // Static pages are driven by shared settings/content; derive a valid
+        // lastmod from the most recently changed published content so crawlers
+        // receive a truthful timestamp instead of no timestamp at all.
+        $staticTimestamps = [
+            Tour::published()->max('updated_at'),
+            BlogPost::published()->max('updated_at'),
+            Destination::active()->max('updated_at'),
+        ];
+        $latest = collect($staticTimestamps)->filter()->max();
+        $staticLastmod = $latest ? Carbon::parse($latest)->toAtomString() : null;
+
         $urls = [
-            ['loc' => $siteUrl.'/', 'lastmod' => null, 'changefreq' => 'daily', 'priority' => '1.0'],
-            ['loc' => $siteUrl.'/about', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/contact', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/tours', 'lastmod' => null, 'changefreq' => 'daily', 'priority' => '0.9'],
-            ['loc' => $siteUrl.'/destinations', 'lastmod' => null, 'changefreq' => 'weekly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/blog', 'lastmod' => null, 'changefreq' => 'daily', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/faqs', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
-            ['loc' => $siteUrl.'/gallery', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.7'],
-            ['loc' => $siteUrl.'/custom-safari', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/booking/policies', 'lastmod' => null, 'changefreq' => 'yearly', 'priority' => '0.4'],
-            ['loc' => $siteUrl.'/tanzania-safari-cost', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/best-time-for-tanzania-safari', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/serengeti-safari', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/ngorongoro-tour', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/kilimanjaro-trekking-company', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/zanzibar-holiday-packages', 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/privacy-policy', 'lastmod' => null, 'changefreq' => 'yearly', 'priority' => '0.3'],
-            ['loc' => $siteUrl.'/terms-of-service', 'lastmod' => null, 'changefreq' => 'yearly', 'priority' => '0.3'],
+            ['loc' => $siteUrl.'/', 'lastmod' => $staticLastmod, 'changefreq' => 'daily', 'priority' => '1.0'],
+            ['loc' => $siteUrl.'/about', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/contact', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/tours', 'lastmod' => $staticLastmod, 'changefreq' => 'daily', 'priority' => '0.9'],
+            ['loc' => $siteUrl.'/destinations', 'lastmod' => $staticLastmod, 'changefreq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/blog', 'lastmod' => $staticLastmod, 'changefreq' => 'daily', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/faqs', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.7'],
+            ['loc' => $siteUrl.'/gallery', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.7'],
+            ['loc' => $siteUrl.'/custom-safari', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/trip-plan', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.7'],
+            ['loc' => $siteUrl.'/booking/policies', 'lastmod' => $staticLastmod, 'changefreq' => 'yearly', 'priority' => '0.4'],
+            ['loc' => $siteUrl.'/tanzania-safari-cost', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/best-time-for-tanzania-safari', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/serengeti-safari', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/ngorongoro-tour', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/kilimanjaro-trekking-company', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/zanzibar-holiday-packages', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
+            ['loc' => $siteUrl.'/privacy-policy', 'lastmod' => $staticLastmod, 'changefreq' => 'yearly', 'priority' => '0.3'],
+            ['loc' => $siteUrl.'/terms-of-service', 'lastmod' => $staticLastmod, 'changefreq' => 'yearly', 'priority' => '0.3'],
         ];
 
         foreach (Tour::published()->latest()->get() as $tour) {

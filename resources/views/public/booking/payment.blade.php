@@ -143,6 +143,22 @@
                                 <span class="text-xs font-bold text-amber-700" x-show="method === 'airtelmoney'">✓</span>
                             </button>
 
+                            {{-- Secure hosted card checkout (only when explicitly enabled) --}}
+                            @if($cardPaymentsEnabled)
+                                <button type="button" @click="method = 'flutterwave'"
+                                        class="p-4 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer"
+                                        :class="method === 'flutterwave' ? 'border-amber-500 bg-amber-50/30 ring-2 ring-amber-500/20' : 'border-stone-200 bg-white hover:bg-stone-50'">
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xl">💳</span>
+                                        <div>
+                                            <h3 class="font-bold text-stone-900 text-xs">{{ __('Pay by Card') }} (Visa / Mastercard)</h3>
+                                            <p class="text-[10px] text-stone-500">{{ __('Secure hosted checkout - no card details stored here') }}</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-bold text-amber-700" x-show="method === 'flutterwave'">✓</span>
+                                </button>
+                            @endif
+
                         </div>
                     </div>
 
@@ -162,7 +178,7 @@
                     </div>
 
                     {{-- Mobile Money Details Display --}}
-                    <div x-show="method !== 'bank_transfer'" x-cloak class="p-6 bg-stone-50 border border-stone-200 rounded-2xl space-y-3 text-xs">
+                    <div @if($cardPaymentsEnabled) x-show="method !== 'bank_transfer' && method !== 'flutterwave'" @else x-show="method !== 'bank_transfer'" @endif x-cloak class="p-6 bg-stone-50 border border-stone-200 rounded-2xl space-y-3 text-xs">
                         <h3 class="font-bold text-stone-900 text-sm uppercase tracking-wider text-amber-800">{{ __('Tanzania Mobile Money Instructions') }}</h3>
                         <p class="text-stone-700 font-medium">
                             {{ __('Send payment to') }}
@@ -177,6 +193,16 @@
                         </p>
                     </div>
 
+                    {{-- Card Checkout Notice --}}
+                    @if($cardPaymentsEnabled)
+                        <div x-show="method === 'flutterwave'" x-cloak class="p-6 bg-amber-50 border border-amber-200 rounded-2xl space-y-2 text-xs">
+                            <h3 class="font-bold text-stone-900 text-sm uppercase tracking-wider text-amber-800">{{ __('Secure Card Checkout') }}</h3>
+                            <p class="text-stone-700 leading-relaxed">
+                                {{ __('You will be redirected to our payment provider to enter your Visa or Mastercard details. We never see or store your card number. Your booking is confirmed automatically once the payment is verified.') }}
+                            </p>
+                        </div>
+                    @endif
+
                     {{-- Form Submission --}}
                     <form action="{{ route('booking.payment.process', $booking->token) }}" method="POST" class="space-y-4 pt-4 border-t border-stone-100">
                         @csrf
@@ -189,11 +215,20 @@
                                    class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-3 text-xs focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 outline-none">
                         </div>
 
-                        <p class="text-[11px] text-stone-500 leading-relaxed">
+                        <p @if($cardPaymentsEnabled) x-show="method !== 'flutterwave'" @endif class="text-[11px] text-stone-500 leading-relaxed">
                             {{ __('This form records your payment details for manual verification. No card details are collected. Our team will confirm the transaction and update your booking status.') }}
                         </p>
 
-                        <button type="submit" class="btn-gold w-full text-center py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg">
+                        @if($cardPaymentsEnabled)
+                            <p x-show="method === 'flutterwave'" x-cloak class="text-[11px] text-stone-500 leading-relaxed">
+                                {{ __('The amount is calculated from your booking. Card details are entered only on the secure hosted checkout page.') }}
+                            </p>
+                        @endif
+
+                        <button type="submit" class="btn-gold w-full text-center py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg"
+                                @if($cardPaymentsEnabled)
+                                    x-text="method === 'flutterwave' ? '{{ __('Proceed to Secure Card Checkout') }}' : '{{ __('Submit Payment for Verification') }}'"
+                                @endif>
                             {{ __('Submit Payment for Verification') }}
                         </button>
                     </form>

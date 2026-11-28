@@ -27,7 +27,13 @@
 @section('content')
 <section class="relative bg-safari-dark text-white overflow-hidden">
     @if($banner && $banner->image)
-        <img src="{{ asset('storage/' . $banner->image) }}" width="1920" height="1080" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40" loading="eager" decoding="async">
+        <img src="{{ asset('storage/' . $banner->image) }}"
+             srcset="{{ \App\Helpers\AssetHelper::responsiveSrcset($banner->image) }}"
+             sizes="100vw"
+             width="1920" height="1080"
+             alt="Tanzania safari landscape behind the Twina Safaris FAQ page"
+             class="absolute inset-0 w-full h-full object-cover opacity-40"
+             loading="eager" fetchpriority="high" decoding="async">
     @endif
     <div class="absolute inset-0 bg-gradient-to-r from-safari-dark/90 to-safari-dark/60"></div>
     <div class="relative max-w-7xl mx-auto px-4 py-24">

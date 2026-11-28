@@ -1,4 +1,4 @@
-﻿﻿﻿﻿import defaultTheme from 'tailwindcss/defaultTheme';
+﻿import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
 
 /** @type {import('tailwindcss').Config} */
@@ -41,6 +41,20 @@ export default {
                     700: '#8f6e0a',
                     800: '#704f0f',
                     900: '#0a0a0a'
+                },
+                // Legacy admin sign-in screen used a green brand palette that
+                // was formerly defined inline by the Tailwind Play CDN.
+                loginbrand: {
+                    50: '#edfaf3',
+                    100: '#c8f5da',
+                    200: '#9aecb8',
+                    300: '#5dd98a',
+                    400: '#28c268',
+                    500: '#1a9b50',
+                    600: '#147a3e',
+                    700: '#0f5a2e',
+                    800: '#0a3d1f',
+                    900: '#052010'
                 }
             },
             fontFamily: {

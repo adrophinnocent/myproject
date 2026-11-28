@@ -1,12 +1,12 @@
 @extends('public.layouts.app')
 
 @php
-    $seoTitle = trim(strip_tags((string) ($post->meta_title ?: $post->translate('title') ?: 'Twina Safaris Travel Journal')));
-    $seoDescription = trim(strip_tags((string) ($post->meta_description ?: $post->excerpt ?: '')));
-    if (mb_strlen($seoDescription) < 145) {
-        $seoDescription .= str_repeat(' Read more Tanzania travel advice from Twina Safaris.', 5);
-    }
-    $seoDescription = \Illuminate\Support\Str::limit($seoDescription, 158, '');
+    $postTitle = \App\Helpers\AssetHelper::asString($post->translate('title') ?: $post->title);
+    $seoTitle = \App\Helpers\SeoHelper::pageTitle($post->meta_title ?: $postTitle ?: 'Twina Safaris Travel Journal');
+    $seoDescription = \App\Helpers\SeoHelper::contentDescription(
+        $post->meta_description ?: $post->excerpt,
+        sprintf('Read %s in the Twina Safaris travel journal: practical Tanzania safari and Kilimanjaro planning advice from local experts.', $postTitle)
+    );
 
     $canonicalUrl = \App\Helpers\SeoHelper::canonicalUrl(request());
     $siteUrl = \App\Helpers\SeoHelper::siteUrl();
@@ -82,8 +82,10 @@
                 <span class="text-stone-900" aria-current="page">{{ $post->translate('title') }}</span>
             </nav>
             <img src="{{ $post->featured_image_url }}"
+                 srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($post->featured_image_url, 1600) }}"
+                 sizes="(max-width: 768px) 100vw, 1200px"
                  width="1200" height="800"
-                 alt="{{ $post->translate('title') }}"
+                 alt="{{ $post->translate('title') }} - Twina Safaris travel article"
                  class="w-full h-full object-cover rounded-none border-none p-0 shadow-none"
                  loading="eager"
                  fetchpriority="high"

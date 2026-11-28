@@ -122,8 +122,10 @@
                             {{-- Top Image Widescreen 3:2 Frame with Sharp Corners --}}
                             <div class="ph relative aspect-[3/2] w-full bg-stone-200 overflow-hidden border-none p-0 rounded-none">
                                 <img src="{{ $post->featured_image_url }}"
+                                     srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($post->featured_image_url) }}"
+                                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                      width="800" height="533"
-                                      alt="{{ $titleStr }}"
+                                     alt="{{ $titleStr }} - Twina Safaris travel article"
                                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out border-none p-0 rounded-none"
                                      loading="lazy" decoding="async">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>

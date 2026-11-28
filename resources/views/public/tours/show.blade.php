@@ -1,13 +1,18 @@
 @extends('public.layouts.app')
 @php
-    $seoTitle = trim(strip_tags((string) ($tour->meta_title ?: $tour->title ?: 'Tanzania Safari')));
-    $seoDescription = trim(strip_tags((string) ($tour->meta_description ?: $tour->short_description ?: '')));
-    if (mb_strlen($seoDescription) < 145) {
-        $seoDescription .= str_repeat(' Plan this journey with Twina Safaris.', 5);
-    }
-    $seoDescription = \Illuminate\Support\Str::limit($seoDescription, 158, '');
+    $seoTitle = \App\Helpers\SeoHelper::pageTitle($tour->meta_title ?: $tour->title ?: 'Tanzania Safari');
+    $descriptionCompletion = sprintf(
+        'Explore %s in %s with local expert guides. %s, transparent pricing and itineraries tailored to your travel dates.',
+        $tour->title,
+        $tour->destination?->name ?? 'Tanzania',
+        $tour->duration_text
+    );
+    $seoDescription = \App\Helpers\SeoHelper::contentDescription(
+        $tour->meta_description ?: $tour->short_description,
+        $descriptionCompletion
+    );
 @endphp
-@section('title', \Illuminate\Support\Str::limit($seoTitle, 60, ''))
+@section('title', $seoTitle)
 @section('meta_description', $seoDescription)
 @section('meta_keywords', $tour->meta_keywords ?? '')
 @section('og_image', $tour->featured_image_url)
@@ -299,7 +304,7 @@
                     @if($gCount >= 4)
                         {{-- 1. Main Left Tall Big Photo (Col 1, Row 1-2) --}}
                         <button type="button" aria-label="{{ __('Open featured photo for') }} {{ $tour->getTranslation('title') }}" class="col-span-1 row-span-2 relative group cursor-pointer overflow-hidden rounded-2xl bg-stone-900" onclick="openLightbox('{{ $topGallery[0] }}')">
-                            <img src="{{ $topGallery[0] }}" width="800" height="600" alt="{{ __('Featured photo for') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="eager" decoding="async">
+                            <img src="{{ $topGallery[0] }}" srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($topGallery[0]) }}" sizes="(max-width: 768px) 100vw, 33vw" width="800" height="600" alt="{{ __('Featured photo for') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="eager" decoding="async">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
                                 <span class="text-white text-xs font-bold bg-black/60 px-3 py-1.5 rounded-lg backdrop-blur-sm">🔍 {{ __('Click to view photo') }}</span>
                             </div>
@@ -307,17 +312,17 @@
 
                         {{-- 2. Top-Middle Photo (Col 2, Row 1) --}}
                         <button type="button" aria-label="{{ __('Open additional photo from') }} {{ $tour->getTranslation('title') }}" class="col-span-1 row-span-1 relative group cursor-pointer overflow-hidden rounded-2xl bg-stone-900" onclick="openLightbox('{{ $topGallery[1] }}')">
-                            <img src="{{ $topGallery[1] }}" width="800" height="600" alt="{{ __('Additional photo from') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" decoding="async">
+                            <img src="{{ $topGallery[1] }}" srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($topGallery[1]) }}" sizes="(max-width: 768px) 100vw, 50vw" width="800" height="600" alt="{{ __('Additional photo from') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" decoding="async">
                         </button>
 
                         {{-- 3. Bottom-Middle Photo (Col 2, Row 2) --}}
                         <button type="button" aria-label="{{ __('Open another view from') }} {{ $tour->getTranslation('title') }}" class="col-span-1 row-span-1 relative group cursor-pointer overflow-hidden rounded-2xl bg-stone-900" onclick="openLightbox('{{ $topGallery[2] }}')">
-                            <img src="{{ $topGallery[2] }}" width="800" height="600" alt="{{ __('Another view from') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" decoding="async">
+                            <img src="{{ $topGallery[2] }}" srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($topGallery[2]) }}" sizes="(max-width: 768px) 100vw, 50vw" width="800" height="600" alt="{{ __('Another view from') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" decoding="async">
                         </button>
 
                         {{-- 4. Top-Right Photo (Col 3, Row 1) with View All Badge --}}
                         <button type="button" aria-label="{{ __('Open more moments from') }} {{ $tour->getTranslation('title') }}" class="col-span-1 row-span-1 relative group cursor-pointer overflow-hidden rounded-2xl bg-stone-900" onclick="openLightbox('{{ $topGallery[3] }}')">
-                            <img src="{{ $topGallery[3] }}" width="800" height="600" alt="{{ __('More moments from') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" decoding="async">
+                            <img src="{{ $topGallery[3] }}" srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($topGallery[3]) }}" sizes="(max-width: 768px) 100vw, 33vw" width="800" height="600" alt="{{ __('More moments from') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" decoding="async">
 
                             {{-- View All Badge --}}
                             <div class="absolute bottom-3 right-3 z-10">
@@ -366,10 +371,10 @@
                     @elseif($gCount >= 2)
                         {{-- Fallback for 2-3 photos --}}
                         <button type="button" aria-label="{{ __('Open featured photo for') }} {{ $tour->getTranslation('title') }}" class="col-span-2 row-span-2 relative group cursor-pointer overflow-hidden rounded-2xl bg-stone-900" onclick="openLightbox('{{ $topGallery[0] }}')">
-                            <img src="{{ $topGallery[0] }}" width="800" height="600" alt="{{ __('Featured photo for') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="eager" decoding="async">
+                            <img src="{{ $topGallery[0] }}" srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($topGallery[0]) }}" sizes="(max-width: 768px) 100vw, 33vw" width="800" height="600" alt="{{ __('Featured photo for') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="eager" decoding="async">
                         </button>
                         <button type="button" aria-label="{{ __('Open additional photo from') }} {{ $tour->getTranslation('title') }}" class="col-span-1 row-span-1 relative group cursor-pointer overflow-hidden rounded-2xl bg-stone-900" onclick="openLightbox('{{ $topGallery[1] }}')">
-                            <img src="{{ $topGallery[1] }}" width="800" height="600" alt="{{ __('Additional photo from') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" decoding="async">
+                            <img src="{{ $topGallery[1] }}" srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($topGallery[1]) }}" sizes="(max-width: 768px) 100vw, 50vw" width="800" height="600" alt="{{ __('Additional photo from') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" decoding="async">
                         </button>
                         @if($firstReview)
                             <div class="col-span-1 row-span-1 bg-[#fffdfa] border border-[#f3e8d3] rounded-2xl p-4 flex flex-col justify-between shadow-xs">
@@ -399,7 +404,7 @@
                     @else
                         {{-- 1 Photo Fallback --}}
                         <button type="button" aria-label="{{ __('Open featured photo for') }} {{ $tour->getTranslation('title') }}" class="col-span-3 row-span-2 relative group cursor-pointer overflow-hidden rounded-2xl bg-stone-900" onclick="openLightbox('{{ $topGallery[0] }}')">
-                            <img src="{{ $topGallery[0] }}" width="800" height="600" alt="{{ __('Featured photo for') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="eager" decoding="async">
+                            <img src="{{ $topGallery[0] }}" srcset="{{ \App\Helpers\AssetHelper::responsiveSrcsetFromUrl($topGallery[0]) }}" sizes="(max-width: 768px) 100vw, 33vw" width="800" height="600" alt="{{ __('Featured photo for') }} {{ $tour->getTranslation('title') }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="eager" decoding="async">
                         </button>
                     @endif
                 </div>

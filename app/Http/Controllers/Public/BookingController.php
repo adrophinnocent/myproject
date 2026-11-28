@@ -15,9 +15,12 @@ use App\Models\Setting;
 use App\Models\Tour;
 use App\Models\TourPackage;
 use App\Services\PdfService;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
@@ -68,20 +71,34 @@ class BookingController extends Controller
         }
 
         // Process the tier from the URL, or from old input after a validation
-        // redirect (the form posts the tier in a hidden field).
+        // redirect (the form posts the tier in a hidden field). Only a tier
+        // present in the tour's trusted accommodation_options can be selected.
         $selectedTier = $this->applyTierPrice($tour, old('tier', request('tier')));
+        $selectedTierId = $selectedTier['id'] ?? null;
+
+        // A chosen accommodation tier is a more specific price decision than
+        // the generic package rate: it must drive both the displayed estimate
+        // and the stored booking total (see store()).
+        $tierAdultPrice = $selectedTier && ! empty($selectedTier['price'])
+            ? Currency::convert((float) $selectedTier['price'], $currency)
+            : null;
+        $tierChildPrice = $selectedTier && isset($selectedTier['child_price'])
+            ? Currency::convert((float) $selectedTier['child_price'], $currency)
+            : null;
+        $tierDisplayPrice = $tierAdultPrice !== null ? Currency::format($tierAdultPrice) : null;
 
         $selectedPackageId = old('tour_package_id', request('tour_package_id') ?? request('package_id'));
         $selectedRoomTypeId = old('room_type_id', request('room_type_id'));
 
         // Prices used by the live summary must match the server-side calculation.
-        $packageOptions = $packages->map(function ($pkg) use ($currency) {
-            $adultPrice = (float) ($pkg->selling_price ?: $pkg->adult_price ?: 0);
+        $packageOptions = $packages->map(function ($pkg) use ($currency, $tierAdultPrice, $tierChildPrice) {
+            $rawAdult = (float) ($pkg->selling_price ?: $pkg->adult_price ?: 0);
+            $rawChild = (float) ($pkg->child_price ?? ($rawAdult * 0.7));
 
             return [
                 'id' => $pkg->id,
-                'adult_price' => Currency::convert($adultPrice, $currency),
-                'child_price' => Currency::convert((float) ($pkg->child_price ?? ($adultPrice * 0.7)), $currency),
+                'adult_price' => $tierAdultPrice ?? Currency::convert($rawAdult, $currency),
+                'child_price' => $tierChildPrice ?? Currency::convert($rawChild, $currency),
                 'room_supplements' => $pkg->roomOptions->mapWithKeys(function ($option) use ($currency) {
                     return [$option->room_type_id => Currency::convert((float) $option->supplement_price, $currency)];
                 })->all(),
@@ -92,6 +109,45 @@ class BookingController extends Controller
             return [$roomType->id => Currency::convert((float) $roomType->default_supplement_price, $currency)];
         })->all();
 
+        // Deposit terms are resolved from trusted server data only (never from
+        // a client-supplied field) and shared with the live Alpine estimate.
+        $depositPercentage = $this->resolveDepositPercentage($tour);
+
+        // Server-rendered fallback for the summary spans: Alpine replaces these
+        // figures when it boots, but they must be correct without JavaScript.
+        $estimateAdults = max(1, (int) old('number_of_adults', 1));
+        $estimateChildren = max(0, (int) old('number_of_children', 0));
+        $estimatePackage = collect($packageOptions)->first(
+            fn ($option) => $selectedPackageId && (int) $option['id'] === (int) $selectedPackageId
+        );
+        $packageSupplements = $estimatePackage['room_supplements'] ?? [];
+        $estimateRoomSupplement = 0.0;
+        if ($selectedRoomTypeId) {
+            // Mirror the Alpine lookup: package-specific supplement first,
+            // then the room type's default supplement.
+            $estimateRoomSupplement = array_key_exists($selectedRoomTypeId, $packageSupplements)
+                ? (float) $packageSupplements[$selectedRoomTypeId]
+                : (float) ($roomSupplements[$selectedRoomTypeId] ?? 0);
+        }
+        $estimateAdultPrice = $estimatePackage['adult_price'] ?? Currency::convert((float) $tour->price);
+        $estimateChildPrice = $estimatePackage['child_price'] ?? Currency::convert((float) ($tour->child_price ?? ($tour->price * 0.7)));
+        $initialTotal = round(
+            ($estimateAdults * $estimateAdultPrice) + ($estimateChildren * $estimateChildPrice) + $estimateRoomSupplement,
+            2
+        );
+        $initialDeposit = round(($initialTotal * $depositPercentage) / 100, 2);
+        $initialBalance = round(max(0, $initialTotal - $initialDeposit), 2);
+
+        // Preselect the guest's last choice or a configured default so the
+        // pickup summary is visible before Alpine initialises.
+        [$allowedPickups, $defaultPickup] = $this->pickupChoices($tour);
+        $submittedPickup = old('pickup_location', request('pickup_location'));
+        $selectedPickupLocation = in_array($submittedPickup, $allowedPickups, true) ? $submittedPickup : $defaultPickup;
+        $selectedPickupPoint = collect((array) ($tour->pickup_locations ?? []))->first(
+            fn ($point) => is_array($point) && ($point['name'] ?? null) === $selectedPickupLocation
+        );
+        $initialMapUrl = $this->pickupMapUrl($selectedPickupPoint, $selectedPickupLocation, $tour->meeting_point ?? null);
+
         return view('public.booking.create', compact(
             'tour',
             'packages',
@@ -101,10 +157,18 @@ class BookingController extends Controller
             'decimals',
             'extras',
             'selectedTier',
+            'selectedTierId',
+            'tierDisplayPrice',
             'selectedPackageId',
             'selectedRoomTypeId',
             'packageOptions',
-            'roomSupplements'
+            'roomSupplements',
+            'depositPercentage',
+            'initialTotal',
+            'initialDeposit',
+            'initialBalance',
+            'selectedPickupLocation',
+            'initialMapUrl'
         ));
     }
 
@@ -119,8 +183,14 @@ class BookingController extends Controller
             return redirect()->route('tours.index')->with('error', __('This tour package is no longer available.'));
         }
 
-        // Keep the submitted price in sync with the tier shown on the booking page.
-        $selectedTier = $this->applyTierPrice($tour, $request->input('tier'));
+        // Only tiers and pickup points actually configured on this tour may be
+        // submitted. Anything else is rejected instead of being stored.
+        $configuredTiers = array_values(array_filter(
+            (array) ($tour->accommodation_options ?? []),
+            static fn ($option) => is_array($option) && ($option['id'] ?? null) !== null
+        ));
+        $allowedTiers = array_map(static fn ($option) => (string) $option['id'], $configuredTiers);
+        [$allowedPickups, $defaultPickup] = $this->pickupChoices($tour);
 
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
@@ -133,15 +203,19 @@ class BookingController extends Controller
             'number_of_children' => 'nullable|integer|min:0|max:50',
             'travel_date' => 'required|date|after:today',
             'special_requests' => 'nullable|string|max:2000',
-            'accommodation_preference' => 'nullable|string|max:255',
             'payment_method' => 'nullable|string|max:100',
             'tour_package_id' => 'nullable|exists:tour_packages,id',
             'room_type_id' => 'nullable|exists:room_types,id',
-            'tier' => 'nullable|string|max:100',
+            'tier' => ['nullable', 'string', Rule::in($allowedTiers)],
+            'pickup_location' => ['nullable', 'string', 'max:255', Rule::in($allowedPickups)],
             'selected_extras_qty' => 'nullable|array',
             'selected_extras_qty.*' => 'nullable|integer|min:0|max:50',
             'selected_extras' => 'nullable|array',
         ]);
+
+        // The tier comes from validated input only; its price is read from the
+        // tour's trusted accommodation_options, never from the request.
+        $selectedTier = $this->applyTierPrice($tour, $validated['tier'] ?? null);
 
         $booking = new Booking;
         $booking->first_name = $validated['first_name'];
@@ -154,7 +228,10 @@ class BookingController extends Controller
         $booking->number_of_children = $validated['number_of_children'] ?? 0;
         $booking->travel_date = $validated['travel_date'];
         $booking->special_requests = $validated['special_requests'] ?? null;
-        $booking->accommodation_preference = $validated['accommodation_preference'] ?? null;
+        // accommodation_preference is reserved for the selected package name;
+        // the guest's pickup choice lives in its own column.
+        $booking->accommodation_preference = null;
+        $booking->pickup_location = $validated['pickup_location'] ?? $defaultPickup;
         $booking->payment_method = $validated['payment_method'] ?? 'bank_transfer';
         $booking->currency = Currency::current();
         $booking->selected_accommodation_tier = $selectedTier;
@@ -198,25 +275,39 @@ class BookingController extends Controller
         $booking->room_type_name = $selectedRoomType?->name;
         $booking->room_supplement_amount = $roomSupplement;
 
-        if ($selectedPackage) {
-            // Match the live estimate shown on the booking page: a package may
-            // store its sellable rate in either selling_price or adult_price.
+        // Hotel summary comes from the package itinerary regardless of which
+        // price source (tier or package) is used for the total.
+        if ($selectedPackage && $selectedPackage->itineraryDays->count() > 0) {
+            $hotelSummary = [];
+            foreach ($selectedPackage->itineraryDays as $day) {
+                $hotelSummary[] = [
+                    'day' => $day->day_number,
+                    'title' => $day->title,
+                    'hotel' => $day->accommodation?->name ?: 'Standard Lodge/Camp',
+                    'category' => $day->accommodation?->category_level ?: 'Standard',
+                ];
+            }
+            $booking->selected_hotels_summary = $hotelSummary;
+        }
+
+        if ($selectedTier && ! empty($selectedTier['price'])) {
+            // Tier policy: the guest's chosen accommodation level is a more
+            // specific decision than the generic package rate and is carried in
+            // the BOOK THIS TOUR link. Its trusted DB price therefore wins over
+            // the package price; the package still supplies the name and hotels.
+            $adultPrice = (float) $selectedTier['price'];
+            $childPrice = isset($selectedTier['child_price'])
+                ? (float) $selectedTier['child_price']
+                : (float) ($tour->child_price ?? ($adultPrice * 0.7));
+            if ($selectedPackage) {
+                $booking->accommodation_preference = $selectedPackage->name;
+            }
+        } elseif ($selectedPackage) {
+            // No tier chosen: match the live estimate using the package's own
+            // trusted rate (selling_price or adult_price).
             $adultPrice = (float) ($selectedPackage->selling_price ?: $selectedPackage->adult_price ?: 0);
             $childPrice = (float) ($selectedPackage->child_price ?? ($adultPrice * 0.7));
             $booking->accommodation_preference = $selectedPackage->name;
-
-            if ($selectedPackage->itineraryDays->count() > 0) {
-                $hotelSummary = [];
-                foreach ($selectedPackage->itineraryDays as $day) {
-                    $hotelSummary[] = [
-                        'day' => $day->day_number,
-                        'title' => $day->title,
-                        'hotel' => $day->accommodation?->name ?: 'Standard Lodge/Camp',
-                        'category' => $day->accommodation?->category_level ?: 'Standard',
-                    ];
-                }
-                $booking->selected_hotels_summary = $hotelSummary;
-            }
         } else {
             $adultPrice = (float) $tour->price;
             $childPrice = (float) ($tour->child_price ?? ($tour->price * 0.7));
@@ -283,8 +374,10 @@ class BookingController extends Controller
         $totalPrice = round(Currency::convert($basePrice, $booking->currency) + $extrasTotal, 2);
         $booking->total_price = $totalPrice;
 
-        // Public booking terms: pay 30% today, the rest 65 days before departure.
-        $depositPct = Booking::DEPOSIT_PERCENTAGE;
+        // Public booking terms: pay the trusted deposit percentage today, the
+        // rest 65 days before departure. Client prices/percentages are never
+        // accepted; everything below is recomputed from database values.
+        $depositPct = $this->resolveDepositPercentage($tour);
         $booking->deposit_percentage = $depositPct;
         $depositRequired = round(($totalPrice * $depositPct) / 100, 2);
         $booking->deposit_required = $depositRequired;
@@ -423,8 +516,70 @@ class BookingController extends Controller
     }
 
     /**
+     * Resolve the deposit percentage from trusted server-side sources only:
+     * a tour-level override, then the site setting, then the public policy
+     * constant. The value is always clamped to 1..100.
+     */
+    private function resolveDepositPercentage($tour): float
+    {
+        $sources = [
+            $tour->deposit_percent ?? null,
+            Setting::get('deposit_percentage'),
+            Booking::DEPOSIT_PERCENTAGE,
+        ];
+
+        foreach ($sources as $source) {
+            if ($source === null || $source === '' || ! is_numeric($source)) {
+                continue;
+            }
+
+            return round(min(100.0, max(1.0, (float) $source)), 2);
+        }
+
+        return (float) Booking::DEPOSIT_PERCENTAGE;
+    }
+
+    /**
+     * Allowed pickup names (configured tour points, or the two built-in
+     * fallbacks) plus the default to preselect.
+     *
+     * @return array{0: array<int, string>, 1: string}
+     */
+    private function pickupChoices($tour): array
+    {
+        $configured = array_values(array_filter(
+            (array) ($tour->pickup_locations ?? []),
+            static fn ($point) => is_array($point) && trim((string) ($point['name'] ?? '')) !== ''
+        ));
+        $names = array_map(static fn ($point) => (string) $point['name'], $configured);
+
+        return $names !== []
+            ? [$names, $names[0]]
+            : [['Airport Pickup', 'Hotel Pickup'], 'Airport Pickup'];
+    }
+
+    /** Server-side map URL matching the preselected pickup point. */
+    private function pickupMapUrl(?array $point, string $name, ?string $meetingPoint): string
+    {
+        if ($point && isset($point['lat'], $point['lng']) && is_numeric($point['lat']) && is_numeric($point['lng'])) {
+            $lat = (float) $point['lat'];
+            $lng = (float) $point['lng'];
+
+            return 'https://www.openstreetmap.org/export/embed.html?bbox='
+                .($lng - 0.005).'%2C'.($lat - 0.005).'%2C'.($lng + 0.005).'%2C'.($lat + 0.005)
+                .'&layer=mapnik&marker='.$lat.'%2C'.$lng;
+        }
+
+        $query = trim((string) ($meetingPoint ?: $name));
+
+        return 'https://maps.google.com/maps?q='.urlencode($query !== '' ? $query : 'Kilimanjaro')
+            .'&t=&z=13&ie=UTF8&iwloc=&output=embed';
+    }
+
+    /**
      * Apply the accommodation tier selected in the URL to the tour price so the
      * live estimate and the stored booking total always use the same figure.
+     * Unknown tier IDs are ignored (and rejected at write time by Rule::in).
      */
     private function applyTierPrice($tour, $tierId): ?array
     {
@@ -448,9 +603,15 @@ class BookingController extends Controller
     private function ensureTablesExist(): void
     {
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('bookings') && ! \Illuminate\Support\Facades\Schema::hasColumn('bookings', 'selected_accommodation_tier')) {
-                \Illuminate\Support\Facades\Schema::table('bookings', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (Schema::hasTable('bookings') && ! Schema::hasColumn('bookings', 'selected_accommodation_tier')) {
+                Schema::table('bookings', function (Blueprint $table) {
                     $table->json('selected_accommodation_tier')->nullable();
+                });
+            }
+
+            if (Schema::hasTable('bookings') && ! Schema::hasColumn('bookings', 'pickup_location')) {
+                Schema::table('bookings', function (Blueprint $table) {
+                    $table->string('pickup_location')->nullable()->after('accommodation_preference');
                 });
             }
         } catch (\Throwable $e) {

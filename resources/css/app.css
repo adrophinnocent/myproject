@@ -3,6 +3,13 @@
 @tailwind utilities;
 
 @layer base {
+    /* iOS Safari < 15.4 lacks :has(); keep selected-card feedback usable. */
+    @supports not selector(:has(*)) {
+        label:focus-within {
+            border-color: #D4AF37 !important;
+            background-color: rgba(212, 175, 55, 0.10) !important;
+        }
+    }
     [x-cloak] { display: none !important; }
     html {
         scroll-behavior: smooth;
