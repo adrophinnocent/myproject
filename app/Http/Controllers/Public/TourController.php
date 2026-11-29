@@ -3,15 +3,23 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Mail\BrochureDeliveryMail;
+use App\Models\Booking;
+use App\Models\BrochureLead;
+use App\Models\BrochureLeadDownload;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Faq;
+use App\Models\NewsletterSubscriber;
 use App\Models\Safari;
 use App\Models\Tour;
+use App\Models\TripPlan;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -239,15 +247,246 @@ class TourController extends Controller
         return $tour instanceof Safari ? 'safari' : 'tour';
     }
 
-    public function downloadPdf($slug)
+    public function captureBrochureLead(Request $request, $slug)
     {
         $cleanSlug = str_replace('.html', '', $slug);
         $tour = $this->publishedTour($cleanSlug) ?? abort(404);
 
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'language' => 'nullable|string|in:en,sw',
+            'marketing_consent' => 'nullable|boolean',
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $name = trim($validated['name']);
+        $language = strtolower($validated['language'] ?? App::getLocale() ?? 'en');
+        if (! in_array($language, ['en', 'sw'], true)) {
+            $language = 'en';
+        }
+        $marketingConsent = (bool) ($validated['marketing_consent'] ?? false);
+
+        // Check for matching booking or quotation
+        $booking = Booking::where('email', $email)->latest()->first();
+        $quotation = TripPlan::where('email', $email)->latest()->first();
+
+        // 1. Retrieve or Create Brochure Lead (prevents duplicate lead records)
+        $lead = BrochureLead::where('email', $email)->first();
+
+        if ($lead) {
+            $lead->name = $name ?: $lead->name;
+            $lead->download_count = $lead->download_count + 1;
+            $lead->last_download_at = now();
+            $lead->preferred_language = $language;
+
+            if ($marketingConsent) {
+                $lead->marketing_consent = true;
+                $lead->marketing_consent_at = now();
+            }
+
+            if ($booking) {
+                $lead->booking_id = $booking->id;
+                $lead->status = BrochureLead::STATUS_BOOKED;
+            } elseif ($quotation) {
+                $lead->quotation_id = $quotation->id;
+                if ($lead->status === BrochureLead::STATUS_NEW) {
+                    $lead->status = BrochureLead::STATUS_QUOTATION_SENT;
+                }
+            }
+
+            $lead->save();
+        } else {
+            $initialStatus = BrochureLead::STATUS_NEW;
+            if ($booking) {
+                $initialStatus = BrochureLead::STATUS_BOOKED;
+            } elseif ($quotation) {
+                $initialStatus = BrochureLead::STATUS_QUOTATION_SENT;
+            }
+
+            $lead = BrochureLead::create([
+                'email' => $email,
+                'name' => $name,
+                'preferred_language' => $language,
+                'marketing_consent' => $marketingConsent,
+                'marketing_consent_at' => $marketingConsent ? now() : null,
+                'status' => $initialStatus,
+                'download_count' => 1,
+                'last_download_at' => now(),
+                'booking_id' => $booking?->id,
+                'quotation_id' => $quotation?->id,
+            ]);
+        }
+
+        // 2. Register Marketing Consent if requested
+        if ($marketingConsent && Schema::hasTable('newsletter_subscribers')) {
+            NewsletterSubscriber::updateOrCreate(
+                ['email' => $email],
+                [
+                    'name' => $name,
+                    'is_active' => true,
+                    'marketing_consent_at' => now(),
+                ]
+            );
+        }
+
+        // 3. Generate PDF
+        $pdfContent = null;
+        $pdfFilename = 'Twina-Safaris-Brochure-'.Str::slug($tour->title).'.pdf';
         try {
             $pdf = Pdf::loadView('emails.itinerary-pdf', [
-                'booking' => null,
-                'tripPlan' => null,
+                'booking' => $booking,
+                'tripPlan' => $quotation,
+                'tour' => $tour,
+            ])->setOption('isRemoteEnabled', true)->setOption('isHtml5ParserEnabled', true);
+
+            $pdfContent = $pdf->output();
+        } catch (\Exception $e) {
+            Log::error('PDF generation error for brochure lead: '.$e->getMessage());
+        }
+
+        // 4. Send Email & Track Success / Failure
+        $emailSent = false;
+        $emailError = null;
+        try {
+            $packageUrl = route('tours.show', [
+                'type' => $this->tourType($tour),
+                'slug' => $tour->slug,
+            ]);
+
+            Mail::to($email)->send(new BrochureDeliveryMail(
+                customerName: $name,
+                packageTitle: $tour->title,
+                packageUrl: $packageUrl,
+                language: $language,
+                pdfContent: $pdfContent,
+                pdfFilename: $pdfFilename
+            ));
+
+            $emailSent = true;
+        } catch (\Exception $e) {
+            $emailError = $e->getMessage();
+            Log::error('Brochure email delivery failed: '.$emailError);
+        }
+
+        // 5. Record Download Log Entry
+        BrochureLeadDownload::create([
+            'brochure_lead_id' => $lead->id,
+            'tour_id' => $tour instanceof Tour ? $tour->id : null,
+            'safari_id' => $tour instanceof Safari ? $tour->id : null,
+            'package_title' => $tour->title,
+            'package_slug' => $tour->slug,
+            'language' => $language,
+            'booking_id' => $booking?->id,
+            'quotation_id' => $quotation?->id,
+            'email_sent' => $emailSent,
+            'email_sent_at' => $emailSent ? now() : null,
+            'email_error' => $emailError,
+            'download_ip' => $request->ip(),
+        ]);
+
+        $directDownloadUrl = route('tours.download-pdf', [
+            'slug' => $tour->slug,
+            'lead_id' => $lead->id,
+            'lang' => $language,
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $emailSent
+                    ? __('Brochure sent to your email! Direct download starting...')
+                    : __('Brochure created! Direct download starting...'),
+                'download_url' => $directDownloadUrl,
+                'email_sent' => $emailSent,
+            ]);
+        }
+
+        return redirect()->to($directDownloadUrl);
+    }
+
+    public function downloadPdf(Request $request, $slug)
+    {
+        $cleanSlug = str_replace('.html', '', $slug);
+        $tour = $this->publishedTour($cleanSlug) ?? abort(404);
+
+        $booking = null;
+        $quotation = null;
+        $lead = null;
+
+        // Check if existing booking is in session or request
+        $bookingToken = $request->query('booking_token') ?: $request->query('token') ?: session('booking_token');
+        if ($bookingToken) {
+            $booking = Booking::where('token', $bookingToken)->orWhere('booking_reference', $bookingToken)->first();
+        }
+
+        // Check if existing quote is in session or request
+        $quoteToken = $request->query('quote_token') ?: session('quote_token');
+        if ($quoteToken) {
+            $quotation = TripPlan::where('token', $quoteToken)->first();
+        }
+
+        // Check lead_id or email in request
+        if ($request->query('lead_id')) {
+            $lead = BrochureLead::find($request->query('lead_id'));
+        } elseif ($request->query('email')) {
+            $lead = BrochureLead::where('email', strtolower($request->query('email')))->first();
+        }
+
+        // Section A: If customer has existing booking or quote
+        if (! $booking && ! $quotation && $lead) {
+            $booking = $lead->booking;
+            $quotation = $lead->quotation;
+        }
+
+        // Auto-record download for existing customer/booking/quote without forcing form
+        if ($booking || $quotation) {
+            $custEmail = $booking ? $booking->email : $quotation->email;
+            $custName = $booking ? $booking->lead_traveler_name : $quotation->name;
+
+            if ($custEmail) {
+                $existingLead = BrochureLead::firstOrCreate(
+                    ['email' => strtolower($custEmail)],
+                    [
+                        'name' => $custName ?: 'Valued Customer',
+                        'preferred_language' => $request->query('lang', 'en'),
+                        'status' => $booking ? BrochureLead::STATUS_BOOKED : BrochureLead::STATUS_QUOTATION_SENT,
+                        'download_count' => 1,
+                        'last_download_at' => now(),
+                        'booking_id' => $booking?->id,
+                        'quotation_id' => $quotation?->id,
+                    ]
+                );
+
+                if (! $existingLead->wasRecentlyCreated) {
+                    $existingLead->increment('download_count');
+                    $existingLead->update([
+                        'last_download_at' => now(),
+                        'booking_id' => $booking?->id ?: $existingLead->booking_id,
+                        'quotation_id' => $quotation?->id ?: $existingLead->quotation_id,
+                    ]);
+                }
+
+                BrochureLeadDownload::create([
+                    'brochure_lead_id' => $existingLead->id,
+                    'tour_id' => $tour instanceof Tour ? $tour->id : null,
+                    'safari_id' => $tour instanceof Safari ? $tour->id : null,
+                    'package_title' => $tour->title,
+                    'package_slug' => $tour->slug,
+                    'language' => $request->query('lang', 'en'),
+                    'booking_id' => $booking?->id,
+                    'quotation_id' => $quotation?->id,
+                    'email_sent' => true,
+                    'email_sent_at' => now(),
+                    'download_ip' => $request->ip(),
+                ]);
+            }
+        }
+
+        try {
+            $pdf = Pdf::loadView('emails.itinerary-pdf', [
+                'booking' => $booking,
+                'tripPlan' => $quotation,
                 'tour' => $tour,
             ])->setOption('isRemoteEnabled', true)->setOption('isHtml5ParserEnabled', true);
 

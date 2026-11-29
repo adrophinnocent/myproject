@@ -66,6 +66,17 @@ class TripPlanController extends Controller
 
         $plan = TripPlan::create($validated);
 
+        // Connect Brochure Lead to Quotation (Section D)
+        if (! empty($plan->email)) {
+            $brochureLead = \App\Models\BrochureLead::where('email', strtolower($plan->email))->first();
+            if ($brochureLead) {
+                $brochureLead->update([
+                    'quotation_id' => $plan->id,
+                    'status' => \App\Models\BrochureLead::STATUS_QUOTATION_SENT,
+                ]);
+            }
+        }
+
         try {
             $adminEmail = Setting::publicEmail();
             Mail::to($adminEmail)->send(new AdminNewTripPlanMail($plan));

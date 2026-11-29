@@ -399,6 +399,17 @@ class BookingController extends Controller
 
         $booking->save();
 
+        // Connect Brochure Lead to Booking (Section D)
+        if (! empty($booking->email)) {
+            $brochureLead = \App\Models\BrochureLead::where('email', strtolower($booking->email))->first();
+            if ($brochureLead) {
+                $brochureLead->update([
+                    'booking_id' => $booking->id,
+                    'status' => \App\Models\BrochureLead::STATUS_BOOKED,
+                ]);
+            }
+        }
+
         // Load relationships
         $booking->load(['tour', 'safari']);
 

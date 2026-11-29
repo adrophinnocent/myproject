@@ -1422,10 +1422,17 @@
                     <p class="font-bold text-stone-900 text-xs uppercase tracking-wider mb-2">{{ __('Plan your adventure:') }}</p>
 
                     @if(!empty($tour->itinerary))
-                        <a href="{{ route('tours.download-pdf', $tour->slug) }}" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-800 text-xs font-bold transition-all">
-                            <span class="text-amber-600 text-base">📥</span>
-                            <span>{{ __('Download PDF Brochure') }}</span>
-                        </a>
+                        @if(session('booking_token') || session('quote_token'))
+                            <a href="{{ route('tours.download-pdf', $tour->slug) }}" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-800 text-xs font-bold transition-all">
+                                <span class="text-amber-600 text-base">📥</span>
+                                <span>{{ __('Download PDF Brochure') }}</span>
+                            </a>
+                        @else
+                            <button type="button" @click="$dispatch('open-brochure-modal')" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-800 text-xs font-bold transition-all">
+                                <span class="text-amber-600 text-base">📥</span>
+                                <span>{{ __('Download PDF Brochure') }}</span>
+                            </button>
+                        @endif
                     @endif
 
                     <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', \App\Models\Setting::get('site_whatsapp', '255795482197')) }}?text=I'm interested in: {{ urlencode($tour->title) }}"
@@ -1443,6 +1450,127 @@
 <div id="lightbox" class="fixed inset-0 bg-black/95 z-[100] hidden items-center justify-center p-4" onclick="closeLightbox()">
     <img id="lightbox-img" src="" width="1200" height="800" alt="{{ __('Selected photo from') }} {{ $tour->getTranslation('title') }}" class="max-w-full max-h-full rounded-lg shadow-2xl" loading="lazy" decoding="async">
     <button type="button" aria-label="{{ __('Close photo viewer') }}" class="absolute top-6 right-6 text-white text-4xl font-light hover:text-gold-400 transition-colors" onclick="closeLightbox()">&times;</button>
+</div>
+
+{{-- Interactive Brochure Lead Capture Modal --}}
+<div id="brochure-modal" x-data="{
+    open: false,
+    name: '',
+    email: '',
+    language: '{{ app()->getLocale() === 'sw' ? 'sw' : 'en' }}',
+    marketing_consent: false,
+    loading: false,
+    successMsg: '',
+    errorMsg: '',
+    submitLead() {
+        if (!this.name || !this.email) {
+            this.errorMsg = '{{ __('Please provide both your name and email address.') }}';
+            return;
+        }
+        this.loading = true;
+        this.errorMsg = '';
+        this.successMsg = '';
+
+        fetch('{{ route('tours.brochure-lead', $tour->slug) }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                name: this.name,
+                email: this.email,
+                language: this.language,
+                marketing_consent: this.marketing_consent
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            this.loading = false;
+            if (data.success) {
+                this.successMsg = data.message;
+                if (data.download_url) {
+                    setTimeout(() => {
+                        window.location.href = data.download_url;
+                    }, 800);
+                }
+            } else {
+                this.errorMsg = data.message || '{{ __('Failed to process request.') }}';
+            }
+        })
+        .catch(err => {
+            this.loading = false;
+            this.errorMsg = '{{ __('An error occurred. Please try again.') }}';
+        });
+    }
+}"
+@open-brochure-modal.window="open = true"
+x-show="open"
+x-cloak
+class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+aria-modal="true" role="dialog">
+    <div @click.outside="open = false" class="bg-white rounded-3xl max-w-md w-full p-6 md:p-8 border border-stone-200 shadow-2xl relative text-left">
+        <button type="button" @click="open = false" aria-label="{{ __('Close modal') }}" class="absolute top-4 right-4 text-stone-400 hover:text-stone-900 text-2xl font-bold">&times;</button>
+
+        <div class="text-center mb-6">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center mx-auto mb-3 font-black text-xl">
+                📄
+            </div>
+            <h3 class="font-display text-2xl font-black text-stone-900 leading-tight">{{ __('Download PDF Brochure') }}</h3>
+            <p class="text-xs text-stone-500 mt-1 font-medium">{{ __('Get the complete day-by-day itinerary & pricing delivered instantly.') }}</p>
+        </div>
+
+        <template x-if="successMsg">
+            <div class="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span x-text="successMsg"></span>
+            </div>
+        </template>
+
+        <template x-if="errorMsg">
+            <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-2xl text-xs font-bold flex items-center gap-2">
+                <span>✕</span>
+                <span x-text="errorMsg"></span>
+            </div>
+        </template>
+
+        <form @submit.prevent="submitLead" class="space-y-4">
+            <div>
+                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Full Name') }} *</label>
+                <input type="text" x-model="name" required placeholder="{{ __('Your full name') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Email Address') }} *</label>
+                <input type="email" x-model="email" required placeholder="{{ __('your@email.com') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Preferred Language') }}</label>
+                <select x-model="language" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value="en">English (Official Brochure)</option>
+                    <option value="sw">Kiswahili (Broshua ya Kiswahili)</option>
+                </select>
+            </div>
+
+            <div class="pt-2 border-t border-stone-100">
+                <label class="flex items-start gap-2.5 cursor-pointer text-xs text-stone-600">
+                    <input type="checkbox" x-model="marketing_consent" class="w-4 h-4 text-amber-600 rounded border-stone-300 focus:ring-amber-500 mt-0.5">
+                    <span class="leading-tight text-[11px]">{{ __('I would like to receive optional safari news and exclusive discounts from Twina Safaris.') }}</span>
+                </label>
+            </div>
+
+            <p class="text-[10px] text-stone-400 leading-tight italic">
+                {{ __('Your email address will be used to deliver the requested brochure and assist with your safari enquiry. We respect your privacy.') }}
+            </p>
+
+            <button type="submit" :disabled="loading" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-black py-3.5 rounded-xl text-xs uppercase tracking-widest shadow-md transition-all text-center hover:scale-105 disabled:opacity-50">
+                <span x-show="!loading">{{ __('Download & Send to Email') }}</span>
+                <span x-show="loading">{{ __('Processing Brochure...') }}</span>
+            </button>
+        </form>
+    </div>
 </div>
 
 <div class="fixed bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t border-gray-100 lg:hidden z-50 shadow-2xl transform transition-transform"

@@ -114,6 +114,7 @@ Route::get('/itineraries/{slug}', function ($slug) {
 
 // Public Booking System Routes
 Route::get('/tours/{slug}/download-pdf', [TourController::class, 'downloadPdf'])->name('tours.download-pdf');
+Route::post('/tours/{slug}/brochure-lead', [TourController::class, 'captureBrochureLead'])->middleware('throttle:10,1')->name('tours.brochure-lead');
 Route::get('/booking/policies', [BookingController::class, 'policies'])->name('booking.policies');
 Route::get('/booking/{slug}', [BookingController::class, 'create']);
 Route::get('/tours/{slug}/book', [BookingController::class, 'create'])->name('booking.create');

@@ -298,6 +298,13 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () 
     Route::post('/proposal-templates/{template}/archive', [ProposalTemplateController::class, 'archive'])->name('admin.proposal-templates.archive');
     Route::get('/proposal-templates/{template}/use', [ProposalTemplateController::class, 'useTemplate'])->name('admin.proposal-templates.use');
 
+    // Brochure Leads & Lead Capture Management
+    Route::get('/brochure-leads/export', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'export'])->name('admin.brochure-leads.export');
+    Route::get('/brochure-leads', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'index'])->name('admin.brochure-leads.index');
+    Route::get('/brochure-leads/{brochureLead}', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'show'])->name('admin.brochure-leads.show');
+    Route::patch('/brochure-leads/{brochureLead}/status', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'updateStatus'])->name('admin.brochure-leads.update-status');
+    Route::post('/brochure-leads/{brochureLead}/resend/{download}', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'resendBrochure'])->name('admin.brochure-leads.resend');
+
     Route::prefix('trip-plans/{tripPlan}')->group(function () {
         Route::patch('/update-status', [TripPlanAdminController::class, 'updateStatus'])->name('admin.trip-plans.update-status');
         Route::post('/save-itinerary', [TripPlanAdminController::class, 'saveItinerary'])->name('admin.trip-plans.save-itinerary');

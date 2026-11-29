@@ -28,6 +28,16 @@ class InquiryController extends Controller
         $inquiry->status = 'unread';
         $inquiry->save();
 
+        // Connect Brochure Lead to Inquiry (Section D)
+        if (! empty($inquiry->email)) {
+            $brochureLead = \App\Models\BrochureLead::where('email', strtolower($inquiry->email))->first();
+            if ($brochureLead && $brochureLead->status === \App\Models\BrochureLead::STATUS_NEW) {
+                $brochureLead->update([
+                    'status' => \App\Models\BrochureLead::STATUS_INTERESTED,
+                ]);
+            }
+        }
+
         // 1. Send notification to admin
         try {
             $adminEmail = Setting::publicEmail();
