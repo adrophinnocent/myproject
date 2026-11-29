@@ -39,7 +39,8 @@ class SitemapController extends Controller
             ['loc' => $siteUrl.'/faqs', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.7'],
             ['loc' => $siteUrl.'/gallery', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.7'],
             ['loc' => $siteUrl.'/custom-safari', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
-            ['loc' => $siteUrl.'/trip-plan', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.7'],
+            // /trip-plan is intentionally noindex (it is a private planning
+            // flow), so it must not be advertised in the sitemap.
             ['loc' => $siteUrl.'/booking/policies', 'lastmod' => $staticLastmod, 'changefreq' => 'yearly', 'priority' => '0.4'],
             ['loc' => $siteUrl.'/tanzania-safari-cost', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['loc' => $siteUrl.'/best-time-for-tanzania-safari', 'lastmod' => $staticLastmod, 'changefreq' => 'monthly', 'priority' => '0.8'],

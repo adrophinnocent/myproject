@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -185,7 +186,10 @@ class AIGenerator
 
     private function chatFallback(): string
     {
-        return 'Jambo! Karibu Twina Safaris. For the fastest response regarding our tours, prices, and bookings, please chat with our expert guides directly on WhatsApp!';
+        $phone = Setting::get('site_phone', '+255 795 482 197');
+        $email = Setting::publicEmail();
+
+        return 'Jambo! Karibu Twina Safaris. For the fastest response regarding our tours, prices, and bookings, please message our guides on WhatsApp at '.$phone.' or email '.$email.'.';
     }
 
     public function generateSearchAnswerAndSeo(string $questionText, string $categoryName, ?string $tourContext = null): array

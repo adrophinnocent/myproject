@@ -83,6 +83,9 @@ Route::get('/destinations.md', [MarkdownController::class, 'destinations'])->nam
 Route::get('/destinations/{slug}.md', [MarkdownController::class, 'destination'])->name('markdown.destination');
 Route::get('/blog.md', [MarkdownController::class, 'blogIndex'])->name('markdown.blog-index');
 Route::get('/blog/{slug}.md', [MarkdownController::class, 'blog'])->name('markdown.blog');
+Route::get('/{page}.md', [MarkdownController::class, 'page'])
+    ->whereIn('page', ['about', 'contact', 'faqs', 'gallery'])
+    ->name('markdown.page');
 Route::get('/{guide}.md', [MarkdownController::class, 'guide'])
     ->whereIn('guide', [
         'tanzania-safari-cost', 'best-time-for-tanzania-safari', 'serengeti-safari',
@@ -249,6 +252,18 @@ Route::post('/offer/{campaign}/lead', [CampaignController::class, 'submitLead'])
 // Machine-readable discovery file for AI assistants. Not an HTML document,
 // so it is intentionally absent from sitemap.xml.
 Route::get('/llms.txt', LlmsController::class)->name('llms.txt');
+
+// Agent Skill (SKILL.md). Served by Laravel so it survives deployments that
+// only expose the public directory and do not serve static .md files.
+Route::get('/skills/twinasafaris-safari-planning/SKILL.md', function () {
+    $path = resource_path('skills/twinasafaris-safari-planning/SKILL.md');
+    abort_unless(is_file($path), 404);
+
+    return response((string) file_get_contents($path), 200, [
+        'Content-Type' => 'text/markdown; charset=utf-8',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->name('skills.safari-planning');
 
 // Generated so the sitemap host can never drift from the canonical domain.
 Route::get('/robots.txt', RobotsController::class)->name('robots.txt');

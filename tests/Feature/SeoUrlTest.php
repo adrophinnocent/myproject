@@ -172,6 +172,8 @@ class SeoUrlTest extends TestCase
         $response->assertDontSee('xmlns:xhtml', false);
         $response->assertDontSee('hreflang=', false);
         $response->assertDontSee('?lang=', false);
+        // /trip-plan is a noindex private flow and must not be advertised.
+        $response->assertDontSee('https://twinasafaris.com/trip-plan', false);
     }
 
     public function test_sitemap_is_well_formed_xml_with_correct_elements(): void

@@ -6,6 +6,7 @@ use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\Destination;
+use App\Models\Setting;
 use App\Models\Tour;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -208,6 +209,8 @@ class AiReadinessTest extends TestCase
         $response->assertSee('## Machine-readable formats', false);
         $response->assertSee('https://twinasafaris.com/tours.md', false);
         $response->assertSee('https://twinasafaris.com/skills/twinasafaris-safari-planning/SKILL.md', false);
+        $response->assertSee('https://twinasafaris.com/about.md', false);
+        $response->assertDontSee('twinasafaris.comhttps://', false);
         $response->assertSee('twinasafaris@gmail.com', false);
         $response->assertSee('+255 795 482 197', false);
         $response->assertDontSee('/booking/confirmation', false);
@@ -259,7 +262,7 @@ class AiReadinessTest extends TestCase
 
     public function test_agent_skill_is_spec_valid_and_read_only(): void
     {
-        $path = public_path('skills/twinasafaris-safari-planning/SKILL.md');
+        $path = resource_path('skills/twinasafaris-safari-planning/SKILL.md');
         $this->assertFileExists($path);
 
         $contents = (string) file_get_contents($path);
@@ -272,6 +275,74 @@ class AiReadinessTest extends TestCase
         $this->assertStringContainsString('llms.txt', $contents);
         $this->assertStringContainsString('Accept: text/markdown', $contents);
         $this->assertStringContainsString('There is no MCP endpoint', $contents);
+    }
+
+    public function test_agent_skill_is_served_with_a_markdown_content_type(): void
+    {
+        $response = $this->get('/skills/twinasafaris-safari-planning/SKILL.md');
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'text/markdown; charset=utf-8');
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertSee('# Twina Safaris trip planning', false);
+        $response->assertSee('There is no MCP endpoint', false);
+    }
+
+    public function test_core_trust_pages_have_markdown_representations(): void
+    {
+        foreach (['about', 'contact', 'faqs', 'gallery'] as $page) {
+            $response = $this->get('/'.$page.'.md');
+
+            $response->assertOk();
+            $response->assertHeader('Content-Type', 'text/markdown; charset=utf-8');
+            $response->assertSee('Canonical page: https://twinasafaris.com/'.$page, false);
+            $response->assertDontSee('<html', false);
+        }
+    }
+
+    public function test_ai_widget_does_not_claim_to_be_ai_without_an_openai_key(): void
+    {
+        config(['services.openai.key' => null]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Twina Safari Concierge', false)
+            ->assertDontSee('Twina AI Assistant', false);
+
+        config(['services.openai.key' => 'sk-test']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Twina AI Assistant', false);
+    }
+
+    public function test_organization_schema_includes_business_identity_fields(): void
+    {
+        Setting::set('instagram_url', 'https://www.instagram.com/twinasafaris?utm_source=qr&igsh=tracking');
+
+        $body = (string) $this->get('/')->getContent();
+        preg_match_all('/<script type="application\/ld\+json">(.*?)<\/script>/s', $body, $matches);
+
+        $organization = null;
+        foreach ($matches[1] as $json) {
+            $data = json_decode(trim($json), true);
+            $nodes = is_array($data) && array_is_list($data) ? $data : [$data];
+            foreach ($nodes as $node) {
+                if (($node['@type'] ?? null) === 'TravelAgency') {
+                    $organization = $node;
+                }
+            }
+        }
+
+        $this->assertNotNull($organization, 'TravelAgency schema is missing');
+        $this->assertSame('$$ - $$$', $organization['priceRange']);
+        $this->assertSame('USD, EUR, GBP, TZS', $organization['currenciesAccepted']);
+        $this->assertSame('Bank transfer, M-Pesa, Tigo Pesa, Airtel Money, Cash', $organization['paymentAccepted']);
+        $this->assertSame('2010', $organization['foundingDate']);
+        $this->assertSame(['English'], $organization['contactPoint']['availableLanguage']);
+        $this->assertSame('https://twinasafaris.com/icons/icon-512.png', $organization['logo']['url']);
+        $this->assertContains('https://www.instagram.com/twinasafaris', $organization['sameAs']);
+        $this->assertStringNotContainsString('igsh', (string) json_encode($organization['sameAs']));
     }
 
     public function test_no_mcp_card_or_catalog_is_published_without_a_real_endpoint(): void

@@ -84,13 +84,16 @@
     @php
         $siteUrl = \App\Helpers\SeoHelper::siteUrl();
         $phone = \App\Models\Setting::get('site_phone') ?: '+255 795 482 197';
-        $sameAs = array_values(array_filter([
-            \App\Models\Setting::get('facebook_url'),
-            \App\Models\Setting::get('instagram_url'),
-            \App\Models\Setting::get('youtube_url'),
-            \App\Models\Setting::get('twitter_url'),
-            \App\Models\Setting::get('tiktok_url'),
-        ], fn ($url) => is_string($url) && str_starts_with($url, 'http')));
+        $sameAs = array_values(array_filter(array_map(
+            fn ($url) => \App\Helpers\SeoHelper::cleanSocialUrl($url),
+            [
+                \App\Models\Setting::get('facebook_url'),
+                \App\Models\Setting::get('instagram_url'),
+                \App\Models\Setting::get('youtube_url'),
+                \App\Models\Setting::get('twitter_url'),
+                \App\Models\Setting::get('tiktok_url'),
+            ]
+        )));
 
         $organizationSchema = [
             '@context' => 'https://schema.org',
@@ -101,7 +104,11 @@
             'url' => $siteUrl.'/',
             'logo' => [
                 '@type' => 'ImageObject',
-                'url' => \App\Helpers\AssetHelper::getLogoUrl(),
+                // Google asks for a square logo of at least 112x112; the
+                // 512x512 PWA icon is the only square brand asset we publish.
+                'url' => asset('icons/icon-512.png'),
+                'width' => 512,
+                'height' => 512,
             ],
             'image' => \App\Helpers\AssetHelper::getOgImageUrl(),
             'description' => \App\Models\Setting::get('meta_description', 'Safari and trekking adventures in Tanzania with local expert guides.'),
@@ -120,13 +127,23 @@
             ],
             'telephone' => $phone,
             'email' => \App\Models\Setting::publicEmail(),
+            'priceRange' => \App\Models\Setting::get('price_range', '$$ - $$$'),
+            'currenciesAccepted' => 'USD, EUR, GBP, TZS',
+            'paymentAccepted' => 'Bank transfer, M-Pesa, Tigo Pesa, Airtel Money, Cash',
+            'foundingDate' => \App\Models\Setting::get('founding_date', '2010'),
+            'areaServed' => [
+                '@type' => 'Country',
+                'name' => 'Tanzania',
+            ],
             'sameAs' => $sameAs,
             'contactPoint' => [
                 '@type' => 'ContactPoint',
                 'telephone' => $phone,
                 'contactType' => 'customer service',
                 'areaServed' => 'Worldwide',
-                'availableLanguage' => ['English', 'German', 'French', 'Spanish'],
+                // The public content is English-only until localized URLs
+                // and hreflang exist. Do not claim languages we cannot serve.
+                'availableLanguage' => ['English'],
             ],
         ];
 
@@ -532,6 +549,7 @@
     {{-- Launchers are visible in server-rendered HTML; Alpine only enhances them.
          Keeping x-cloak off this container prevents a zero-width/height widget
          when the JS bundle is slow or fails to load. --}}
+    @php($aiChatConfigured = filled(config('services.openai.key')))
     <div x-data="{
         showWidgets: true,
         isChatOpen: false,
@@ -594,7 +612,7 @@
              x-transition:leave-start="opacity-100 scale-100 translate-y-0"
              x-transition:leave-end="opacity-0 scale-90 translate-y-4"
              role="region"
-              aria-label="{{ __('Twina AI Assistant chat') }}"
+              aria-label="{{ $aiChatConfigured ? __('Twina AI Assistant chat') : __('Twina Safari Concierge chat') }}"
               class="w-80 bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-100 mb-2">
             <div class="bg-gradient-to-r from-purple-600 to-indigo-600 p-4 text-white">
                 <div class="flex items-center justify-between">
@@ -605,8 +623,8 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="font-semibold">{{ __('Twina AI Assistant') }}</h3>
-                            <p class="text-xs text-white/80">{{ __('Expert Safari Guide') }}</p>
+                            <h3 class="font-semibold">{{ $aiChatConfigured ? __('Twina AI Assistant') : __('Twina Safari Concierge') }}</h3>
+                            <p class="text-xs text-white/80">{{ $aiChatConfigured ? __('Expert Safari Guide') : __('Replies via WhatsApp') }}</p>
                         </div>
                     </div>
                     <button @@click="isAiOpen = false" aria-label="{{ __('Close chat') }}" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all">
@@ -618,7 +636,7 @@
             </div>
             <div class="h-80 overflow-y-auto p-4 space-y-3 bg-gray-50" id="ai-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
                 <div class="bg-white p-3 rounded-xl rounded-tl-none shadow-sm max-w-[85%] border border-gray-100">
-                    <p class="text-sm text-gray-700 font-medium">{{ __('Jambo! I\'m your Twina Safaris guide. How can I help you today?') }}</p>
+                    <p class="text-sm text-gray-700 font-medium">{{ $aiChatConfigured ? __('Jambo! I\'m your Twina Safaris guide. How can I help you today?') : __('Jambo! I\'m your Twina Safaris concierge. Ask a question or chat with a guide on WhatsApp.') }}</p>
                 </div>
                 <template x-for="(msg, index) in messages" :key="index">
                     <div :class="msg.from === 'user' ? 'ml-auto text-right' : 'mr-auto text-left'">
@@ -629,7 +647,7 @@
                         </div>
                     </div>
                 </template>
-                <div x-show="isLoading" class="mr-auto text-left" x-cloak role="status" aria-live="polite" aria-label="{{ __('Twina AI Assistant is typing') }}">
+                <div x-show="isLoading" class="mr-auto text-left" x-cloak role="status" aria-live="polite" aria-label="{{ $aiChatConfigured ? __('Twina AI Assistant is typing') : __('Twina Safari Concierge is typing') }}">
                     <div class="bg-white text-gray-700 p-3 rounded-xl rounded-tl-none shadow-sm inline-block border border-gray-100">
                         <div class="flex gap-1">
                             <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></div>
@@ -661,7 +679,7 @@
 
         <!-- AI Chat Button -->
         <button @@click="isAiOpen = !isAiOpen; isChatOpen = false"
-                aria-label="{{ __('Toggle AI safari assistant') }}"
+                aria-label="{{ $aiChatConfigured ? __('Toggle AI safari assistant') : __('Toggle safari concierge') }}"
                 aria-controls="ai-chat-panel"
                 aria-expanded="false"
                 :aria-expanded="isAiOpen.toString()"

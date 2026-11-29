@@ -34,6 +34,47 @@ class SeoHelper
     }
 
     /**
+     * Normalise a public social profile URL for schema.org sameAs.
+     *
+     * Marketing links copied from QR codes often carry utm_* or igsh
+     * parameters. Those are tracking data, not identity data, and they make
+     * the same profile look like a different URL to search engines.
+     */
+    public static function cleanSocialUrl(?string $url): ?string
+    {
+        $url = trim((string) $url);
+
+        if ($url === '' || ! preg_match('#^https?://#i', $url)) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || empty($parts['host'])) {
+            return null;
+        }
+
+        $query = [];
+        if (! empty($parts['query'])) {
+            parse_str((string) $parts['query'], $query);
+            $query = array_filter($query, static function ($value, $key): bool {
+                $key = (string) $key;
+
+                return ! str_starts_with($key, 'utm_')
+                    && ! in_array($key, ['igsh', 'fbclid', 'gclid'], true);
+            }, ARRAY_FILTER_USE_BOTH);
+        }
+
+        $clean = strtolower((string) ($parts['scheme'] ?? 'https')).'://'.$parts['host'].($parts['path'] ?? '');
+
+        if ($query !== []) {
+            $clean .= '?'.http_build_query($query);
+        }
+
+        return rtrim($clean, '/');
+    }
+
+    /**
      * Locale explicitly requested in the URL. The session locale is deliberately
      * excluded: a crawler and a returning visitor must get the same canonical.
      */
@@ -149,14 +190,36 @@ class SeoHelper
             return $brand;
         }
         if (str_contains($title, $brand)) {
-            return mb_strlen($title) > $max ? mb_substr($title, 0, $max - 1).'…' : $title;
+            return self::truncateAtWord($title, $max);
         }
 
         $suffix = ' | '.$brand;
         $room = max(1, $max - mb_strlen($suffix));
-        $base = mb_strlen($title) > $room ? rtrim(mb_substr($title, 0, $room)) : $title;
+        $base = self::truncateAtWord($title, $room, false);
 
         return $base.$suffix;
+    }
+
+    /**
+     * Truncate on a word boundary so a 60-character title never ends in the
+     * middle of a word such as "Private Wi | Twina Safaris".
+     */
+    private static function truncateAtWord(string $text, int $max, bool $ellipsis = true): string
+    {
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+
+        $cut = mb_substr($text, 0, max(1, $max - ($ellipsis ? 1 : 0)));
+        $lastSpace = mb_strrpos($cut, ' ');
+
+        if ($lastSpace !== false && $lastSpace >= (int) floor(mb_strlen($cut) * 0.6)) {
+            $cut = mb_substr($cut, 0, $lastSpace);
+        }
+
+        $cut = rtrim($cut, " \t\n\r\0\x0B-|,.;:");
+
+        return $ellipsis ? $cut.'…' : $cut;
     }
 
     /**

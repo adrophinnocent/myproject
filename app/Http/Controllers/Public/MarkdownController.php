@@ -12,6 +12,7 @@ use App\Models\Setting;
 use App\Models\Tour;
 use App\Services\Markdown\HtmlToMarkdown;
 use App\Support\AiDiscovery;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
@@ -30,6 +31,14 @@ class MarkdownController extends Controller
         'ngorongoro-tour' => 'ngorongoro',
         'kilimanjaro-trekking-company' => 'kilimanjaro',
         'zanzibar-holiday-packages' => 'zanzibar',
+    ];
+
+    /** Static trust pages that now have a Markdown representation. */
+    private const PAGES = [
+        'about' => 'public.about',
+        'contact' => ContactController::class,
+        'faqs' => FaqController::class,
+        'gallery' => GalleryController::class,
     ];
 
     public function __construct(private readonly HtmlToMarkdown $markdown) {}
@@ -354,6 +363,43 @@ class MarkdownController extends Controller
         preg_match('/<title>(.*?)<\/title>/s', $rendered, $titleMatch);
         $title = html_entity_decode($titleMatch[1] ?? 'Twina Safaris guide', ENT_QUOTES, 'UTF-8');
 
+        $canonical = SeoHelper::siteUrl().'/'.$slug;
+        $body = $this->markdown->convert($this->markdown->mainContent($rendered));
+
+        $lines = [
+            '# '.trim($title),
+            '',
+            'Canonical page: '.$canonical,
+            '',
+            $body,
+            'Contact: '.Setting::publicEmail().' | '.Setting::get('site_phone', '+255 795 482 197').'.',
+            '',
+        ];
+
+        return $this->response(implode("\n", $lines), $canonical);
+    }
+
+    /**
+     * Markdown for the static trust pages linked from llms.txt.
+     *
+     * The page is rendered through its normal controller (or view for About)
+     * and only the contents of <main> are converted, so navigation, forms and
+     * tracking scripts never leak into the machine-readable version.
+     */
+    public function page(string $slug): Response
+    {
+        $target = self::PAGES[$slug] ?? abort(404);
+
+        $view = $target === 'public.about'
+            ? view('public.about')
+            : app($target)->index();
+
+        $rendered = $view instanceof View
+            ? $view->render()
+            : (string) $view->getContent();
+
+        preg_match('/<title>(.*?)<\/title>/s', $rendered, $titleMatch);
+        $title = html_entity_decode($titleMatch[1] ?? 'Twina Safaris', ENT_QUOTES, 'UTF-8');
         $canonical = SeoHelper::siteUrl().'/'.$slug;
         $body = $this->markdown->convert($this->markdown->mainContent($rendered));
 

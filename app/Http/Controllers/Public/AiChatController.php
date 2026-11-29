@@ -59,7 +59,12 @@ class AiChatController extends Controller
                 'response' => $response,
             ]);
         } catch (\Exception $e) {
-            return response()->json(['response' => 'Jambo! Karibu Twina Safaris. For immediate assistance with tours and pricing, please chat with us directly on WhatsApp!'], 500);
+            // A failed model call is still a successful concierge hand-off:
+            // return the contact route instead of a bare 500 to the widget.
+            return response()->json([
+                'response' => 'Jambo! Karibu Twina Safaris. For immediate assistance with tours and pricing, please message our guides on WhatsApp at +255 795 482 197 or email twinasafaris@gmail.com.',
+                'fallback' => true,
+            ]);
         }
     }
 }

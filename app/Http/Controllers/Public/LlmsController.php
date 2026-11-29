@@ -52,7 +52,8 @@ class LlmsController extends Controller
             '- Canonical site: '.$site.'/',
             '- XML sitemap: '.$site.'/sitemap.xml',
             '- Crawler policy: '.$site.'/robots.txt',
-            '- Any public page can be requested with `Accept: text/markdown` or by adding `.md` to its URL.',
+            '- Pages marked [Markdown] below have a plain-text representation: append `.md` to the HTML URL.',
+            '- Tour, destination, guide and blog HTML pages also honour `Accept: text/markdown`.',
             '- [All safari packages (Markdown)]('.$site.'/tours.md)',
             '- [All destinations (Markdown)]('.$site.'/destinations.md)',
             '- [All blog articles (Markdown)]('.$site.'/blog.md)',
@@ -64,12 +65,12 @@ class LlmsController extends Controller
             '- [Home]('.$site.'/): Overview of published journeys and planning guides.',
             '- [All safari packages]('.$site.'/tours): Compare routes, durations, prices and inclusions.',
             '- [Destinations]('.$site.'/destinations): Parks and regions covered by '.$name.'.',
-            '- [About]('.$site.'/about): Who we are and how we work.',
-            '- [Contact]('.$site.'/contact): Email, phone, WhatsApp and social profiles.',
+            '- [About]('.$site.'/about) [Markdown]('.$site.'/about.md): Who we are and how we work.',
+            '- [Contact]('.$site.'/contact) [Markdown]('.$site.'/contact.md): Email, phone, WhatsApp and social profiles.',
             '- [Booking policies]('.$site.'/booking/policies): Deposit, balance and cancellation terms.',
-            '- [Frequently asked questions]('.$site.'/faqs): Booking, safari and travel questions.',
+            '- [Frequently asked questions]('.$site.'/faqs) [Markdown]('.$site.'/faqs.md): Booking, safari and travel questions.',
             '- [Custom safari]('.$site.'/custom-safari): Request a tailor-made itinerary.',
-            '- [Photo gallery]('.$site.'/gallery): Images from our safaris and treks.',
+            '- [Photo gallery]('.$site.'/gallery) [Markdown]('.$site.'/gallery.md): Images from our safaris and treks.',
             '',
         ];
 
@@ -187,10 +188,11 @@ class LlmsController extends Controller
         $summary = Str::of((string) $item->short_description)->stripTags()->squish()->limit(160, '')->toString();
         $duration = (int) $item->duration_days > 0 ? (int) $item->duration_days.' days' : 'duration on request';
         $price = (float) $item->price > 0 ? ' from $'.number_format((float) $item->price, 0) : '';
-        $path = '/tours/'.$type.'/'.$item->slug;
+        $htmlPath = '/tours/'.$type.'/'.$item->slug.'.html';
+        $markdownPath = AiDiscovery::markdownUrl($htmlPath);
 
-        return '- ['.$item->title.']('.$site.$path.'.html): '.$duration.$price.'. '
+        return '- ['.$item->title.']('.$site.$htmlPath.'): '.$duration.$price.'. '
             .($summary !== '' ? $summary : 'See the full itinerary and accommodation tiers.')
-            .' [Markdown]('.$site.AiDiscovery::markdownUrl($site.$path.'.html').')';
+            .' [Markdown]('.$site.$markdownPath.')';
     }
 }
