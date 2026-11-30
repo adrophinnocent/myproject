@@ -663,11 +663,14 @@
                 $dbPackages = collect();
                 if (\Illuminate\Support\Facades\Schema::hasTable('tour_packages')) {
                     $packageColumn = $tour instanceof \App\Models\Safari ? 'safari_id' : 'tour_id';
-                    $packageCount = \App\Models\TourPackage::where($packageColumn, $tour->id)->count();
-                    $dbPackages = \App\Models\TourPackage::where($packageColumn, $tour->id)
-                        ->where('is_published', true)
-                        ->where('is_active', true)
-                        ->with(['itineraryDays.accommodation', 'roomOptions.roomType', 'departures'])
+                    $pkgQuery = \App\Models\TourPackage::where($packageColumn, $tour->id);
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('tour_packages', 'is_published')) {
+                        $pkgQuery->where('is_published', true);
+                    }
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('tour_packages', 'is_active')) {
+                        $pkgQuery->where('is_active', true);
+                    }
+                    $dbPackages = $pkgQuery->with(['itineraryDays.accommodation', 'roomOptions.roomType'])
                         ->orderBy('sort_order')
                         ->get();
                 }

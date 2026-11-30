@@ -87,7 +87,14 @@ class AppServiceProvider extends ServiceProvider
                     $table->decimal('meals_cost', 10, 2)->default(0.00);
                     $table->decimal('transfers_cost', 10, 2)->default(0.00);
                     $table->decimal('other_costs', 10, 2)->default(0.00);
+                    $table->boolean('is_published')->default(true);
                     $table->timestamps();
+                });
+            }
+
+            if (Schema::hasTable('tour_packages') && ! Schema::hasColumn('tour_packages', 'is_published')) {
+                Schema::table('tour_packages', function ($table) {
+                    $table->boolean('is_published')->default(true);
                 });
             }
 
