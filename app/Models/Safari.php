@@ -163,11 +163,6 @@ class Safari extends Model
         return 'safari';
     }
 
-    public function scopePublished($query)
-    {
-        return $query->where('is_published', true);
-    }
-
     public function scopeVisible($query)
     {
         return $query->where('is_published', true);
@@ -176,10 +171,5 @@ class Safari extends Model
     public function scopeActive($query)
     {
         return $query->where('is_published', true);
-    }
-
-    public function scopeFeatured($query)
-    {
-        return $query->where('is_featured', true);
     }
 }

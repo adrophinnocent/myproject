@@ -239,11 +239,6 @@ class Tour extends Model
         return 'tour';
     }
 
-    public function scopePublished($query)
-    {
-        return $query->where('is_published', true);
-    }
-
     public function scopeVisible($query)
     {
         return $query->where('is_published', true);
@@ -252,10 +247,5 @@ class Tour extends Model
     public function scopeActive($query)
     {
         return $query->where('is_published', true);
-    }
-
-    public function scopeFeatured($query)
-    {
-        return $query->where('is_featured', true);
     }
 }
