@@ -2,256 +2,950 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helpers\LocaleHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\TourPackageRequest;
 use App\Models\Accommodation;
 use App\Models\PackageItineraryDay;
-use App\Models\PackageRoomOption;
+use App\Models\PackageItineraryDayTranslation;
 use App\Models\RoomType;
 use App\Models\Safari;
 use App\Models\Tour;
 use App\Models\TourPackage;
+use App\Support\TourPackageFormData;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class TourPackageAdminController extends Controller
 {
     public function index(Request $request)
     {
-        $query = TourPackage::with(['tour', 'safari', 'itineraryDays.accommodation']);
-
-        if ($request->filled('tour_id')) {
-            $query->where('tour_id', $request->tour_id);
-        }
+        $query = TourPackage::query()
+            ->with(['tour:id,title,slug', 'safari:id,title,slug'])
+            ->withCount(['itineraryDays', 'bookings', 'translations']);
 
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where('name', 'like', "%{$search}%");
+            $search = trim((string) $request->input('search'));
+            $query->where(function (Builder $builder) use ($search) {
+                $builder->where('name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%")
+                    ->orWhere('tagline', 'like', "%{$search}%");
+            });
         }
 
-        $packages = $query->orderBy('sort_order')->orderBy('name')->paginate(15)->withQueryString();
-        $tours = Tour::published()->orderBy('title')->get();
+        if ($request->filled('parent_type')) {
+            $request->input('parent_type') === 'safari'
+                ? $query->whereNotNull('safari_id')
+                : $query->whereNotNull('tour_id');
+        }
 
-        return view('admin.tour-packages.index', compact('packages', 'tours'));
+        if ($request->filled('tour_id')) {
+            $query->where('tour_id', $request->input('tour_id'));
+        }
+
+        if ($request->filled('safari_id')) {
+            $query->where('safari_id', $request->input('safari_id'));
+        }
+
+        if ($request->filled('status')) {
+            $query->where('is_published', $request->input('status') === 'published');
+        }
+
+        if ($request->filled('active')) {
+            $query->where('is_active', $request->input('active') === 'active');
+        }
+
+        if ($request->filled('featured')) {
+            $query->where('is_featured', $request->input('featured') === 'featured');
+        }
+
+        $sort = (string) $request->input('sort', 'sort_order');
+
+        match ($sort) {
+            'name' => $query->orderBy('name'),
+            'price_high' => $query->orderByDesc('selling_price'),
+            'price_low' => $query->orderBy('selling_price'),
+            'newest' => $query->latest(),
+            'oldest' => $query->oldest(),
+            default => $query->orderBy('sort_order')->orderBy('name'),
+        };
+
+        $packages = $query->paginate(15)->withQueryString();
+
+        $tours = Tour::orderBy('title')->get(['id', 'title']);
+        $safaris = Safari::orderBy('title')->get(['id', 'title']);
+
+        $stats = [
+            'total' => TourPackage::count(),
+            'published' => TourPackage::where('is_published', true)->count(),
+            'drafts' => TourPackage::where('is_published', false)->count(),
+            'featured' => TourPackage::where('is_featured', true)->count(),
+        ];
+
+        return view('admin.tour-packages.index', compact('packages', 'tours', 'safaris', 'stats'));
     }
 
     public function create(Request $request)
     {
-        $tours = Tour::published()->orderBy('title')->get();
-        $safaris = Safari::published()->orderBy('title')->get();
-        $accommodations = Accommodation::active()->get();
-        $roomTypes = RoomType::active()->get();
+        $viewData = $this->formData();
+        $viewData['selectedTourId'] = $request->input('tour_id');
+        $viewData['selectedSafariId'] = $request->input('safari_id');
+        $viewData['tourPackage'] = null;
+        $viewData['formData'] = TourPackageFormData::make(null, $viewData['translationLocales']);
 
-        $selectedTourId = $request->get('tour_id');
-
-        return view('admin.tour-packages.create', compact('tours', 'safaris', 'accommodations', 'roomTypes', 'selectedTourId'));
+        return view('admin.tour-packages.create', $viewData);
     }
 
-    public function store(Request $request)
+    public function store(TourPackageRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'tour_id' => 'nullable|exists:tours,id',
-            'safari_id' => 'nullable|exists:safaris,id',
-            'selling_price' => 'required|numeric|min:0',
-            'adult_price' => 'nullable|numeric|min:0',
-            'child_price' => 'nullable|numeric|min:0',
-            'single_supplement' => 'nullable|numeric|min:0',
-            'deposit_percentage' => 'nullable|numeric|min:1|max:100',
-            'currency' => 'required|string|max:10',
-            'description' => 'nullable|string',
-            'is_active' => 'nullable',
-            // Private Admin Costing Fields
-            'supplier_hotel_cost' => 'nullable|numeric|min:0',
-            'park_fees_cost' => 'nullable|numeric|min:0',
-            'transport_cost' => 'nullable|numeric|min:0',
-            'guide_cost' => 'nullable|numeric|min:0',
-            'meals_cost' => 'nullable|numeric|min:0',
-            'transfers_cost' => 'nullable|numeric|min:0',
-            'other_costs' => 'nullable|numeric|min:0',
-            // Itinerary Days
-            'itinerary_days' => 'nullable|array',
-            // Room Options
-            'room_supplements' => 'nullable|array',
-        ]);
+        $data = $request->validated();
 
-        $package = TourPackage::create([
-            'name' => $validated['name'],
-            'slug' => Str::slug($validated['name'].'-'.Str::random(5)),
-            'tour_id' => $validated['tour_id'] ?? null,
-            'safari_id' => $validated['safari_id'] ?? null,
-            'selling_price' => $validated['selling_price'],
-            'adult_price' => $validated['adult_price'] ?? $validated['selling_price'],
-            'child_price' => $validated['child_price'] ?? round($validated['selling_price'] * 0.7, 2),
-            'single_supplement' => $validated['single_supplement'] ?? 0.00,
-            'deposit_percentage' => $validated['deposit_percentage'] ?? 30.00,
-            'currency' => $validated['currency'] ?? 'USD',
-            'description' => $validated['description'] ?? null,
-            'is_active' => $request->has('is_active'),
-            // Internal Costing
-            'supplier_hotel_cost' => $validated['supplier_hotel_cost'] ?? 0.00,
-            'park_fees_cost' => $validated['park_fees_cost'] ?? 0.00,
-            'transport_cost' => $validated['transport_cost'] ?? 0.00,
-            'guide_cost' => $validated['guide_cost'] ?? 0.00,
-            'meals_cost' => $validated['meals_cost'] ?? 0.00,
-            'transfers_cost' => $validated['transfers_cost'] ?? 0.00,
-            'other_costs' => $validated['other_costs'] ?? 0.00,
-        ]);
+        $package = DB::transaction(function () use ($request, $data) {
+            $package = TourPackage::create($this->packageAttributes($request, $data));
 
-        // Save Itinerary Days & Nightly Hotel Assignments
-        if ($request->has('itinerary_days') && is_array($request->itinerary_days)) {
-            foreach ($request->itinerary_days as $index => $day) {
-                if (! empty($day['title']) || ! empty($day['accommodation_id'])) {
-                    PackageItineraryDay::create([
-                        'tour_package_id' => $package->id,
-                        'day_number' => $index + 1,
-                        'title' => $day['title'] ?? ('Day '.($index + 1)),
-                        'description' => $day['description'] ?? null,
-                        'accommodation_id' => $day['accommodation_id'] ?? null,
-                        'accommodation_notes' => $day['accommodation_notes'] ?? null,
-                        'meals' => $day['meals'] ?? 'Breakfast, Lunch, Dinner',
-                        'sort_order' => $index + 1,
-                    ]);
-                }
-            }
-        }
+            $this->syncTranslations($package, $request);
+            $this->syncItinerary($package, $request);
+            $this->syncRoomOptions($package, $request);
+            $this->syncDepartures($package, $request);
 
-        // Save Room Type Options
-        if ($request->has('room_supplements') && is_array($request->room_supplements)) {
-            foreach ($request->room_supplements as $roomTypeId => $suppPrice) {
-                PackageRoomOption::create([
-                    'tour_package_id' => $package->id,
-                    'room_type_id' => $roomTypeId,
-                    'supplement_price' => (float) $suppPrice,
-                    'is_available' => true,
-                ]);
-            }
-        }
+            return $package;
+        });
 
-        return redirect()->route('admin.tour-packages.index')->with('success', 'Tour Package created successfully!');
+        return redirect()
+            ->route('admin.tour-packages.index')
+            ->with('success', 'Package "'.$package->name.'" saved as '.($package->is_published ? 'published' : 'draft').'.');
     }
 
     public function edit(TourPackage $tourPackage)
     {
-        $tourPackage->load(['itineraryDays.accommodation', 'roomOptions']);
+        $tourPackage->load([
+            'translations',
+            'itineraryDays.translations',
+            'itineraryDays.accommodation',
+            'itineraryDays.roomType',
+            'roomOptions',
+            'tour',
+            'safari',
+        ]);
 
-        $tours = Tour::published()->orderBy('title')->get();
-        $safaris = Safari::published()->orderBy('title')->get();
-        $accommodations = Accommodation::active()->get();
-        $roomTypes = RoomType::active()->get();
+        $viewData = $this->formData();
+        $viewData['tourPackage'] = $tourPackage;
+        $viewData['selectedTourId'] = $tourPackage->tour_id;
+        $viewData['selectedSafariId'] = $tourPackage->safari_id;
+        $viewData['formData'] = TourPackageFormData::make($tourPackage, $viewData['translationLocales']);
 
-        return view('admin.tour-packages.edit', compact('tourPackage', 'tours', 'safaris', 'accommodations', 'roomTypes'));
+        return view('admin.tour-packages.edit', $viewData);
     }
 
-    public function update(Request $request, TourPackage $tourPackage)
+    public function update(TourPackageRequest $request, TourPackage $tourPackage)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'tour_id' => 'nullable|exists:tours,id',
-            'safari_id' => 'nullable|exists:safaris,id',
-            'selling_price' => 'required|numeric|min:0',
-            'adult_price' => 'nullable|numeric|min:0',
-            'child_price' => 'nullable|numeric|min:0',
-            'single_supplement' => 'nullable|numeric|min:0',
-            'deposit_percentage' => 'nullable|numeric|min:1|max:100',
-            'currency' => 'required|string|max:10',
-            'description' => 'nullable|string',
-            'is_active' => 'nullable',
-            // Private Admin Costing Fields
-            'supplier_hotel_cost' => 'nullable|numeric|min:0',
-            'park_fees_cost' => 'nullable|numeric|min:0',
-            'transport_cost' => 'nullable|numeric|min:0',
-            'guide_cost' => 'nullable|numeric|min:0',
-            'meals_cost' => 'nullable|numeric|min:0',
-            'transfers_cost' => 'nullable|numeric|min:0',
-            'other_costs' => 'nullable|numeric|min:0',
-            // Itinerary Days
-            'itinerary_days' => 'nullable|array',
-            'room_supplements' => 'nullable|array',
-        ]);
+        $data = $request->validated();
 
-        $tourPackage->update([
-            'name' => $validated['name'],
-            'tour_id' => $validated['tour_id'] ?? null,
-            'safari_id' => $validated['safari_id'] ?? null,
-            'selling_price' => $validated['selling_price'],
-            'adult_price' => $validated['adult_price'] ?? $validated['selling_price'],
-            'child_price' => $validated['child_price'] ?? round($validated['selling_price'] * 0.7, 2),
-            'single_supplement' => $validated['single_supplement'] ?? 0.00,
-            'deposit_percentage' => $validated['deposit_percentage'] ?? 30.00,
-            'currency' => $validated['currency'] ?? 'USD',
-            'description' => $validated['description'] ?? null,
-            'is_active' => $request->has('is_active'),
-            // Internal Costing
-            'supplier_hotel_cost' => $validated['supplier_hotel_cost'] ?? 0.00,
-            'park_fees_cost' => $validated['park_fees_cost'] ?? 0.00,
-            'transport_cost' => $validated['transport_cost'] ?? 0.00,
-            'guide_cost' => $validated['guide_cost'] ?? 0.00,
-            'meals_cost' => $validated['meals_cost'] ?? 0.00,
-            'transfers_cost' => $validated['transfers_cost'] ?? 0.00,
-            'other_costs' => $validated['other_costs'] ?? 0.00,
-        ]);
+        DB::transaction(function () use ($request, $tourPackage, $data) {
+            $tourPackage->update($this->packageAttributes($request, $data, $tourPackage));
 
-        // Sync Itinerary Days
-        $tourPackage->itineraryDays()->delete();
-        if ($request->has('itinerary_days') && is_array($request->itinerary_days)) {
-            foreach ($request->itinerary_days as $index => $day) {
-                if (! empty($day['title']) || ! empty($day['accommodation_id'])) {
-                    PackageItineraryDay::create([
-                        'tour_package_id' => $tourPackage->id,
-                        'day_number' => $index + 1,
-                        'title' => $day['title'] ?? ('Day '.($index + 1)),
-                        'description' => $day['description'] ?? null,
-                        'accommodation_id' => $day['accommodation_id'] ?? null,
-                        'accommodation_notes' => $day['accommodation_notes'] ?? null,
-                        'meals' => $day['meals'] ?? 'Breakfast, Lunch, Dinner',
-                        'sort_order' => $index + 1,
-                    ]);
-                }
-            }
-        }
+            $this->syncTranslations($tourPackage, $request);
+            $this->syncItinerary($tourPackage, $request);
+            $this->syncRoomOptions($tourPackage, $request);
+            $this->syncDepartures($tourPackage, $request);
+        });
 
-        // Sync Room Options
-        $tourPackage->roomOptions()->delete();
-        if ($request->has('room_supplements') && is_array($request->room_supplements)) {
-            foreach ($request->room_supplements as $roomTypeId => $suppPrice) {
-                PackageRoomOption::create([
-                    'tour_package_id' => $tourPackage->id,
-                    'room_type_id' => $roomTypeId,
-                    'supplement_price' => (float) $suppPrice,
-                    'is_available' => true,
-                ]);
-            }
-        }
-
-        return redirect()->route('admin.tour-packages.index')->with('success', 'Tour Package updated successfully!');
+        return redirect()
+            ->route('admin.tour-packages.index')
+            ->with('success', 'Package "'.$tourPackage->name.'" updated successfully.');
     }
 
+    /**
+     * Safe duplication: content is copied, but publication and featured state
+     * are reset so the copy cannot go live accidentally.
+     */
     public function duplicate(TourPackage $tourPackage)
     {
-        $newPackage = $tourPackage->replicate();
-        $newPackage->name = $tourPackage->name.' (Copy)';
-        $newPackage->slug = Str::slug($newPackage->name.'-'.Str::random(5));
-        $newPackage->save();
+        $copy = DB::transaction(function () use ($tourPackage) {
+            $tourPackage->loadMissing([
+                'translations',
+                'itineraryDays.translations',
+                'roomOptions',
+                'departures',
+            ]);
 
-        foreach ($tourPackage->itineraryDays as $day) {
-            $newDay = $day->replicate();
-            $newDay->tour_package_id = $newPackage->id;
-            $newDay->save();
-        }
+            $copy = $tourPackage->replicate([
+                'slug',
+                'is_published',
+                'published_at',
+                'is_featured',
+                'migrated_from_legacy',
+                'legacy_source',
+                'legacy_tier_id',
+            ]);
 
-        foreach ($tourPackage->roomOptions as $opt) {
-            $newOpt = $opt->replicate();
-            $newOpt->tour_package_id = $newPackage->id;
-            $newOpt->save();
-        }
+            $copy->name = Str::limit($tourPackage->name.' (Copy)', 255, '');
+            $copy->slug = null;
+            $copy->is_published = false;
+            $copy->published_at = null;
+            $copy->is_featured = false;
+            $copy->migrated_from_legacy = false;
+            $copy->legacy_source = null;
+            $copy->legacy_tier_id = null;
+            $copy->sort_order = ((int) TourPackage::max('sort_order')) + 1;
+            $copy->save();
 
-        return redirect()->route('admin.tour-packages.edit', $newPackage->id)->with('success', 'Package duplicated! You can now customize its hotels and prices.');
+            foreach ($tourPackage->translations as $translation) {
+                $copy->translations()->create($translation->only([
+                    'locale',
+                    'name',
+                    'tagline',
+                    'short_description',
+                    'description',
+                    'accommodation_summary',
+                    'route_summary',
+                    'highlights',
+                    'inclusions',
+                    'exclusions',
+                    'what_to_bring',
+                    'good_to_know',
+                    'faqs',
+                    'meta_title',
+                    'meta_description',
+                    'meta_keywords',
+                    'price_note',
+                    'cancellation_policy',
+                    'payment_terms',
+                    'terms_conditions',
+                ]));
+            }
+
+            foreach ($tourPackage->itineraryDays as $day) {
+                $newDay = $day->replicate(['tour_package_id']);
+                $newDay->tour_package_id = $copy->id;
+                $newDay->save();
+
+                foreach ($day->translations as $translation) {
+                    $newDay->translations()->create($translation->only([
+                        'locale',
+                        'title',
+                        'description',
+                        'destination',
+                        'activities',
+                        'optional_activities',
+                        'meal_plan',
+                        'accommodation_notes',
+                    ]));
+                }
+            }
+
+            foreach ($tourPackage->roomOptions as $option) {
+                $copy->roomOptions()->create($option->only([
+                    'room_type_id',
+                    'supplement_price',
+                    'is_available',
+                ]));
+            }
+
+            foreach ($tourPackage->departures as $departure) {
+                $copy->departures()->create([
+                    'start_date' => $departure->start_date,
+                    'end_date' => $departure->end_date,
+                    'capacity' => $departure->capacity,
+                    'is_active' => false,
+                    'internal_notes' => $departure->internal_notes,
+                ]);
+            }
+
+            return $copy;
+        });
+
+        return redirect()
+            ->route('admin.tour-packages.edit', $copy)
+            ->with('success', 'Package duplicated as a draft. Review the copy before publishing it.');
     }
 
     public function destroy(TourPackage $tourPackage)
     {
-        $tourPackage->delete();
+        if ($tourPackage->bookings()->exists()) {
+            return back()->with(
+                'error',
+                'This package is referenced by existing bookings and cannot be deleted. Unpublish it instead.',
+            );
+        }
 
-        return redirect()->route('admin.tour-packages.index')->with('success', 'Tour Package deleted.');
+        $name = $tourPackage->name;
+
+        DB::transaction(function () use ($tourPackage) {
+            // Some installations created these tables through the legacy
+            // auto-schema guard, which does not add foreign keys. Delete the
+            // related rows explicitly so no orphaned itinerary, translation or
+            // room-option records survive a package deletion.
+            $dayIds = $tourPackage->itineraryDays()->pluck('id');
+
+            if ($dayIds->isNotEmpty()) {
+                PackageItineraryDayTranslation::whereIn('package_itinerary_day_id', $dayIds)->delete();
+            }
+
+            $tourPackage->itineraryDays()->delete();
+            $tourPackage->translations()->delete();
+            $tourPackage->roomOptions()->delete();
+            $tourPackage->departures()->delete();
+            $tourPackage->delete();
+        });
+
+        return redirect()
+            ->route('admin.tour-packages.index')
+            ->with('success', 'Package "'.$name.'" deleted.');
+    }
+
+    public function togglePublish(TourPackage $tourPackage)
+    {
+        $tourPackage->togglePublication();
+
+        return back()->with(
+            'success',
+            'Package "'.$tourPackage->name.'" is now '.($tourPackage->is_published ? 'published' : 'a draft').'.',
+        );
+    }
+
+    public function toggleFeature(TourPackage $tourPackage)
+    {
+        $tourPackage->toggleFeatured();
+
+        return back()->with(
+            'success',
+            'Package "'.$tourPackage->name.'" is '.($tourPackage->is_featured ? 'now featured' : 'no longer featured').'.',
+        );
+    }
+
+    public function reorder(Request $request)
+    {
+        $validated = $request->validate([
+            'sort_order' => ['required', 'array'],
+            'sort_order.*' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $orders = collect($validated['sort_order'])
+            ->filter(fn ($value, $id) => is_numeric($id) && is_numeric($value))
+            ->mapWithKeys(fn ($value, $id) => [(int) $id => (int) $value]);
+
+        $packages = TourPackage::whereIn('id', $orders->keys())->get();
+
+        DB::transaction(function () use ($packages, $orders) {
+            foreach ($packages as $package) {
+                $package->update(['sort_order' => $orders->get($package->id, $package->sort_order)]);
+            }
+        });
+
+        return back()->with('success', 'Package display order updated.');
+    }
+
+    /**
+     * Admin-only content preview. This is deliberately not the public package
+     * page; the public route belongs to a later phase.
+     */
+    public function preview(Request $request, TourPackage $tourPackage)
+    {
+        $tourPackage->load([
+            'translations',
+            'itineraryDays.accommodation',
+            'itineraryDays.roomType',
+            'itineraryDays.translations',
+            'roomOptions.roomType',
+            'tour.translations',
+            'safari.translations',
+        ]);
+
+        $availableLocales = $tourPackage->availableTranslationLocales();
+        $locale = (string) $request->query('locale', LocaleHelper::defaultLocale());
+
+        if (! in_array($locale, $availableLocales, true)) {
+            $locale = LocaleHelper::defaultLocale();
+        }
+
+        App::setLocale($locale);
+
+        return response()
+            ->view('admin.tour-packages.preview', compact('tourPackage', 'availableLocales', 'locale'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formData(): array
+    {
+        $translationLocales = LocaleHelper::translationOptions();
+
+        return [
+            'tours' => Tour::orderBy('title')->get(['id', 'title']),
+            'safaris' => Safari::orderBy('title')->get(['id', 'title']),
+            'accommodations' => Accommodation::active()->get(['id', 'name', 'type', 'category_level', 'location_name']),
+            'roomTypes' => RoomType::active()->get(['id', 'name', 'max_occupants', 'default_supplement_price']),
+            'translationLocales' => $translationLocales,
+            'defaultLocale' => LocaleHelper::defaultLocale(),
+            'initialTranslationLocale' => array_key_first($translationLocales) ?: 'en',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function packageAttributes(Request $request, array $data, ?TourPackage $package = null): array
+    {
+        $publish = $this->shouldPublish($request, $package);
+        $isActive = $request->has('is_active')
+            ? $request->boolean('is_active')
+            : (bool) ($package?->is_active ?? true);
+
+        if ($publish) {
+            $isActive = true;
+        }
+
+        $attributes = [
+            'name' => trim((string) $data['name']),
+            'tour_id' => $data['tour_id'] ?? null,
+            'safari_id' => $data['safari_id'] ?? null,
+            'tagline' => $this->nullIfBlank($data['tagline'] ?? null),
+            'short_description' => $this->nullIfBlank($data['short_description'] ?? null),
+            'description' => $this->nullIfBlank($data['description'] ?? null),
+            'package_type' => $this->nullIfBlank($data['package_type'] ?? null),
+            'comfort_level' => $this->nullIfBlank($data['comfort_level'] ?? null) ?? $package?->comfort_level ?? 'standard',
+            'duration_days' => $data['duration_days'] ?? null,
+            'duration_nights' => $data['duration_nights'] ?? null,
+            'start_location' => $this->nullIfBlank($data['start_location'] ?? null),
+            'end_location' => $this->nullIfBlank($data['end_location'] ?? null),
+            'route_summary' => $this->nullIfBlank($data['route_summary'] ?? null),
+            'destinations' => $this->listOrNull($data['destinations'] ?? null),
+            'parks' => $this->listOrNull($data['parks'] ?? null),
+            'group_size_min' => $data['group_size_min'] ?? null,
+            'group_size_max' => $data['group_size_max'] ?? null,
+            'min_age' => $data['min_age'] ?? null,
+            'max_age' => $data['max_age'] ?? null,
+            'child_age_min' => $data['child_age_min'] ?? null,
+            'child_age_max' => $data['child_age_max'] ?? null,
+            'languages' => $this->listOrNull($data['languages'] ?? null),
+            'is_private' => $request->has('is_private')
+                ? $request->boolean('is_private')
+                : (bool) ($package?->is_private ?? true),
+            'accommodation_summary' => $this->nullIfBlank($data['accommodation_summary'] ?? null),
+            'highlights' => $this->listOrNull($data['highlights'] ?? null),
+            'inclusions' => $this->listOrNull($data['inclusions'] ?? null),
+            'exclusions' => $this->listOrNull($data['exclusions'] ?? null),
+            'what_to_bring' => $this->listOrNull($data['what_to_bring'] ?? null),
+            'good_to_know' => $this->listOrNull($data['good_to_know'] ?? null),
+            'faqs' => $this->faqListOrNull($data['faqs'] ?? null),
+            'extras' => $this->listOrNull($data['extras'] ?? null),
+            'pickup_locations' => $this->listOrNull($data['pickup_locations'] ?? null),
+            'map_location' => $this->nullIfBlank($data['map_location'] ?? null),
+            'latitude' => $this->nullIfBlank($data['latitude'] ?? null),
+            'longitude' => $this->nullIfBlank($data['longitude'] ?? null),
+            'cover_image' => $this->resolveCoverImage($request, $package),
+            'gallery' => $this->resolveGallery($request, $package),
+            'video_url' => $this->nullIfBlank($data['video_url'] ?? null),
+            'meta_title' => $this->nullIfBlank($data['meta_title'] ?? null),
+            'meta_description' => $this->nullIfBlank($data['meta_description'] ?? null),
+            'meta_keywords' => $this->nullIfBlank($data['meta_keywords'] ?? null),
+            'price_note' => $this->nullIfBlank($data['price_note'] ?? null),
+            'price_basis' => $data['price_basis'] ?? $package?->price_basis ?? 'per_person',
+            'price_valid_until' => $this->nullIfBlank($data['price_valid_until'] ?? null),
+            'booking_deadline_days' => $data['booking_deadline_days'] ?? null,
+            'cancellation_policy' => $this->nullIfBlank($data['cancellation_policy'] ?? null),
+            'payment_terms' => $this->nullIfBlank($data['payment_terms'] ?? null),
+            'terms_conditions' => $this->nullIfBlank($data['terms_conditions'] ?? null),
+            'internal_notes' => $this->nullIfBlank($data['internal_notes'] ?? null),
+            'selling_price' => $data['selling_price'],
+            'adult_price' => $data['adult_price'] ?? null,
+            'child_price' => $data['child_price'] ?? null,
+            'single_supplement' => $data['single_supplement'] ?? 0,
+            'deposit_percentage' => $data['deposit_percentage'] ?? 30,
+            'currency' => strtoupper((string) $data['currency']),
+            'sort_order' => $data['sort_order'] ?? $package?->sort_order ?? 0,
+            'is_active' => $isActive,
+            'is_published' => $publish,
+            'published_at' => $publish ? ($package?->published_at ?: now()) : null,
+            'is_featured' => $request->has('is_featured')
+                ? $request->boolean('is_featured')
+                : (bool) ($package?->is_featured ?? false),
+            'supplier_hotel_cost' => $data['supplier_hotel_cost'] ?? $package?->supplier_hotel_cost ?? 0,
+            'park_fees_cost' => $data['park_fees_cost'] ?? $package?->park_fees_cost ?? 0,
+            'transport_cost' => $data['transport_cost'] ?? $package?->transport_cost ?? 0,
+            'guide_cost' => $data['guide_cost'] ?? $package?->guide_cost ?? 0,
+            'meals_cost' => $data['meals_cost'] ?? $package?->meals_cost ?? 0,
+            'transfers_cost' => $data['transfers_cost'] ?? $package?->transfers_cost ?? 0,
+            'other_costs' => $data['other_costs'] ?? $package?->other_costs ?? 0,
+        ];
+
+        if ($request->filled('slug')) {
+            $attributes['slug'] = Str::slug((string) $data['slug']);
+        } elseif ($package === null) {
+            // The model generates a slug unique inside the selected parent.
+            $attributes['slug'] = null;
+        }
+
+        return $attributes;
+    }
+
+    private function shouldPublish(Request $request, ?TourPackage $package): bool
+    {
+        $action = $request->input('save_action');
+
+        if ($action === 'publish') {
+            return true;
+        }
+
+        if ($action === 'draft') {
+            return false;
+        }
+
+        if ($request->has('is_published')) {
+            return $request->boolean('is_published');
+        }
+
+        return (bool) ($package?->is_published ?? false);
+    }
+
+    private function resolveCoverImage(Request $request, ?TourPackage $package): ?string
+    {
+        if ($request->hasFile('cover_image_upload')) {
+            return $request->file('cover_image_upload')->store('packages/covers', 'public');
+        }
+
+        if ($request->has('cover_image')) {
+            return $this->nullIfBlank($request->input('cover_image'));
+        }
+
+        return $package?->cover_image;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function resolveGallery(Request $request, ?TourPackage $package): array
+    {
+        $hasSubmittedGallery = $request->has('gallery_present')
+            || $request->has('gallery')
+            || $request->hasFile('gallery_uploads');
+
+        $paths = $hasSubmittedGallery
+            ? $this->normalizeList($request->input('gallery', []))
+            : $this->normalizeList($package?->gallery ?? []);
+
+        foreach ($request->file('gallery_uploads', []) as $file) {
+            $paths[] = $file->store('packages/gallery', 'public');
+        }
+
+        return array_values(array_unique(array_filter($paths)));
+    }
+
+    private function syncTranslations(TourPackage $package, Request $request): void
+    {
+        $package->translations()->delete();
+
+        $submitted = (array) $request->input('translations', []);
+
+        foreach (LocaleHelper::translationLocales() as $locale) {
+            $row = is_array($submitted[$locale] ?? null) ? $submitted[$locale] : [];
+
+            $attributes = [
+                'name' => $this->nullIfBlank($row['name'] ?? null),
+                'tagline' => $this->nullIfBlank($row['tagline'] ?? null),
+                'short_description' => $this->nullIfBlank($row['short_description'] ?? null),
+                'description' => $this->nullIfBlank($row['description'] ?? null),
+                'accommodation_summary' => $this->nullIfBlank($row['accommodation_summary'] ?? null),
+                'route_summary' => $this->nullIfBlank($row['route_summary'] ?? null),
+                'highlights' => $this->listOrNull($row['highlights'] ?? null),
+                'inclusions' => $this->listOrNull($row['inclusions'] ?? null),
+                'exclusions' => $this->listOrNull($row['exclusions'] ?? null),
+                'what_to_bring' => $this->listOrNull($row['what_to_bring'] ?? null),
+                'good_to_know' => $this->listOrNull($row['good_to_know'] ?? null),
+                'faqs' => $this->faqListOrNull($row['faqs'] ?? null),
+                'meta_title' => $this->nullIfBlank($row['meta_title'] ?? null),
+                'meta_description' => $this->nullIfBlank($row['meta_description'] ?? null),
+                'meta_keywords' => $this->nullIfBlank($row['meta_keywords'] ?? null),
+                'price_note' => $this->nullIfBlank($row['price_note'] ?? null),
+                'cancellation_policy' => $this->nullIfBlank($row['cancellation_policy'] ?? null),
+                'payment_terms' => $this->nullIfBlank($row['payment_terms'] ?? null),
+                'terms_conditions' => $this->nullIfBlank($row['terms_conditions'] ?? null),
+            ];
+
+            if (! $this->hasAnyContent($attributes)) {
+                continue;
+            }
+
+            $package->translations()->create(array_merge($attributes, ['locale' => $locale]));
+        }
+    }
+
+    private function syncItinerary(TourPackage $package, Request $request): void
+    {
+        $package->itineraryDays()->delete();
+
+        $days = (array) $request->input('itinerary_days', []);
+        $position = 0;
+
+        foreach ($days as $index => $day) {
+            if (! is_array($day)) {
+                continue;
+            }
+
+            $hasUploads = $request->hasFile("itinerary_days.{$index}.cover_image_upload")
+                || $request->hasFile("itinerary_days.{$index}.gallery_uploads");
+
+            if (! $hasUploads && $this->itineraryRowIsEmpty($day)) {
+                continue;
+            }
+
+            $position++;
+
+            $record = $package->itineraryDays()->create([
+                'day_number' => $position,
+                'title' => $this->nullIfBlank($day['title'] ?? null),
+                'description' => $this->nullIfBlank($day['description'] ?? null),
+                'destination' => $this->nullIfBlank($day['destination'] ?? null),
+                'start_point' => $this->nullIfBlank($day['start_point'] ?? null),
+                'end_point' => $this->nullIfBlank($day['end_point'] ?? null),
+                'route' => $this->nullIfBlank($day['route'] ?? null),
+                'activities' => $this->listOrNull($day['activities'] ?? null),
+                'optional_activities' => $this->listOrNull($day['optional_activities'] ?? null),
+                'driving_time' => $this->nullIfBlank($day['driving_time'] ?? null),
+                'accommodation_id' => $day['accommodation_id'] ?? null,
+                'room_type_id' => $day['room_type_id'] ?? null,
+                'accommodation_notes' => $this->nullIfBlank($day['accommodation_notes'] ?? null),
+                'meals' => $this->normalizeMeals($day['meals'] ?? null),
+                'meal_plan' => $this->nullIfBlank($day['meal_plan'] ?? null),
+                'cover_image' => $this->resolveDayCover($request, $index, $day),
+                'gallery_images' => $this->resolveDayGallery($request, $index, $day),
+                'is_overnight' => $this->booleanValue($day['is_overnight'] ?? true),
+                'internal_notes' => $this->nullIfBlank($day['internal_notes'] ?? null),
+                'sort_order' => $position,
+            ]);
+
+            $this->syncDayTranslations($record, $day);
+        }
+    }
+
+    private function syncDayTranslations(PackageItineraryDay $day, array $data): void
+    {
+        $submitted = is_array($data['translations'] ?? null) ? $data['translations'] : [];
+
+        foreach (LocaleHelper::translationLocales() as $locale) {
+            $row = is_array($submitted[$locale] ?? null) ? $submitted[$locale] : [];
+
+            $attributes = [
+                'title' => $this->nullIfBlank($row['title'] ?? null),
+                'description' => $this->nullIfBlank($row['description'] ?? null),
+                'destination' => $this->nullIfBlank($row['destination'] ?? null),
+                'activities' => $this->listOrNull($row['activities'] ?? null),
+                'optional_activities' => $this->listOrNull($row['optional_activities'] ?? null),
+                'meal_plan' => $this->nullIfBlank($row['meal_plan'] ?? null),
+                'accommodation_notes' => $this->nullIfBlank($row['accommodation_notes'] ?? null),
+            ];
+
+            if (! $this->hasAnyContent($attributes)) {
+                continue;
+            }
+
+            $day->translations()->create(array_merge($attributes, ['locale' => $locale]));
+        }
+    }
+
+    private function resolveDayCover(Request $request, int|string $index, array $day): ?string
+    {
+        $upload = $request->file("itinerary_days.{$index}.cover_image_upload");
+
+        if ($upload) {
+            return $upload->store('packages/itinerary', 'public');
+        }
+
+        return $this->nullIfBlank($day['cover_image'] ?? null);
+    }
+
+    /**
+     * @return array<int, string>|null
+     */
+    private function resolveDayGallery(Request $request, int|string $index, array $day): ?array
+    {
+        $paths = $this->normalizeList($day['existing_gallery_images'] ?? []);
+
+        foreach ($request->file("itinerary_days.{$index}.gallery_uploads", []) as $file) {
+            $paths[] = $file->store('packages/itinerary', 'public');
+        }
+
+        $paths = array_values(array_unique(array_filter($paths)));
+
+        return $paths === [] ? null : $paths;
+    }
+
+    private function syncRoomOptions(TourPackage $package, Request $request): void
+    {
+        $package->roomOptions()->delete();
+
+        $options = (array) $request->input('room_options', []);
+
+        foreach ($options as $roomTypeId => $option) {
+            if (! is_numeric($roomTypeId) || ! is_array($option)) {
+                continue;
+            }
+
+            if (! $this->booleanValue($option['enabled'] ?? false)) {
+                continue;
+            }
+
+            if (! RoomType::whereKey($roomTypeId)->exists()) {
+                continue;
+            }
+
+            $package->roomOptions()->create([
+                'room_type_id' => (int) $roomTypeId,
+                'supplement_price' => (float) ($option['supplement_price'] ?? 0),
+                'is_available' => true,
+            ]);
+        }
+
+        // Preserve the older room_supplements payload used by existing modules.
+        $legacyOptions = (array) $request->input('room_supplements', []);
+
+        foreach ($legacyOptions as $roomTypeId => $price) {
+            if (! is_numeric($roomTypeId) || ! is_numeric($price)) {
+                continue;
+            }
+
+            if (! RoomType::whereKey($roomTypeId)->exists()) {
+                continue;
+            }
+
+            $package->roomOptions()->updateOrCreate(
+                ['room_type_id' => (int) $roomTypeId],
+                ['supplement_price' => (float) $price, 'is_available' => true],
+            );
+        }
+    }
+
+    private function syncDepartures(TourPackage $package, Request $request): void
+    {
+        $submitted = (array) $request->input('departures', []);
+        $existing = $package->departures()->get()->keyBy('id');
+        $keptIds = [];
+
+        foreach ($submitted as $departure) {
+            if (! is_array($departure)) {
+                continue;
+            }
+
+            $start = $this->nullIfBlank($departure['start_date'] ?? null);
+            if ($start === null) {
+                continue;
+            }
+
+            $attributes = [
+                'start_date' => $start,
+                'end_date' => $this->nullIfBlank($departure['end_date'] ?? null),
+                'capacity' => (int) ($departure['capacity'] ?? 20),
+                'is_active' => array_key_exists('is_active', $departure)
+                    ? $this->booleanValue($departure['is_active'])
+                    : true,
+                'internal_notes' => $this->nullIfBlank($departure['internal_notes'] ?? null),
+            ];
+
+            $id = $departure['id'] ?? null;
+            if (is_numeric($id) && $existing->has((int) $id)) {
+                $existing->get((int) $id)->update($attributes);
+                $keptIds[] = (int) $id;
+            } else {
+                $created = $package->departures()->create($attributes);
+                $keptIds[] = $created->id;
+            }
+        }
+
+        foreach ($existing as $departure) {
+            if (in_array($departure->id, $keptIds, true)) {
+                continue;
+            }
+
+            if ($departure->bookings()->exists()) {
+                $departure->update(['is_active' => false]);
+            } else {
+                $departure->delete();
+            }
+        }
+    }
+
+    private function itineraryRowIsEmpty(array $day): bool
+    {
+        $fields = [
+            'title', 'description', 'destination', 'start_point', 'end_point',
+            'route', 'activities', 'optional_activities', 'driving_time',
+            'accommodation_id', 'room_type_id', 'accommodation_notes',
+            'meal_plan', 'cover_image', 'internal_notes',
+        ];
+
+        foreach ($fields as $field) {
+            if ($this->hasContent($day[$field] ?? null)) {
+                return false;
+            }
+        }
+
+        if ($this->normalizeMeals($day['meals'] ?? null) !== '') {
+            return false;
+        }
+
+        if ($this->normalizeList($day['existing_gallery_images'] ?? []) !== []) {
+            return false;
+        }
+
+        if (! empty($day['gallery_uploads'])) {
+            return false;
+        }
+
+        foreach ((array) ($day['translations'] ?? []) as $translation) {
+            if (is_array($translation) && $this->hasAnyContent($translation)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array<int, string>|null
+     */
+    private function listOrNull(mixed $value, bool $splitCommas = false): ?array
+    {
+        $items = $this->normalizeList($value, $splitCommas);
+
+        return $items === [] ? null : $items;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function normalizeList(mixed $value, bool $splitCommas = false): array
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                $value = $decoded;
+            } else {
+                $pattern = $splitCommas ? '/,|\r\n|\r|\n/' : '/\r\n|\r|\n/';
+                $value = preg_split($pattern, $value) ?: [];
+            }
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $flat = [];
+        array_walk_recursive($value, function ($item) use (&$flat) {
+            if (is_scalar($item)) {
+                $flat[] = trim((string) $item);
+            }
+        });
+
+        return array_values(array_unique(array_filter($flat, fn ($item) => $item !== '')));
+    }
+
+    /**
+     * @return array<int, array{question: string, answer: string}>|null
+     */
+    private function faqListOrNull(mixed $value): ?array
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            $value = json_last_error() === JSON_ERROR_NONE ? $decoded : [];
+        }
+
+        if (! is_array($value)) {
+            return null;
+        }
+
+        $faqs = [];
+
+        foreach (array_values($value) as $faq) {
+            if (! is_array($faq)) {
+                continue;
+            }
+
+            $question = trim((string) ($faq['question'] ?? ''));
+            $answer = trim((string) ($faq['answer'] ?? ''));
+
+            if ($question === '' && $answer === '') {
+                continue;
+            }
+
+            $faqs[] = ['question' => $question, 'answer' => $answer];
+        }
+
+        return $faqs === [] ? null : $faqs;
+    }
+
+    private function normalizeMeals(mixed $value): string
+    {
+        if (is_string($value)) {
+            $value = preg_split('/,|\r\n|\r|\n/', $value) ?: [];
+        }
+
+        if (! is_array($value)) {
+            return '';
+        }
+
+        $meals = array_values(array_unique(array_filter(array_map(
+            fn ($meal) => is_scalar($meal) ? trim((string) $meal) : '',
+            $value,
+        ), fn ($meal) => $meal !== '')));
+
+        return implode(', ', $meals);
+    }
+
+    private function hasAnyContent(array $attributes): bool
+    {
+        foreach ($attributes as $value) {
+            if ($this->hasContent($value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function hasContent(mixed $value): bool
+    {
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                if ($this->hasContent($item)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (is_string($value)) {
+            return trim($value) !== '';
+        }
+
+        return $value !== null;
+    }
+
+    private function nullIfBlank(mixed $value): mixed
+    {
+        if (is_string($value)) {
+            $value = trim($value);
+
+            return $value === '' ? null : $value;
+        }
+
+        return $value;
+    }
+
+    private function booleanValue(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
     }
 }

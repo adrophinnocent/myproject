@@ -8,14 +8,18 @@ use App\Models\BrochureLead;
 use App\Models\BrochureLeadDownload;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class BrochureLeadController extends Controller
 {
     public function index(Request $request)
     {
+        $this->ensureTablesExist();
+
         $query = BrochureLead::with(['downloads', 'booking', 'quotation']);
 
         if ($request->filled('search')) {
@@ -192,5 +196,16 @@ class BrochureLeadController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    private function ensureTablesExist(): void
+    {
+        try {
+            if (! Schema::hasTable('brochure_leads') || ! Schema::hasTable('brochure_lead_downloads')) {
+                Artisan::call('migrate', ['--force' => true]);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Auto migration for brochure_leads failed: '.$e->getMessage());
+        }
     }
 }

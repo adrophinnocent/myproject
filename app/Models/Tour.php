@@ -88,6 +88,11 @@ class Tour extends Model
         return $this->hasMany(TourImage::class)->orderBy('sort_order');
     }
 
+    public function packages()
+    {
+        return $this->hasMany(TourPackage::class)->orderBy('sort_order');
+    }
+
     public function bookings()
     {
         return $this->hasMany(Booking::class);
@@ -232,5 +237,25 @@ class Tour extends Model
     public function getItemTypeAttribute(): string
     {
         return 'tour';
+    }
+
+    public function scopePublished($query)
+    {
+        return $query->where('is_published', true);
+    }
+
+    public function scopeVisible($query)
+    {
+        return $query->where('is_published', true);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_published', true);
+    }
+
+    public function scopeFeatured($query)
+    {
+        return $query->where('is_featured', true);
     }
 }

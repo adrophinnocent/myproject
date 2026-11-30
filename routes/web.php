@@ -17,6 +17,7 @@ use App\Http\Controllers\Public\InquiryController;
 use App\Http\Controllers\Public\LlmsController;
 use App\Http\Controllers\Public\MarkdownController;
 use App\Http\Controllers\Public\NewsletterController;
+use App\Http\Controllers\Public\PackageController;
 use App\Http\Controllers\Public\PaymentController;
 use App\Http\Controllers\Public\ProposalController;
 use App\Http\Controllers\Public\ReviewController;
@@ -141,6 +142,18 @@ Route::get('/my-bookings', [BookingController::class, 'myBookings'])->name('book
 Route::post('/my-bookings/search', [BookingController::class, 'myBookings'])
     ->middleware('throttle:10,1')
     ->name('booking.my-bookings.search');
+
+// Public guest package pages
+Route::get('/tours/{type}/{tour}/packages/{package}.html', [PackageController::class, 'show'])->name('packages.show');
+Route::get('/tours/{type}/{tour}/packages/{package}', function ($type, $tour, $package) {
+    if (str_ends_with($package, '.html')) {
+        return abort(404);
+    }
+    $queryString = request()->getQueryString();
+    $url = "/tours/{$type}/{$tour}/packages/{$package}.html".($queryString ? '?'.$queryString : '');
+
+    return redirect()->to($url, 301);
+});
 
 // Dynamic Tour Show Route (Robust version with .html)
 Route::get('/tours/{type}/{slug}.html', [TourController::class, 'show'])->name('tours.show');

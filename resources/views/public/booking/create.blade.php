@@ -259,6 +259,31 @@
                                 @endforeach
                             </div>
 
+                            {{-- Fixed departure selection --}}
+                            @foreach($packages as $pkg)
+                                @if($pkg->departures->count() > 0)
+                                    <div x-show="String(selectedPackageId) === '{{ $pkg->id }}'" x-cloak class="mb-6">
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Select Departure') }}</label>
+                                        <select name="package_departure_id" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5">
+                                            <option value="">{{ __('Choose a departure') }}</option>
+                                            @foreach($pkg->departures as $departure)
+                                                @if($departure->is_active && ! $departure->isSoldOut())
+                                                    <option value="{{ $departure->id }}" @selected((string) old('package_departure_id') === (string) $departure->id)>
+                                                        {{ $departure->start_date->format('d M Y') }}@if($departure->end_date) - {{ $departure->end_date->format('d M Y') }}@endif
+                                                        ({{ $departure->seats_remaining }} {{ __('seats left') }})
+                                                    </option>
+                                                @endif
+                                            @endforeach
+                                        </select>
+                                        @error('package_departure_id')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                                    </div>
+                                @else
+                                    <div x-show="String(selectedPackageId) === '{{ $pkg->id }}'" x-cloak class="mb-6 text-xs text-gray-500">
+                                        {{ __('No fixed departures are currently available for this package.') }}
+                                    </div>
+                                @endif
+                            @endforeach
+
                             {{-- Room Preference Selection --}}
                             @if(isset($roomTypes) && count($roomTypes) > 0)
                             <div class="space-y-3">

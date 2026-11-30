@@ -16,7 +16,9 @@ trait Translatable
     {
         try {
             $locale = $locale ?? App::getLocale();
-            $defaultLocale = config('app.locale', 'en');
+            // app.locale is changed by the locale middleware. The stable
+            // default content language is the configured fallback locale.
+            $defaultLocale = config('app.fallback_locale', 'en');
 
             // If requested locale is the default, return original attribute
             if ($locale === $defaultLocale) {

@@ -107,7 +107,13 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () 
     Route::resource('/accommodations', AccommodationController::class)->except(['show'])->names('admin.accommodations');
     Route::resource('/room-types', RoomTypeController::class)->only(['index', 'store', 'update', 'destroy'])->names('admin.room-types');
     Route::resource('/tour-packages', TourPackageAdminController::class)->except(['show'])->names('admin.tour-packages');
+    Route::get('/tour-packages/{tourPackage}/preview', [TourPackageAdminController::class, 'preview'])
+        ->name('admin.tour-packages.preview')
+        ->middleware('throttle:30,1');
     Route::post('/tour-packages/{tourPackage}/duplicate', [TourPackageAdminController::class, 'duplicate'])->name('admin.tour-packages.duplicate');
+    Route::post('/tour-packages/{tourPackage}/toggle-publish', [TourPackageAdminController::class, 'togglePublish'])->name('admin.tour-packages.toggle-publish');
+    Route::post('/tour-packages/{tourPackage}/toggle-feature', [TourPackageAdminController::class, 'toggleFeature'])->name('admin.tour-packages.toggle-feature');
+    Route::post('/tour-packages/reorder', [TourPackageAdminController::class, 'reorder'])->name('admin.tour-packages.reorder');
 
     // Priority Booking System Routes
     Route::get('/bookings/export', [BookingController::class, 'export'])->name('admin.bookings.export');

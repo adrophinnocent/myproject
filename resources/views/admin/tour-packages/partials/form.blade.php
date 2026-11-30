@@ -1,0 +1,1424 @@
+@php
+    $isEdit = $tourPackage !== null;
+    $existingRoomOptions = $tourPackage?->roomOptions?->keyBy('room_type_id') ?? collect();
+    $firstTranslationLocale = array_key_first($translationLocales);
+    $inputClass = 'w-full rounded-xl border border-white/10 bg-[#061812] px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400/40';
+    $labelClass = 'block text-[10px] font-black uppercase tracking-widest text-amber-300/80 mb-1.5';
+    $helpClass = 'mt-1.5 text-[11px] leading-snug text-slate-400';
+    $sectionClass = 'glass-card p-5 sm:p-6 space-y-5';
+    $errorClass = 'mt-1.5 text-[11px] font-semibold text-rose-300';
+
+    $value = fn (string $field, mixed $default = null) => old($field, $tourPackage?->{$field} ?? $default);
+
+    $listText = function (string $field) use ($tourPackage) {
+        $value = old($field, $tourPackage?->{$field});
+
+        if (is_array($value)) {
+            return implode("\n", array_filter(array_map(
+                fn ($item) => is_scalar($item) ? trim((string) $item) : '',
+                $value,
+            ), fn ($item) => $item !== ''));
+        }
+
+        return (string) ($value ?? '');
+    };
+
+    $dateValue = old('price_valid_until', $tourPackage?->price_valid_until?->format('Y-m-d'));
+
+    $tabs = [
+        'overview' => ['label' => 'Overview', 'hint' => 'Parent, identity and logistics'],
+        'content' => ['label' => 'Guest Content', 'hint' => 'Description, highlights and FAQs'],
+        'itinerary' => ['label' => 'Itinerary', 'hint' => 'Day-by-day plan and hotels'],
+        'rooms' => ['label' => 'Rooms', 'hint' => 'Accommodation options and pricing'],
+        'departures' => ['label' => 'Departures', 'hint' => 'Fixed departure dates and seats'],
+        'media' => ['label' => 'Media & SEO', 'hint' => 'Images, map and search preview'],
+        'pricing' => ['label' => 'Pricing', 'hint' => 'Guest price, deposit and private costs'],
+        'translations' => ['label' => 'Translations', 'hint' => 'Optional language versions'],
+        'publishing' => ['label' => 'Publishing', 'hint' => 'Visibility, featured state and order'],
+    ];
+@endphp
+
+<form method="POST" action="{{ $action }}" x-data="packageEditor(@js([
+    'tab' => old('_tab', 'overview'),
+    'days' => $formData['itineraryDays'],
+    'translations' => $formData['translations'],
+    'faqs' => $formData['faqs'],
+    'gallery' => $formData['gallery'],
+    'coverImage' => $formData['coverImage'],
+    'coverPreview' => $formData['coverPreview'],
+    'localeKeys' => array_keys($translationLocales),
+    'firstLocale' => $firstTranslationLocale,
+]))" class="space-y-6">
+    @csrf
+    @if($method !== 'POST')
+        @method($method)
+    @endif
+    <input type="hidden" name="_tab" :value="tab">
+    <input type="hidden" name="gallery_present" value="1">
+
+    {{-- Page header --}}
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div>
+            <p class="text-[10px] font-black uppercase tracking-[0.3em] text-amber-400/80 mb-1">
+                {{ $isEdit ? 'Edit Guest Package' : 'New Guest Package' }}
+            </p>
+            <h2 class="font-serif text-3xl font-bold text-white">
+                {{ $isEdit ? $tourPackage->name : 'Build a complete guest package' }}
+            </h2>
+            <p class="text-sm text-slate-400 mt-1 max-w-3xl">
+                English is the default language. Blank fields inherit from the parent Tour or Safari, and anything you enter here takes priority.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            @if($isEdit)
+                <a href="{{ route('admin.tour-packages.preview', $tourPackage) }}" target="_blank"
+                   class="neo-btn px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    Preview
+                </a>
+            @endif
+            <a href="{{ route('admin.tour-packages.index') }}"
+               class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 hover:text-white hover:border-amber-400/50 text-[11px] font-bold">
+                Back to packages
+            </a>
+        </div>
+    </div>
+
+    {{-- Status ribbon --}}
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#071f18]/80 px-5 py-4">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider {{ $tourPackage?->is_published ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30' : 'bg-slate-500/10 text-slate-300 border border-slate-400/20' }}">
+                <span class="w-1.5 h-1.5 rounded-full {{ $tourPackage?->is_published ? 'bg-emerald-400' : 'bg-slate-400' }}"></span>
+                {{ $tourPackage?->is_published ? 'Published' : 'Draft' }}
+            </span>
+            @if($tourPackage?->is_featured)
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-200 border border-amber-400/30">Featured</span>
+            @endif
+            @if($tourPackage)
+                <span class="text-[11px] text-slate-500 font-mono">ID #{{ $tourPackage->id }}</span>
+            @endif
+        </div>
+        <p class="text-[11px] text-slate-400">
+            {{ $isEdit ? 'Save as Draft keeps this package hidden from guests. Save and Publish makes it available on the public site.' : 'New packages start as drafts. Save first, then preview before publishing.' }}
+        </p>
+    </div>
+
+    {{-- Validation summary --}}
+    @if($errors->any())
+        <div class="rounded-2xl border border-rose-500/40 bg-rose-950/60 p-5">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center font-black shrink-0">!</div>
+                <div class="min-w-0">
+                    <p class="font-bold text-rose-200 text-sm">Please review the following before saving</p>
+                    <ul class="mt-2 space-y-1 text-[11px] text-rose-200/90 list-disc list-inside">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Tab navigation --}}
+    <div class="glass-card p-2 overflow-x-auto no-scrollbar">
+        <div class="flex items-center gap-1 min-w-max">
+            @foreach($tabs as $key => $meta)
+                <button type="button" @click="tab = '{{ $key }}'"
+                        :class="tab === '{{ $key }}' ? 'bg-gradient-to-r from-amber-500/25 to-amber-500/5 text-amber-200 border-amber-400/40' : 'text-slate-400 border-transparent hover:text-white hover:bg-white/5'"
+                        class="px-3.5 py-2.5 rounded-xl border text-left transition-all">
+                    <span class="block text-[11px] font-black uppercase tracking-wider">{{ $meta['label'] }}</span>
+                    <span class="hidden 2xl:block text-[10px] mt-0.5 opacity-70">{{ $meta['hint'] }}</span>
+                </button>
+            @endforeach
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
+    {{-- OVERVIEW --}}
+    {{-- ================================================================ --}}
+    <div x-show="tab === 'overview'" x-cloak class="space-y-6">
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Parent Tour or Safari</h3>
+                <p class="{{ $helpClass }}">Choose exactly one parent. A package can never belong to both a Tour and a Safari.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="tour_id">Parent Tour</label>
+                    <select id="tour_id" name="tour_id" class="{{ $inputClass }}">
+                        <option value="">No Tour parent</option>
+                        @foreach($tours as $tour)
+                            <option value="{{ $tour->id }}" @selected((string) old('tour_id', $selectedTourId) === (string) $tour->id)>{{ $tour->title }}</option>
+                        @endforeach
+                    </select>
+                    @error('tour_id')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="{{ $labelClass }}" for="safari_id">Parent Safari</label>
+                    <select id="safari_id" name="safari_id" class="{{ $inputClass }}">
+                        <option value="">No Safari parent</option>
+                        @foreach($safaris as $safari)
+                            <option value="{{ $safari->id }}" @selected((string) old('safari_id', $selectedSafariId) === (string) $safari->id)>{{ $safari->title }}</option>
+                        @endforeach
+                    </select>
+                    @error('safari_id')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Package identity</h3>
+                <p class="{{ $helpClass }}">This is the English master record. Other languages are added in the Translations tab.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="md:col-span-2">
+                    <label class="{{ $labelClass }}" for="name">Package name <span class="text-rose-300">*</span></label>
+                    <input id="name" type="text" name="name" value="{{ $value('name') }}" required maxlength="255"
+                           placeholder="e.g. Luxury Serengeti Lodges – 7 Days"
+                           class="{{ $inputClass }}">
+                    @error('name')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="{{ $labelClass }}" for="slug">URL slug</label>
+                    <input id="slug" type="text" name="slug" value="{{ $value('slug') }}" maxlength="255"
+                           placeholder="generated from the package name"
+                           class="{{ $inputClass }} font-mono">
+                    <p class="{{ $helpClass }}">Optional. The slug only has to be unique inside the selected parent Tour or Safari.</p>
+                    @error('slug')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="{{ $labelClass }}" for="tagline">Tagline</label>
+                    <input id="tagline" type="text" name="tagline" value="{{ $value('tagline') }}" maxlength="255"
+                           placeholder="One short, enticing line"
+                           class="{{ $inputClass }}">
+                    <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour.</p>
+                    @error('tagline')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="{{ $labelClass }}" for="short_description">Short description</label>
+                    <textarea id="short_description" name="short_description" rows="3" maxlength="5000"
+                              placeholder="A concise summary used on cards and listings"
+                              class="{{ $inputClass }}">{{ $value('short_description') }}</textarea>
+                    <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour.</p>
+                    @error('short_description')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="{{ $labelClass }}" for="description">Full description</label>
+                    <textarea id="description" name="description" rows="7"
+                              placeholder="Tell the full story of this package: the route, accommodation style and experience."
+                              class="{{ $inputClass }}">{{ $value('description') }}</textarea>
+                    <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour. Basic HTML is allowed.</p>
+                    @error('description')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Logistics</h3>
+                <p class="{{ $helpClass }}">Leave a field blank when the parent Tour or Safari already describes it correctly.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div>
+                    <label class="{{ $labelClass }}" for="duration_days">Duration (days)</label>
+                    <input id="duration_days" type="number" min="1" max="365" name="duration_days" value="{{ $value('duration_days') }}" class="{{ $inputClass }}">
+                    @error('duration_days')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="duration_nights">Duration (nights)</label>
+                    <input id="duration_nights" type="number" min="0" max="365" name="duration_nights" value="{{ $value('duration_nights') }}" class="{{ $inputClass }}">
+                    @error('duration_nights')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="start_location">Start location</label>
+                    <input id="start_location" type="text" name="start_location" value="{{ $value('start_location') }}" maxlength="255" placeholder="e.g. Arusha" class="{{ $inputClass }}">
+                    @error('start_location')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="end_location">End location</label>
+                    <input id="end_location" type="text" name="end_location" value="{{ $value('end_location') }}" maxlength="255" placeholder="e.g. Kilimanjaro Airport" class="{{ $inputClass }}">
+                    @error('end_location')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="{{ $labelClass }}" for="package_type">Package type</label>
+                    <select id="package_type" name="package_type" class="{{ $inputClass }}">
+                        <option value="">Inherit / not specified</option>
+                        @foreach(['safari' => 'Safari', 'trekking' => 'Trekking', 'beach' => 'Beach & islands', 'combined' => 'Combined', 'day_trip' => 'Day trip', 'custom' => 'Custom'] as $key => $label)
+                            <option value="{{ $key }}" @selected(old('package_type', $tourPackage?->package_type) === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('package_type')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="comfort_level">Comfort level</label>
+                    <select id="comfort_level" name="comfort_level" class="{{ $inputClass }}">
+                        @foreach(['budget' => 'Budget', 'standard' => 'Standard', 'mid_range' => 'Mid-range', 'luxury' => 'Luxury', 'luxury_plus' => 'Luxury plus'] as $key => $label)
+                            <option value="{{ $key }}" @selected(old('comfort_level', $tourPackage?->comfort_level ?? 'standard') === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('comfort_level')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="group_size_min">Minimum group size</label>
+                    <input id="group_size_min" type="number" min="1" max="1000" name="group_size_min" value="{{ $value('group_size_min') }}" class="{{ $inputClass }}">
+                    @error('group_size_min')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="group_size_max">Maximum group size</label>
+                    <input id="group_size_max" type="number" min="1" max="1000" name="group_size_max" value="{{ $value('group_size_max') }}" class="{{ $inputClass }}">
+                    @error('group_size_max')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="{{ $labelClass }}" for="min_age">Minimum age</label>
+                    <input id="min_age" type="number" min="0" max="120" name="min_age" value="{{ $value('min_age') }}" class="{{ $inputClass }}">
+                    @error('min_age')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="max_age">Maximum age</label>
+                    <input id="max_age" type="number" min="0" max="120" name="max_age" value="{{ $value('max_age') }}" class="{{ $inputClass }}">
+                    @error('max_age')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="child_age_min">Child age from</label>
+                    <input id="child_age_min" type="number" min="0" max="120" name="child_age_min" value="{{ $value('child_age_min') }}" class="{{ $inputClass }}">
+                    @error('child_age_min')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="child_age_max">Child age to</label>
+                    <input id="child_age_max" type="number" min="0" max="120" name="child_age_max" value="{{ $value('child_age_max') }}" class="{{ $inputClass }}">
+                    @error('child_age_max')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="{{ $labelClass }}" for="languages">Languages offered</label>
+                    <textarea id="languages" name="languages" rows="2" placeholder="English&#10;Swahili&#10;German" class="{{ $inputClass }}">{{ $listText('languages') }}</textarea>
+                    <p class="{{ $helpClass }}">One language per line. Leave blank to inherit from the parent Tour.</p>
+                </div>
+
+                <div class="sm:col-span-2 xl:col-span-4">
+                    <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-[#061812]/70 p-4 cursor-pointer">
+                        <input type="hidden" name="is_private" value="0">
+                        <input type="checkbox" name="is_private" value="1" @checked(old('is_private', $tourPackage?->is_private ?? true)) class="mt-0.5 w-4 h-4 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
+                        <span>
+                            <span class="block text-xs font-bold text-slate-200">Private / exclusive package</span>
+                            <span class="block text-[11px] text-slate-400 mt-0.5">Guests book the whole departure for their group. Turn this off for shared departures.</span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
+    {{-- GUEST CONTENT --}}
+    {{-- ================================================================ --}}
+    <div x-show="tab === 'content'" x-cloak class="space-y-6">
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Guest-facing content</h3>
+                <p class="{{ $helpClass }}">Write in English. Leave blank to inherit content from the parent Tour.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="highlights">Highlights</label>
+                    <textarea id="highlights" name="highlights" rows="5" placeholder="One highlight per line" class="{{ $inputClass }}">{{ $listText('highlights') }}</textarea>
+                    @error('highlights')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="inclusions">Inclusions</label>
+                    <textarea id="inclusions" name="inclusions" rows="5" placeholder="One inclusion per line" class="{{ $inputClass }}">{{ $listText('inclusions') }}</textarea>
+                    @error('inclusions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="exclusions">Exclusions</label>
+                    <textarea id="exclusions" name="exclusions" rows="5" placeholder="One exclusion per line" class="{{ $inputClass }}">{{ $listText('exclusions') }}</textarea>
+                    @error('exclusions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="what_to_bring">What to bring</label>
+                    <textarea id="what_to_bring" name="what_to_bring" rows="5" placeholder="One item per line" class="{{ $inputClass }}">{{ $listText('what_to_bring') }}</textarea>
+                    @error('what_to_bring')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="good_to_know">Important information</label>
+                    <textarea id="good_to_know" name="good_to_know" rows="5" placeholder="One important note per line" class="{{ $inputClass }}">{{ $listText('good_to_know') }}</textarea>
+                    <p class="{{ $helpClass }}">Visa notes, health advice, luggage limits or anything guests must know before travelling.</p>
+                    @error('good_to_know')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="extras">Optional extras</label>
+                    <textarea id="extras" name="extras" rows="5" placeholder="One optional extra per line" class="{{ $inputClass }}">{{ $listText('extras') }}</textarea>
+                    @error('extras')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="pickup_locations">Pickup locations</label>
+                    <textarea id="pickup_locations" name="pickup_locations" rows="3" placeholder="One pickup point per line" class="{{ $inputClass }}">{{ $listText('pickup_locations') }}</textarea>
+                    @error('pickup_locations')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="route_summary">Route summary</label>
+                    <textarea id="route_summary" name="route_summary" rows="3" placeholder="e.g. Arusha → Tarangire → Serengeti → Ngorongoro → Arusha" class="{{ $inputClass }}">{{ $value('route_summary') }}</textarea>
+                    <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour.</p>
+                    @error('route_summary')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="destinations">Destinations</label>
+                    <textarea id="destinations" name="destinations" rows="3" placeholder="One destination per line" class="{{ $inputClass }}">{{ $listText('destinations') }}</textarea>
+                    @error('destinations')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="parks">Parks & conservation areas</label>
+                    <textarea id="parks" name="parks" rows="3" placeholder="One park per line" class="{{ $inputClass }}">{{ $listText('parks') }}</textarea>
+                    @error('parks')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="accommodation_summary">Accommodation summary</label>
+                    <textarea id="accommodation_summary" name="accommodation_summary" rows="3" placeholder="Describe the style of lodges, camps or hotels used on this package" class="{{ $inputClass }}">{{ $value('accommodation_summary') }}</textarea>
+                    <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour.</p>
+                    @error('accommodation_summary')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="{{ $sectionClass }}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-serif text-xl text-white">Frequently asked questions</h3>
+                    <p class="{{ $helpClass }}">Each row needs both a question and an answer. Leave the whole row blank to skip it.</p>
+                </div>
+                <button type="button" @click="faqs.push({ question: '', answer: '' })" class="neo-btn px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider">+ Add FAQ</button>
+            </div>
+
+            @error('faqs')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+
+            <div class="space-y-3">
+                <template x-for="(faq, index) in faqs" :key="'faq-'+index">
+                    <div class="rounded-2xl border border-white/10 bg-[#061812]/60 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="text-[10px] font-black uppercase tracking-widest text-amber-300/70" x-text="'FAQ ' + (index + 1)"></span>
+                            <button type="button" @click="faqs.splice(index, 1)" class="text-rose-300 hover:text-rose-200 text-[10px] font-bold">Remove</button>
+                        </div>
+                        <input type="text" :name="'faqs['+index+'][question]'" x-model="faq.question" maxlength="500" placeholder="Question" class="{{ $inputClass }}">
+                        <textarea :name="'faqs['+index+'][answer]'" x-model="faq.answer" rows="2" placeholder="Answer" class="{{ $inputClass }}"></textarea>
+                    </div>
+                </template>
+                <template x-if="faqs.length === 0">
+                    <p class="text-[11px] text-slate-500 italic">No FAQs added. Blank FAQs inherit from the parent Tour when available.</p>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
+    {{-- ITINERARY --}}
+    {{-- ================================================================ --}}
+    <div x-show="tab === 'itinerary'" x-cloak class="space-y-6">
+        <div class="{{ $sectionClass }}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-serif text-xl text-white">Day-by-day itinerary</h3>
+                    <p class="{{ $helpClass }}">Drag-free reordering with the arrows. Each day can override the parent Tour's matching day. Leave fields blank to inherit content from the parent Tour.</p>
+                </div>
+                <button type="button" @click="addDay()" class="btn-gold px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">+ Add day</button>
+            </div>
+
+            @error('itinerary_days')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+
+            <div class="space-y-4">
+                <template x-for="(day, index) in itineraryDays" :key="day.uid">
+                    <div class="rounded-2xl border border-white/10 bg-[#061812]/60 overflow-hidden">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-white/[0.03]">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-stone-950 flex items-center justify-center font-black text-sm" x-text="index + 1"></div>
+                                <div>
+                                    <p class="text-[11px] font-black uppercase tracking-widest text-amber-300/80" x-text="'Day ' + (index + 1)"></p>
+                                    <p class="text-[11px] text-slate-400" x-text="day.title || 'Untitled day'"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" @click="moveDay(index, -1)" :disabled="index === 0"
+                                        class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 text-[10px] font-bold disabled:opacity-30" title="Move day up">↑ Up</button>
+                                <button type="button" @click="moveDay(index, 1)" :disabled="index === itineraryDays.length - 1"
+                                        class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 text-[10px] font-bold disabled:opacity-30" title="Move day down">↓ Down</button>
+                                <button type="button" @click="removeDay(index)"
+                                        class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-400/20 text-rose-300 text-[10px] font-bold">Remove</button>
+                            </div>
+                        </div>
+
+                        <div class="p-4 space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="{{ $labelClass }}">Day title</label>
+                                    <input type="text" :name="'itinerary_days['+index+'][title]'" x-model="day.title" maxlength="255" placeholder="e.g. Arrival and transfer to Tarangire" class="{{ $inputClass }}">
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Destination</label>
+                                    <input type="text" :name="'itinerary_days['+index+'][destination]'" x-model="day.destination" maxlength="255" placeholder="e.g. Tarangire National Park" class="{{ $inputClass }}">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="{{ $labelClass }}">Day description</label>
+                                    <textarea :name="'itinerary_days['+index+'][description]'" x-model="day.description" rows="3" placeholder="Describe the day's experience. Leave blank to inherit this day from the parent Tour." class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Activities</label>
+                                    <textarea :name="'itinerary_days['+index+'][activities]'" x-model="day.activities" rows="3" placeholder="One activity per line" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Optional activities</label>
+                                    <textarea :name="'itinerary_days['+index+'][optional_activities]'" x-model="day.optional_activities" rows="3" placeholder="One optional activity per line" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Start point</label>
+                                    <input type="text" :name="'itinerary_days['+index+'][start_point]'" x-model="day.start_point" maxlength="255" placeholder="e.g. Arusha hotel" class="{{ $inputClass }}">
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">End point</label>
+                                    <input type="text" :name="'itinerary_days['+index+'][end_point]'" x-model="day.end_point" maxlength="255" placeholder="e.g. Serengeti camp" class="{{ $inputClass }}">
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Route</label>
+                                    <input type="text" :name="'itinerary_days['+index+'][route]'" x-model="day.route" maxlength="255" placeholder="e.g. Arusha → Tarangire" class="{{ $inputClass }}">
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Driving time</label>
+                                    <input type="text" :name="'itinerary_days['+index+'][driving_time]'" x-model="day.driving_time" maxlength="100" placeholder="e.g. 2.5 hours" class="{{ $inputClass }}">
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl border border-emerald-400/15 bg-emerald-950/20 p-4 space-y-4">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <p class="text-[11px] font-black uppercase tracking-widest text-emerald-300/80">Overnight accommodation</p>
+                                        <p class="text-[11px] text-slate-400 mt-0.5">Assign an existing property and room type. Supplier costs are never shown.</p>
+                                    </div>
+                                    <label class="flex items-center gap-2 text-[11px] font-bold text-slate-300 cursor-pointer">
+                                        <input type="hidden" :name="'itinerary_days['+index+'][is_overnight]'" value="0">
+                                        <input type="checkbox" :name="'itinerary_days['+index+'][is_overnight]'" value="1" x-model="day.is_overnight" class="w-4 h-4 rounded border-white/20 bg-[#061812] text-emerald-500 focus:ring-emerald-400">
+                                        Overnight stay
+                                    </label>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="{{ $labelClass }}">Lodge / camp / hotel</label>
+                                        <select :name="'itinerary_days['+index+'][accommodation_id]'" x-model="day.accommodation_id" class="{{ $inputClass }}">
+                                            <option value="">Inherit or no accommodation</option>
+                                            @foreach($accommodations as $accommodation)
+                                                <option value="{{ $accommodation->id }}">{{ $accommodation->name }} — {{ ucfirst($accommodation->type) }} / {{ str_replace('_', ' ', ucfirst($accommodation->category_level)) }}{{ $accommodation->location_name ? ' • '.$accommodation->location_name : '' }}</option>
+                                            @endforeach
+                                        </select>
+                                        @error('itinerary_days.*.accommodation_id')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                                    </div>
+                                    <div>
+                                        <label class="{{ $labelClass }}">Room type</label>
+                                        <select :name="'itinerary_days['+index+'][room_type_id]'" x-model="day.room_type_id" class="{{ $inputClass }}">
+                                            <option value="">Inherit or not specified</option>
+                                            @foreach($roomTypes as $roomType)
+                                                <option value="{{ $roomType->id }}">{{ $roomType->name }} ({{ $roomType->max_occupants }} guests)</option>
+                                            @endforeach
+                                        </select>
+                                        @error('itinerary_days.*.room_type_id')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                                    </div>
+                                    <div>
+                                        <label class="{{ $labelClass }}">Meal plan</label>
+                                        <select :name="'itinerary_days['+index+'][meal_plan]'" x-model="day.meal_plan" class="{{ $inputClass }}">
+                                            <option value="">Inherit / not specified</option>
+                                            @foreach(['Room only', 'Bed & breakfast', 'Half board', 'Full board', 'All inclusive'] as $plan)
+                                                <option value="{{ $plan }}">{{ $plan }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="{{ $labelClass }}">Meal notes</label>
+                                        <input type="text" :name="'itinerary_days['+index+'][meals]'" x-model="day.mealsText" placeholder="e.g. Breakfast, lunch, dinner" class="{{ $inputClass }}">
+                                        <p class="{{ $helpClass }}">Free-text notes for the day. The meal plan above is the structured value.</p>
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="{{ $labelClass }}">Accommodation notes</label>
+                                        <input type="text" :name="'itinerary_days['+index+'][accommodation_notes]'" x-model="day.accommodation_notes" placeholder="e.g. Tented suite with a view of the plains" class="{{ $inputClass }}">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <div class="rounded-2xl border border-white/10 bg-[#061812]/50 p-4 space-y-3">
+                                    <p class="text-[11px] font-black uppercase tracking-widest text-amber-300/80">Day cover image</p>
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-24 h-16 rounded-lg overflow-hidden border border-white/10 bg-[#0b2b21] shrink-0">
+                                            <template x-if="day.cover_preview">
+                                                <img :id="'day-cover-preview-'+index" :src="day.cover_preview" alt="" class="w-full h-full object-cover">
+                                            </template>
+                                            <template x-if="! day.cover_preview">
+                                                <div :id="'day-cover-preview-'+index" class="w-full h-full flex items-center justify-center text-[9px] text-slate-500 uppercase tracking-widest">No image</div>
+                                            </template>
+                                        </div>
+                                        <div class="flex-1 space-y-2">
+                                            <input type="text" :id="'day-cover-image-'+index" :name="'itinerary_days['+index+'][cover_image]'" x-model="day.cover_image" @input="day.cover_preview = previewUrl(day.cover_image)" placeholder="Image path or URL" class="{{ $inputClass }} text-xs">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <button type="button" @click="$dispatch('open-media-picker', { targetId: 'day-cover-image-'+index, previewId: 'day-cover-preview-'+index })" class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-200 text-[10px] font-bold">Media library</button>
+                                                <input type="file" :name="'itinerary_days['+index+'][cover_image_upload]'" accept="image/jpeg,image/png,image/webp" class="text-[10px] text-slate-400 file:mr-2 file:rounded-lg file:border-0 file:bg-amber-500/15 file:px-2.5 file:py-1.5 file:text-[10px] file:font-bold file:text-amber-200">
+                                            </div>
+                                            <p class="text-[10px] text-slate-500">JPG, PNG or WebP. Minimum 400 × 300 px, maximum 5 MB.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rounded-2xl border border-white/10 bg-[#061812]/50 p-4 space-y-3">
+                                    <p class="text-[11px] font-black uppercase tracking-widest text-amber-300/80">Day gallery</p>
+                                    <div class="flex flex-wrap gap-2">
+                                        <template x-for="(image, galleryIndex) in day.gallery_images" :key="image.path + galleryIndex">
+                                            <div class="relative w-16 h-12 rounded-lg overflow-hidden border border-white/10 group">
+                                                <img :src="image.url" alt="" class="w-full h-full object-cover">
+                                                <input type="hidden" :name="'itinerary_days['+index+'][existing_gallery_images]['+galleryIndex+']'" :value="image.path">
+                                                <button type="button" @click="day.gallery_images.splice(galleryIndex, 1)" class="absolute inset-0 bg-black/60 text-rose-200 text-[10px] font-black opacity-0 group-hover:opacity-100 transition-opacity">Remove</button>
+                                            </div>
+                                        </template>
+                                        <template x-if="day.gallery_images.length === 0">
+                                            <p class="text-[10px] text-slate-500 italic">No day gallery images.</p>
+                                        </template>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <input type="text" x-model="day.pendingGalleryPath" placeholder="Image path or URL" class="{{ $inputClass }} text-xs flex-1 min-w-[150px]">
+                                        <button type="button" @click="addDayGallery(index)" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/25 text-amber-200 text-[10px] font-bold">Add</button>
+                                    </div>
+                                    <input type="file" :name="'itinerary_days['+index+'][gallery_uploads][]'" accept="image/jpeg,image/png,image/webp" multiple class="text-[10px] text-slate-400 file:mr-2 file:rounded-lg file:border-0 file:bg-amber-500/15 file:px-2.5 file:py-1.5 file:text-[10px] file:font-bold file:text-amber-200">
+                                </div>
+                            </div>
+
+                            <details class="rounded-xl border border-white/10 bg-[#061812]/40">
+                                <summary class="cursor-pointer px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-amber-200">Admin notes (never visible to guests)</summary>
+                                <div class="px-4 pb-4">
+                                    <textarea :name="'itinerary_days['+index+'][internal_notes]'" x-model="day.internal_notes" rows="2" placeholder="Operational notes for this day" class="{{ $inputClass }}"></textarea>
+                                </div>
+                            </details>
+
+                            <div class="rounded-xl border border-sky-400/15 bg-sky-950/20" x-data="{ locale: @js($firstTranslationLocale) }">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 border-b border-sky-400/15">
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-sky-300/80">Day translations</p>
+                                    @if(count($translationLocales))
+                                        <div class="flex flex-wrap items-center gap-1">
+                                            @foreach($translationLocales as $locale => $label)
+                                                <button type="button" @click="locale = '{{ $locale }}'"
+                                                        :class="locale === '{{ $locale }}' ? 'bg-sky-400/20 text-sky-200 border-sky-300/40' : 'text-slate-400 border-transparent hover:text-white'"
+                                                        class="px-2.5 py-1 rounded-lg border text-[10px] font-bold">{{ $label }}</button>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <p class="text-[10px] text-slate-500">No optional languages configured.</p>
+                                    @endif
+                                </div>
+                                @if(count($translationLocales))
+                                    <div class="p-4">
+                                        @foreach($translationLocales as $locale => $label)
+                                            <div x-show="locale === '{{ $locale }}'" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                <div>
+                                                    <label class="{{ $labelClass }}">Title ({{ $label }})</label>
+                                                    <input type="text" :name="'itinerary_days['+index+'][translations][{{ $locale }}][title]'" x-model="day.translations['{{ $locale }}'].title" maxlength="255" class="{{ $inputClass }}">
+                                                </div>
+                                                <div>
+                                                    <label class="{{ $labelClass }}">Destination ({{ $label }})</label>
+                                                    <input type="text" :name="'itinerary_days['+index+'][translations][{{ $locale }}][destination]'" x-model="day.translations['{{ $locale }}'].destination" maxlength="255" class="{{ $inputClass }}">
+                                                </div>
+                                                <div class="md:col-span-2">
+                                                    <label class="{{ $labelClass }}">Description ({{ $label }})</label>
+                                                    <textarea :name="'itinerary_days['+index+'][translations][{{ $locale }}][description]'" x-model="day.translations['{{ $locale }}'].description" rows="2" class="{{ $inputClass }}"></textarea>
+                                                    <p class="{{ $helpClass }}">Optional. Blank fields fall back to the English day text.</p>
+                                                </div>
+                                                <div>
+                                                    <label class="{{ $labelClass }}">Activities ({{ $label }})</label>
+                                                    <textarea :name="'itinerary_days['+index+'][translations][{{ $locale }}][activities]'" x-model="day.translations['{{ $locale }}'].activities" rows="2" placeholder="One activity per line" class="{{ $inputClass }}"></textarea>
+                                                </div>
+                                                <div>
+                                                    <label class="{{ $labelClass }}">Optional activities ({{ $label }})</label>
+                                                    <textarea :name="'itinerary_days['+index+'][translations][{{ $locale }}][optional_activities]'" x-model="day.translations['{{ $locale }}'].optional_activities" rows="2" placeholder="One activity per line" class="{{ $inputClass }}"></textarea>
+                                                </div>
+                                                <div>
+                                                    <label class="{{ $labelClass }}">Meal plan ({{ $label }})</label>
+                                                    <input type="text" :name="'itinerary_days['+index+'][translations][{{ $locale }}][meal_plan]'" x-model="day.translations['{{ $locale }}'].meal_plan" maxlength="100" class="{{ $inputClass }}">
+                                                </div>
+                                                <div>
+                                                    <label class="{{ $labelClass }}">Accommodation notes ({{ $label }})</label>
+                                                    <input type="text" :name="'itinerary_days['+index+'][translations][{{ $locale }}][accommodation_notes]'" x-model="day.translations['{{ $locale }}'].accommodation_notes" class="{{ $inputClass }}">
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="itineraryDays.length === 0">
+                    <div class="rounded-2xl border border-dashed border-white/15 p-8 text-center">
+                        <p class="text-sm text-slate-300">No package days yet.</p>
+                        <p class="text-[11px] text-slate-500 mt-1">The published package can still inherit the parent Tour's itinerary. Add a day to override or extend it.</p>
+                        <button type="button" @click="addDay()" class="btn-gold mt-4 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Add the first day</button>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
+    {{-- ROOMS --}}
+    {{-- ================================================================ --}}
+    <div x-show="tab === 'rooms'" x-cloak class="space-y-6">
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Package room options</h3>
+                <p class="{{ $helpClass }}">Enable the room types guests may choose for this package and set the package-specific supplement. These are guest prices, never supplier costs.</p>
+            </div>
+
+            @if($roomTypes->isEmpty())
+                <div class="rounded-xl border border-amber-400/20 bg-amber-500/5 p-4 text-[11px] text-amber-200">
+                    No room types exist yet. Create room types first, then return here to price them for this package.
+                </div>
+            @else
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    @foreach($roomTypes as $roomType)
+                        @php
+                            $existing = $existingRoomOptions->get($roomType->id);
+                            $enabled = old('room_options.'.$roomType->id.'.enabled', $existing ? 1 : 0);
+                            $supplement = old('room_options.'.$roomType->id.'.supplement_price', $existing?->supplement_price ?? $roomType->default_supplement_price);
+                        @endphp
+                        <div class="rounded-2xl border border-white/10 bg-[#061812]/60 p-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input type="hidden" name="room_options[{{ $roomType->id }}][enabled]" value="0">
+                                    <input type="checkbox" name="room_options[{{ $roomType->id }}][enabled]" value="1" @checked((bool) $enabled) class="mt-0.5 w-4 h-4 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
+                                    <span>
+                                        <span class="block text-sm font-bold text-white">{{ $roomType->name }}</span>
+                                        <span class="block text-[11px] text-slate-400 mt-0.5">Sleeps up to {{ $roomType->max_occupants }} guest{{ $roomType->max_occupants === 1 ? '' : 's' }}</span>
+                                    </span>
+                                </label>
+                                <div class="w-36">
+                                    <label class="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Supplement</label>
+                                    <input type="number" min="0" step="0.01" name="room_options[{{ $roomType->id }}][supplement_price]" value="{{ $supplement }}" class="{{ $inputClass }} text-xs text-right">
+                                </div>
+                            </div>
+                            @error('room_options.'.$roomType->id.'.supplement_price')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            @error('room_options')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+        </div>
+
+        <div class="glass-card p-5 sm:p-6">
+            <h3 class="font-serif text-xl text-white">Per-day accommodation</h3>
+            <p class="{{ $helpClass }}">Accommodation is assigned day by day in the Itinerary tab. Each assignment references an existing property and an optional room type, so guest pages and bookings always use consistent data.</p>
+            <a href="#" @click.prevent="tab = 'itinerary'" class="inline-flex mt-4 px-4 py-2 rounded-xl border border-amber-400/30 text-amber-200 text-[10px] font-black uppercase tracking-wider hover:bg-amber-500/10">Open itinerary builder</a>
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
+    {{-- MEDIA & SEO --}}
+    {{-- ================================================================ --}}
+    <div x-show="tab === 'media'" x-cloak class="space-y-6">
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Cover image</h3>
+                <p class="{{ $helpClass }}">Leave blank to inherit the parent Tour's featured image.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5">
+                <div class="rounded-2xl border border-white/10 bg-[#061812]/60 overflow-hidden">
+                    <div class="aspect-[4/3] bg-[#0b2b21] flex items-center justify-center">
+                        <template x-if="coverPreview">
+                            <img id="package-cover-preview" :src="coverPreview" alt="Package cover preview" class="w-full h-full object-cover">
+                        </template>
+                        <template x-if="! coverPreview">
+                            <div id="package-cover-preview" class="text-center px-4">
+                                <svg class="w-9 h-9 mx-auto text-amber-400/50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                <p class="text-[10px] text-slate-500 uppercase tracking-widest mt-2">No cover image</p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="{{ $labelClass }}" for="package-cover-image">Image path or URL</label>
+                        <input id="package-cover-image" type="text" name="cover_image" x-model="coverImage" @input="coverPreview = previewUrl(coverImage)" maxlength="2048" placeholder="Choose from the media library or paste a path" class="{{ $inputClass }}">
+                        @error('cover_image')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" @click="$dispatch('open-media-picker', { targetId: 'package-cover-image', previewId: 'package-cover-preview' })" class="neo-btn px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider">Choose from media library</button>
+                        <button type="button" @click="coverImage = ''; coverPreview = null; document.getElementById('package-cover-image').value = ''" class="px-4 py-2 rounded-xl border border-white/15 text-slate-300 text-[10px] font-bold">Clear</button>
+                    </div>
+                    <div>
+                        <label class="{{ $labelClass }}" for="cover_image_upload">Or upload a new cover</label>
+                        <input id="cover_image_upload" type="file" name="cover_image_upload" accept="image/jpeg,image/png,image/webp" class="block w-full text-[11px] text-slate-400 file:mr-3 file:rounded-xl file:border-0 file:bg-amber-500/15 file:px-4 file:py-2 file:text-[10px] file:font-black file:uppercase file:tracking-wider file:text-amber-200">
+                        <p class="{{ $helpClass }}">JPG, PNG or WebP. Minimum 400 × 300 px, maximum 5 MB. Uploading replaces the current cover on save.</p>
+                        @error('cover_image_upload')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="{{ $sectionClass }}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-serif text-xl text-white">Gallery</h3>
+                    <p class="{{ $helpClass }}">Leave empty to inherit the parent Tour gallery. The cover image is always shown first.</p>
+                </div>
+                <a href="{{ route('admin.media.index') }}" target="_blank" class="text-[10px] font-black uppercase tracking-wider text-amber-300 hover:text-amber-200">Open media manager ↗</a>
+            </div>
+
+            @error('gallery')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+            @error('gallery_uploads.*')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-3">
+                <template x-for="(image, index) in gallery" :key="image.path + index">
+                    <div class="relative aspect-square rounded-xl overflow-hidden border border-white/10 group bg-[#0b2b21]">
+                        <img :src="image.url" alt="" class="w-full h-full object-cover">
+                        <input type="hidden" :name="'gallery['+index+']'" :value="image.path">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2">
+                            <p class="text-[9px] text-slate-200 truncate" x-text="image.path"></p>
+                        </div>
+                        <button type="button" @click="gallery.splice(index, 1)" class="absolute top-2 right-2 w-7 h-7 rounded-lg bg-rose-500/90 text-white text-[11px] font-black opacity-0 group-hover:opacity-100 transition-opacity" title="Remove image">✕</button>
+                    </div>
+                </template>
+                <template x-if="gallery.length === 0">
+                    <div class="col-span-full rounded-xl border border-dashed border-white/15 p-6 text-center text-[11px] text-slate-500">
+                        No gallery images selected.
+                    </div>
+                </template>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="rounded-xl border border-white/10 bg-[#061812]/60 p-4 space-y-2">
+                    <label class="{{ $labelClass }}">Add an image by path</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="gallery-picker-input" x-model="pendingGalleryPath" placeholder="Image path or URL" class="{{ $inputClass }} text-xs">
+                        <button type="button" @click="$dispatch('open-media-picker', { targetId: 'gallery-picker-input' })" class="px-2.5 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 text-[10px] font-bold whitespace-nowrap">Library</button>
+                        <button type="button" @click="addGalleryFromInput()" class="px-2.5 py-2 rounded-lg bg-amber-500/15 border border-amber-400/25 text-amber-200 text-[10px] font-bold">Add</button>
+                    </div>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-[#061812]/60 p-4 space-y-2">
+                    <label class="{{ $labelClass }}" for="gallery_uploads">Upload gallery images</label>
+                    <input id="gallery_uploads" type="file" name="gallery_uploads[]" accept="image/jpeg,image/png,image/webp" multiple class="block w-full text-[11px] text-slate-400 file:mr-3 file:rounded-xl file:border-0 file:bg-amber-500/15 file:px-4 file:py-2 file:text-[10px] file:font-black file:uppercase file:tracking-wider file:text-amber-200">
+                    <p class="text-[10px] text-slate-500">Multiple files allowed. Minimum 400 × 300 px, maximum 5 MB each.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Search engine preview</h3>
+                <p class="{{ $helpClass }}">Blank SEO fields inherit the parent Tour and then fall back to this package's name and description.</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="meta_title">Meta title</label>
+                    <input id="meta_title" type="text" name="meta_title" value="{{ $value('meta_title') }}" maxlength="255" placeholder="Search result title" class="{{ $inputClass }}">
+                    @error('meta_title')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="meta_description">Meta description</label>
+                    <textarea id="meta_description" name="meta_description" rows="3" maxlength="500" placeholder="Search result description" class="{{ $inputClass }}">{{ $value('meta_description') }}</textarea>
+                    @error('meta_description')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="meta_keywords">Meta keywords</label>
+                    <input id="meta_keywords" type="text" name="meta_keywords" value="{{ $value('meta_keywords') }}" maxlength="500" placeholder="serengeti, luxury safari, tanzania" class="{{ $inputClass }}">
+                    @error('meta_keywords')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="video_url">Video URL</label>
+                    <input id="video_url" type="text" name="video_url" value="{{ $value('video_url') }}" maxlength="2048" placeholder="https://…" class="{{ $inputClass }}">
+                    @error('video_url')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="map_location">Map location</label>
+                    <input id="map_location" type="text" name="map_location" value="{{ $value('map_location') }}" placeholder="e.g. Serengeti National Park, Tanzania" class="{{ $inputClass }}">
+                    @error('map_location')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="latitude">Latitude</label>
+                    <input id="latitude" type="number" step="0.0000001" min="-90" max="90" name="latitude" value="{{ $value('latitude') }}" class="{{ $inputClass }}">
+                    @error('latitude')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="longitude">Longitude</label>
+                    <input id="longitude" type="number" step="0.0000001" min="-180" max="180" name="longitude" value="{{ $value('longitude') }}" class="{{ $inputClass }}">
+                    @error('longitude')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
+    {{-- PRICING --}}
+    {{-- ================================================================ --}}
+    <div x-show="tab === 'pricing'" x-cloak class="space-y-6">
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Guest pricing</h3>
+                <p class="{{ $helpClass }}">This is the price guests pay. The package price overrides the parent Tour price.</p>
+            </div>
+
+            @error('selling_price')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+            @error('currency')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div>
+                    <label class="{{ $labelClass }}" for="selling_price">Selling price <span class="text-rose-300">*</span></label>
+                    <input id="selling_price" type="number" min="0" step="0.01" name="selling_price" value="{{ $value('selling_price') }}" required x-model.number="sellingPrice" class="{{ $inputClass }}">
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="currency">Currency</label>
+                    <select id="currency" name="currency" class="{{ $inputClass }}">
+                        @foreach(['USD' => 'USD ($)', 'EUR' => 'EUR (€)', 'GBP' => 'GBP (£)', 'TZS' => 'TZS (TSh)'] as $code => $label)
+                            <option value="{{ $code }}" @selected(old('currency', $tourPackage?->currency ?? 'USD') === $code)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="deposit_percentage">Deposit percentage</label>
+                    <input id="deposit_percentage" type="number" min="1" max="100" step="0.01" name="deposit_percentage" value="{{ $value('deposit_percentage', 30) }}" class="{{ $inputClass }}">
+                    @error('deposit_percentage')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="price_basis">Price basis</label>
+                    <select id="price_basis" name="price_basis" class="{{ $inputClass }}">
+                        @foreach(['per_person' => 'Per person', 'per_group' => 'Per group', 'per_night' => 'Per night', 'per_day' => 'Per day'] as $key => $label)
+                            <option value="{{ $key }}" @selected(old('price_basis', $tourPackage?->price_basis ?? 'per_person') === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="{{ $labelClass }}" for="adult_price">Adult price</label>
+                    <input id="adult_price" type="number" min="0" step="0.01" name="adult_price" value="{{ $value('adult_price') }}" class="{{ $inputClass }}">
+                    @error('adult_price')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="child_price">Child price</label>
+                    <input id="child_price" type="number" min="0" step="0.01" name="child_price" value="{{ $value('child_price') }}" class="{{ $inputClass }}">
+                    @error('child_price')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="single_supplement">Single supplement</label>
+                    <input id="single_supplement" type="number" min="0" step="0.01" name="single_supplement" value="{{ $value('single_supplement') }}" class="{{ $inputClass }}">
+                    @error('single_supplement')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="price_valid_until">Price valid until</label>
+                    <input id="price_valid_until" type="date" name="price_valid_until" value="{{ $dateValue }}" class="{{ $inputClass }}">
+                    @error('price_valid_until')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="booking_deadline_days">Booking deadline (days before travel)</label>
+                    <input id="booking_deadline_days" type="number" min="0" max="365" name="booking_deadline_days" value="{{ $value('booking_deadline_days') }}" class="{{ $inputClass }}">
+                    @error('booking_deadline_days')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="{{ $labelClass }}" for="price_note">Price note</label>
+                    <input id="price_note" type="text" name="price_note" value="{{ $value('price_note') }}" maxlength="255" placeholder="e.g. Price based on two adults sharing" class="{{ $inputClass }}">
+                    @error('price_note')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Policies</h3>
+                <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour where available.</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="cancellation_policy">Cancellation policy</label>
+                    <textarea id="cancellation_policy" name="cancellation_policy" rows="4" class="{{ $inputClass }}">{{ $value('cancellation_policy') }}</textarea>
+                    @error('cancellation_policy')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="payment_terms">Payment terms</label>
+                    <textarea id="payment_terms" name="payment_terms" rows="4" class="{{ $inputClass }}">{{ $value('payment_terms') }}</textarea>
+                    @error('payment_terms')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="terms_conditions">Terms and conditions</label>
+                    <textarea id="terms_conditions" name="terms_conditions" rows="4" class="{{ $inputClass }}">{{ $value('terms_conditions') }}</textarea>
+                    @error('terms_conditions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-rose-400/20 bg-[#1b0d11]/70 p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-[0.25em] text-rose-300/80 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        Private admin costing
+                    </p>
+                    <h3 class="font-serif text-xl text-white mt-1">Costs and profit margin</h3>
+                    <p class="text-[11px] text-slate-400 mt-1">These values are never exposed to guests, public pages, APIs or serialized package data.</p>
+                </div>
+                <div class="text-left lg:text-right">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Total cost</p>
+                    <p class="font-serif text-2xl font-bold text-rose-300" x-text="'$' + totalCost.toFixed(2)"></p>
+                    <p class="text-[10px] font-bold text-emerald-300 mt-1" x-text="'Profit ' + '$' + expectedProfit.toFixed(2) + ' (' + marginPercent + '%)'"></p>
+                </div>
+            </div>
+
+            @error('internal_notes')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                @foreach([
+                    'supplier_hotel_cost' => 'Supplier hotel cost',
+                    'park_fees_cost' => 'Park fees',
+                    'transport_cost' => 'Transport',
+                    'guide_cost' => 'Guide cost',
+                    'meals_cost' => 'Meals',
+                    'transfers_cost' => 'Transfers',
+                    'other_costs' => 'Other costs',
+                ] as $costField => $costLabel)
+                    <div>
+                        <label class="{{ $labelClass }}" for="{{ $costField }}">{{ $costLabel }}</label>
+                        <input id="{{ $costField }}" type="number" min="0" step="0.01" name="{{ $costField }}" value="{{ $value($costField, 0) }}" x-model.number="{{ $costField === 'supplier_hotel_cost' ? 'hotelCost' : ($costField === 'park_fees_cost' ? 'parkCost' : ($costField === 'transport_cost' ? 'transportCost' : ($costField === 'guide_cost' ? 'guideCost' : ($costField === 'meals_cost' ? 'mealsCost' : ($costField === 'transfers_cost' ? 'transfersCost' : 'otherCost'))))) }}" class="{{ $inputClass }} text-right">
+                        @error($costField)<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    </div>
+                @endforeach
+            </div>
+
+            <div>
+                <label class="{{ $labelClass }}" for="internal_notes">Internal notes</label>
+                <textarea id="internal_notes" name="internal_notes" rows="3" placeholder="Operational or commercial notes for administrators only" class="{{ $inputClass }}">{{ $value('internal_notes') }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
+    {{-- TRANSLATIONS --}}
+    {{-- ================================================================ --}}
+    <div x-show="tab === 'translations'" x-cloak class="space-y-6">
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Optional translations</h3>
+                <p class="{{ $helpClass }}">English is the required master language. Add any supported language below; empty fields automatically fall back to English. Only complete translations are advertised to guests.</p>
+            </div>
+
+            @if(count($translationLocales) === 0)
+                <div class="rounded-xl border border-amber-400/20 bg-amber-500/5 p-4 text-[11px] text-amber-200">
+                    No optional translation languages are configured. Add locales to <code class="font-mono">config/app.php → content_locales</code> to expose translation tabs.
+                </div>
+            @else
+                <div x-data="{ locale: @js($firstTranslationLocale) }" class="space-y-4">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        @foreach($translationLocales as $locale => $label)
+                            <button type="button" @click="locale = '{{ $locale }}'"
+                                    :class="locale === '{{ $locale }}' ? 'bg-amber-500/20 text-amber-200 border-amber-400/40' : 'text-slate-400 border-white/10 hover:text-white'"
+                                    class="px-3 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider">{{ $label }}</button>
+                        @endforeach
+                    </div>
+
+                    @foreach($translationLocales as $locale => $label)
+                        <div x-show="locale === '{{ $locale }}'" x-cloak class="rounded-2xl border border-white/10 bg-[#061812]/50 p-4 sm:p-5 space-y-4">
+                            <div class="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+                                <div>
+                                    <p class="text-[11px] font-black uppercase tracking-widest text-amber-300/80">{{ $label }} translation</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Optional. Blank fields fall back to the English master content.</p>
+                                </div>
+                                <span class="text-[10px] font-mono text-slate-500 uppercase">{{ $locale }}</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="{{ $labelClass }}">Package name ({{ $label }})</label>
+                                    <input type="text" :name="'translations[{{ $locale }}][name]'" x-model="translations['{{ $locale }}'].name" maxlength="255" class="{{ $inputClass }}">
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Tagline ({{ $label }})</label>
+                                    <input type="text" :name="'translations[{{ $locale }}][tagline]'" x-model="translations['{{ $locale }}'].tagline" maxlength="255" class="{{ $inputClass }}">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="{{ $labelClass }}">Short description ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][short_description]'" x-model="translations['{{ $locale }}'].short_description" rows="2" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="{{ $labelClass }}">Full description ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][description]'" x-model="translations['{{ $locale }}'].description" rows="4" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Highlights ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][highlights]'" x-model="translations['{{ $locale }}'].highlights" rows="3" placeholder="One per line" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Inclusions ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][inclusions]'" x-model="translations['{{ $locale }}'].inclusions" rows="3" placeholder="One per line" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Exclusions ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][exclusions]'" x-model="translations['{{ $locale }}'].exclusions" rows="3" placeholder="One per line" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">What to bring ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][what_to_bring]'" x-model="translations['{{ $locale }}'].what_to_bring" rows="3" placeholder="One per line" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Important information ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][good_to_know]'" x-model="translations['{{ $locale }}'].good_to_know" rows="3" placeholder="One per line" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Route summary ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][route_summary]'" x-model="translations['{{ $locale }}'].route_summary" rows="3" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Accommodation summary ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][accommodation_summary]'" x-model="translations['{{ $locale }}'].accommodation_summary" rows="3" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Price note ({{ $label }})</label>
+                                    <input type="text" :name="'translations[{{ $locale }}][price_note]'" x-model="translations['{{ $locale }}'].price_note" maxlength="255" class="{{ $inputClass }}">
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Meta title ({{ $label }})</label>
+                                    <input type="text" :name="'translations[{{ $locale }}][meta_title]'" x-model="translations['{{ $locale }}'].meta_title" maxlength="255" class="{{ $inputClass }}">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="{{ $labelClass }}">Meta description ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][meta_description]'" x-model="translations['{{ $locale }}'].meta_description" rows="2" maxlength="500" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Meta keywords ({{ $label }})</label>
+                                    <input type="text" :name="'translations[{{ $locale }}][meta_keywords]'" x-model="translations['{{ $locale }}'].meta_keywords" maxlength="500" class="{{ $inputClass }}">
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Cancellation policy ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][cancellation_policy]'" x-model="translations['{{ $locale }}'].cancellation_policy" rows="2" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $labelClass }}">Payment terms ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][payment_terms]'" x-model="translations['{{ $locale }}'].payment_terms" rows="2" class="{{ $inputClass }}"></textarea>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="{{ $labelClass }}">Terms and conditions ({{ $label }})</label>
+                                    <textarea :name="'translations[{{ $locale }}][terms_conditions]'" x-model="translations['{{ $locale }}'].terms_conditions" rows="3" class="{{ $inputClass }}"></textarea>
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl border border-white/10 bg-[#061812]/60 p-4 space-y-3">
+                                <div class="flex items-center justify-between gap-3">
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">FAQs ({{ $label }})</p>
+                                    <button type="button" @click="translations['{{ $locale }}'].faqs.push({ question: '', answer: '' })" class="neo-btn px-3 py-1.5 rounded-lg text-[10px] font-bold">+ Add FAQ</button>
+                                </div>
+                                <template x-for="(faq, faqIndex) in translations['{{ $locale }}'].faqs" :key="'{{ $locale }}-faq-'+faqIndex">
+                                    <div class="rounded-xl border border-white/10 bg-[#061812] p-3 space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[9px] font-black uppercase tracking-widest text-slate-500" x-text="'FAQ ' + (faqIndex + 1)"></span>
+                                            <button type="button" @click="translations['{{ $locale }}'].faqs.splice(faqIndex, 1)" class="text-rose-300 text-[10px] font-bold">Remove</button>
+                                        </div>
+                                        <input type="text" :name="'translations[{{ $locale }}][faqs]['+faqIndex+'][question]'" x-model="faq.question" maxlength="500" placeholder="Question" class="{{ $inputClass }}">
+                                        <textarea :name="'translations[{{ $locale }}][faqs]['+faqIndex+'][answer]'" x-model="faq.answer" rows="2" placeholder="Answer" class="{{ $inputClass }}"></textarea>
+                                    </div>
+                                </template>
+                                <template x-if="translations['{{ $locale }}'].faqs.length === 0">
+                                    <p class="text-[10px] text-slate-500 italic">No translated FAQs.</p>
+                                </template>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
+    {{-- DEPARTURES --}}
+    <div x-show="tab === 'departures'" x-cloak class="space-y-6">
+        <div class="{{ $sectionClass }}">
+            <h3 class="font-serif text-xl text-white">Fixed departures</h3>
+            <p class="{{ $helpClass }}">Manage fixed departure dates, capacity and availability for this package.</p>
+            @php
+                $departureRows = old('departures', $tourPackage?->departures?->map(fn ($departure) => [
+                    'id' => $departure->id,
+                    'start_date' => $departure->start_date?->format('Y-m-d'),
+                    'end_date' => $departure->end_date?->format('Y-m-d'),
+                    'capacity' => $departure->capacity,
+                    'is_active' => $departure->is_active,
+                    'internal_notes' => $departure->internal_notes,
+                ])->all() ?? []);
+                if ($departureRows === []) {
+                    $departureRows = [0 => ['start_date' => '', 'end_date' => '', 'capacity' => 20, 'is_active' => true, 'internal_notes' => '']];
+                }
+            @endphp
+            @foreach($departureRows as $index => $departure)
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-3 border border-white/10 rounded-xl p-4">
+                    <input type="hidden" name="departures[{{ $index }}][id]" value="{{ $departure['id'] ?? '' }}">
+                    <div>
+                        <label class="{{ $labelClass }}">Start date</label>
+                        <input type="date" name="departures[{{ $index }}][start_date]" value="{{ $departure['start_date'] ?? '' }}" class="{{ $inputClass }}">
+                    </div>
+                    <div>
+                        <label class="{{ $labelClass }}">End date</label>
+                        <input type="date" name="departures[{{ $index }}][end_date]" value="{{ $departure['end_date'] ?? '' }}" class="{{ $inputClass }}">
+                    </div>
+                    <div>
+                        <label class="{{ $labelClass }}">Capacity</label>
+                        <input type="number" min="1" name="departures[{{ $index }}][capacity]" value="{{ $departure['capacity'] ?? 20 }}" class="{{ $inputClass }}">
+                    </div>
+                    <div>
+                        <label class="{{ $labelClass }}">Active</label>
+                        <input type="checkbox" name="departures[{{ $index }}][is_active]" value="1" @checked($departure['is_active'] ?? true) class="w-4 h-4">
+                    </div>
+                    <div>
+                        <label class="{{ $labelClass }}">Notes</label>
+                        <input type="text" name="departures[{{ $index }}][internal_notes]" value="{{ $departure['internal_notes'] ?? '' }}" class="{{ $inputClass }}">
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    {{-- PUBLISHING --}}
+    {{-- ================================================================ --}}
+    <div x-show="tab === 'publishing'" x-cloak class="space-y-6">
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Visibility and ordering</h3>
+                <p class="{{ $helpClass }}">Drafts are never visible to guests. Publishing also enables the package.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <label class="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#061812]/60 p-4 cursor-pointer">
+                    <input type="hidden" name="is_active" value="0">
+                    <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $tourPackage?->is_active ?? true)) class="mt-0.5 w-4 h-4 rounded border-white/20 bg-[#061812] text-emerald-500 focus:ring-emerald-400">
+                    <span>
+                        <span class="block text-sm font-bold text-white">Enabled</span>
+                        <span class="block text-[11px] text-slate-400 mt-0.5">Turn off to hide the package without deleting its content or losing its draft state.</span>
+                    </span>
+                </label>
+
+                <label class="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#061812]/60 p-4 cursor-pointer">
+                    <input type="hidden" name="is_featured" value="0">
+                    <input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $tourPackage?->is_featured ?? false)) class="mt-0.5 w-4 h-4 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
+                    <span>
+                        <span class="block text-sm font-bold text-white">Featured package</span>
+                        <span class="block text-[11px] text-slate-400 mt-0.5">Highlights this package in featured listings once it is published.</span>
+                    </span>
+                </label>
+
+                <div>
+                    <label class="{{ $labelClass }}" for="sort_order">Display order</label>
+                    <input id="sort_order" type="number" min="0" name="sort_order" value="{{ $value('sort_order', 0) }}" class="{{ $inputClass }}">
+                    <p class="{{ $helpClass }}">Lower numbers appear first within the same parent.</p>
+                    @error('sort_order')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="rounded-2xl border border-white/10 bg-[#061812]/60 p-4">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Current state</p>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider {{ $tourPackage?->is_published ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30' : 'bg-slate-500/10 text-slate-300 border border-slate-400/20' }}">{{ $tourPackage?->is_published ? 'Published' : 'Draft' }}</span>
+                        @if($tourPackage?->published_at)
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold bg-white/5 text-slate-300 border border-white/10">First published {{ $tourPackage->published_at->format('M j, Y') }}</span>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            @if($isEdit)
+                <div class="rounded-2xl border border-amber-400/20 bg-amber-500/5 p-4">
+                    <p class="text-[11px] font-bold text-amber-200">Preview before publishing</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Open the admin preview to review this package in every available language before it goes live.</p>
+                    <a href="{{ route('admin.tour-packages.preview', $tourPackage) }}" target="_blank" class="inline-flex mt-3 px-4 py-2 rounded-xl border border-amber-400/30 text-amber-200 text-[10px] font-black uppercase tracking-wider hover:bg-amber-500/10">Open preview</a>
+                </div>
+            @endif
+        </div>
+    </div>
+
+    {{-- Sticky save bar --}}
+    <div class="sticky bottom-4 z-20">
+        <div class="glass-panel rounded-2xl px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="text-[11px] text-slate-400">
+                <p class="font-bold text-slate-200">{{ $isEdit ? 'Editing: '.$tourPackage->name : 'New package' }}</p>
+                <p>Save as Draft keeps the package hidden from guests. Save and Publish makes it live.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('admin.tour-packages.index') }}" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 hover:text-white text-[10px] font-black uppercase tracking-wider">Cancel</a>
+                <button type="submit" name="save_action" value="draft" class="px-4 py-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-[10px] font-black uppercase tracking-wider">Save as Draft</button>
+                <button type="submit" name="save_action" value="publish" class="btn-gold px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Save and Publish</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@push('admin-scripts')
+<script>
+function packageEditor(config) {
+    const blankDayTranslation = () => ({
+        title: '',
+        description: '',
+        destination: '',
+        activities: '',
+        optional_activities: '',
+        meal_plan: '',
+        accommodation_notes: '',
+    });
+
+    const blankTranslations = () => {
+        const rows = {};
+        (config.localeKeys || []).forEach((locale) => {
+            rows[locale] = blankDayTranslation();
+        });
+        return rows;
+    };
+
+    const blankPackageTranslation = () => ({
+        name: '', tagline: '', short_description: '', description: '',
+        accommodation_summary: '', route_summary: '', highlights: '',
+        inclusions: '', exclusions: '', what_to_bring: '', good_to_know: '',
+        faqs: [], meta_title: '', meta_description: '', meta_keywords: '',
+        price_note: '', cancellation_policy: '', payment_terms: '', terms_conditions: '',
+    });
+
+    return {
+        tab: config.tab || 'overview',
+        itineraryDays: config.days || [],
+        translations: config.translations || {},
+        faqs: config.faqs || [],
+        gallery: config.gallery || [],
+        coverImage: config.coverImage || '',
+        coverPreview: config.coverPreview || null,
+        pendingGalleryPath: '',
+        translationLocaleKeys: config.localeKeys || [],
+        firstLocale: config.firstLocale || 'en',
+        sellingPrice: {{ (float) old('selling_price', $tourPackage?->selling_price ?? 0) }},
+        hotelCost: {{ (float) old('supplier_hotel_cost', $tourPackage?->supplier_hotel_cost ?? 0) }},
+        parkCost: {{ (float) old('park_fees_cost', $tourPackage?->park_fees_cost ?? 0) }},
+        transportCost: {{ (float) old('transport_cost', $tourPackage?->transport_cost ?? 0) }},
+        guideCost: {{ (float) old('guide_cost', $tourPackage?->guide_cost ?? 0) }},
+        mealsCost: {{ (float) old('meals_cost', $tourPackage?->meals_cost ?? 0) }},
+        transfersCost: {{ (float) old('transfers_cost', $tourPackage?->transfers_cost ?? 0) }},
+        otherCost: {{ (float) old('other_costs', $tourPackage?->other_costs ?? 0) }},
+
+        init() {
+            this.itineraryDays.forEach((day) => {
+                day.pendingGalleryPath = day.pendingGalleryPath || '';
+                day.mealsText = day.mealsText || (Array.isArray(day.meals) ? day.meals.join(', ') : (day.meals || ''));
+                day.gallery_images = day.gallery_images || [];
+                day.translations = day.translations || blankTranslations();
+                this.translationLocaleKeys.forEach((locale) => {
+                    if (! day.translations[locale]) {
+                        day.translations[locale] = blankDayTranslation();
+                    }
+                });
+            });
+
+            this.translationLocaleKeys.forEach((locale) => {
+                if (! this.translations[locale]) {
+                    this.translations[locale] = blankPackageTranslation();
+                }
+                if (! Array.isArray(this.translations[locale].faqs)) {
+                    this.translations[locale].faqs = [];
+                }
+            });
+        },
+
+        get totalCost() {
+            return Number(this.hotelCost || 0) + Number(this.parkCost || 0) + Number(this.transportCost || 0)
+                + Number(this.guideCost || 0) + Number(this.mealsCost || 0) + Number(this.transfersCost || 0)
+                + Number(this.otherCost || 0);
+        },
+
+        get expectedProfit() {
+            return Number(this.sellingPrice || 0) - this.totalCost;
+        },
+
+        get marginPercent() {
+            return this.sellingPrice > 0 ? ((this.expectedProfit / this.sellingPrice) * 100).toFixed(1) : '0.0';
+        },
+
+        previewUrl(path) {
+            path = (path || '').trim();
+            if (! path) return null;
+            if (/^(https?:)?\/\//i.test(path) || path.startsWith('/')) return path;
+            if (path.startsWith('storage/')) return '/' + path;
+            return '/storage/' + path;
+        },
+
+        addDay() {
+            const translations = {};
+            this.translationLocaleKeys.forEach((locale) => {
+                translations[locale] = blankDayTranslation();
+            });
+
+            this.itineraryDays.push({
+                uid: 'day-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                id: null,
+                title: '',
+                description: '',
+                destination: '',
+                start_point: '',
+                end_point: '',
+                route: '',
+                activities: '',
+                optional_activities: '',
+                driving_time: '',
+                accommodation_id: '',
+                room_type_id: '',
+                accommodation_notes: '',
+                meals: [],
+                mealsText: '',
+                meal_plan: '',
+                cover_image: '',
+                cover_preview: null,
+                gallery_images: [],
+                pendingGalleryPath: '',
+                is_overnight: true,
+                internal_notes: '',
+                translations,
+            });
+        },
+
+        removeDay(index) {
+            this.itineraryDays.splice(index, 1);
+        },
+
+        moveDay(index, direction) {
+            const target = index + direction;
+            if (target < 0 || target >= this.itineraryDays.length) return;
+            const rows = this.itineraryDays;
+            const moved = rows.splice(index, 1)[0];
+            rows.splice(target, 0, moved);
+        },
+
+        addGalleryFromInput() {
+            const path = (this.pendingGalleryPath || '').trim();
+            if (! path) return;
+            if (! this.gallery.some((image) => image.path === path)) {
+                this.gallery.push({ path, url: this.previewUrl(path) });
+            }
+            this.pendingGalleryPath = '';
+            const input = document.getElementById('gallery-picker-input');
+            if (input) input.value = '';
+        },
+
+        addDayGallery(index) {
+            const day = this.itineraryDays[index];
+            const path = (day.pendingGalleryPath || '').trim();
+            if (! path) return;
+            if (! day.gallery_images.some((image) => image.path === path)) {
+                day.gallery_images.push({ path, url: this.previewUrl(path) });
+            }
+            day.pendingGalleryPath = '';
+        },
+    };
+}
+</script>
+@endpush

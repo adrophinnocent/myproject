@@ -167,6 +167,8 @@ class ChristmasSafariTourSeeder extends Seeder
             'images' => [],
             'sort_order' => 1,
             'is_active' => true,
+            'is_published' => true,
+            'published_at' => now(),
             'supplier_hotel_cost' => 0,
             'park_fees_cost' => 0,
             'transport_cost' => 0,

@@ -119,6 +119,7 @@ class UniversalPackageManagementTest extends TestCase
             'child_price' => 1960.00,
             'currency' => 'USD',
             'is_active' => true,
+            'is_published' => true,
         ]);
 
         $roomType = RoomType::create([
@@ -126,6 +127,7 @@ class UniversalPackageManagementTest extends TestCase
             'max_occupants' => 1,
             'default_supplement_price' => 300.00,
             'is_active' => true,
+            'is_published' => true,
         ]);
 
         PackageRoomOption::create([

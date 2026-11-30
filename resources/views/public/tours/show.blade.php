@@ -665,7 +665,8 @@
                     $packageColumn = $tour instanceof \App\Models\Safari ? 'safari_id' : 'tour_id';
                     $packageCount = \App\Models\TourPackage::where($packageColumn, $tour->id)->count();
                     $dbPackages = \App\Models\TourPackage::where($packageColumn, $tour->id)
-                        ->visible()
+                        ->where('is_published', true)
+                        ->where('is_active', true)
                         ->with(['itineraryDays.accommodation', 'roomOptions.roomType', 'departures'])
                         ->orderBy('sort_order')
                         ->get();

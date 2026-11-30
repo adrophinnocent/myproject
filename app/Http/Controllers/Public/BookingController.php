@@ -18,6 +18,7 @@ use App\Models\TourPackage;
 use App\Services\PdfService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -47,9 +48,12 @@ class BookingController extends Controller
         $symbol = Currency::symbol($currency);
         $decimals = in_array($currency, ['TZS', 'KES', 'UGX'], true) ? 0 : 2;
 
-        $packages = TourPackage::where('tour_id', $tour->id)
+        $packageColumn = $tour instanceof Tour ? 'tour_id' : 'safari_id';
+
+        $packages = TourPackage::where($packageColumn, $tour->id)
+            ->where('is_published', true)
             ->where('is_active', true)
-            ->with(['itineraryDays.accommodation', 'roomOptions.roomType'])
+            ->with(['itineraryDays.accommodation', 'roomOptions.roomType', 'departures'])
             ->orderBy('sort_order')
             ->get();
 
@@ -208,6 +212,7 @@ class BookingController extends Controller
             'special_requests' => 'nullable|string|max:2000',
             'payment_method' => 'nullable|string|max:100',
             'tour_package_id' => 'nullable|exists:tour_packages,id',
+            'package_departure_id' => 'nullable|exists:package_departures,id',
             'room_type_id' => 'nullable|exists:room_types,id',
             'tier' => ['nullable', 'string', Rule::in($allowedTiers)],
             'pickup_location' => ['nullable', 'string', 'max:255', Rule::in($allowedPickups)],
@@ -253,14 +258,54 @@ class BookingController extends Controller
         $children = (int) $booking->number_of_children;
         $totalGuests = max(1, $adults + $children);
 
-        // 1. Process Accommodation Package Selection
+        // 1. Process Accommodation Package Selection (must belong to this tour/safari,
+        // be published+active, and the room type must belong to the package when supplied).
         $packageId = $request->input('tour_package_id') ?? $request->input('package_id');
         $selectedPackage = null;
         if ($packageId) {
-            $selectedPackage = TourPackage::where('id', $packageId)->with('itineraryDays.accommodation')->first();
+            $packageColumn = $tour instanceof Tour ? 'tour_id' : 'safari_id';
+            $selectedPackage = TourPackage::where('id', $packageId)
+                ->where($packageColumn, $tour->id)
+                ->where('is_published', true)
+                ->where('is_active', true)
+                ->with(['itineraryDays.accommodation', 'roomOptions', 'departures'])
+                ->first();
+
+            if (! $selectedPackage) {
+                return back()->withInput()->withErrors(['tour_package_id' => __('The selected package is no longer available.')]);
+            }
         }
 
-        // 2. Process Room Type Selection & Room Supplement
+        // 2. Process Fixed Departure Selection & Availability
+        $departureId = $request->input('package_departure_id');
+        $selectedDeparture = null;
+        $totalGuests = max(1, (int) $booking->number_of_adults + (int) $booking->number_of_children);
+        if ($departureId) {
+            $selectedDeparture = PackageDeparture::find($departureId);
+
+            if (! $selectedDeparture || ! $selectedPackage || $selectedDeparture->tour_package_id !== $selectedPackage->id || ! $selectedDeparture->is_active) {
+                return back()->withInput()->withErrors(['package_departure_id' => __('The selected departure is no longer available.')]);
+            }
+
+            // Re-check availability at write time to prevent overbooking.
+            $bookedSeats = (int) $selectedDeparture->bookings()
+                ->where('status', '!=', Booking::STATUS_CANCELLED)
+                ->sum(DB::raw('number_of_adults + number_of_children'));
+            $remaining = max(0, (int) $selectedDeparture->capacity - $bookedSeats);
+
+            if ($remaining < $totalGuests) {
+                return back()->withInput()->withErrors([
+                    'package_departure_id' => __('Only :remaining seat(s) remain on this departure.', ['remaining' => $remaining]),
+                ]);
+            }
+
+            $booking->travel_date = $selectedDeparture->start_date;
+            if ($selectedDeparture->end_date) {
+                $booking->end_date = $selectedDeparture->end_date;
+            }
+        }
+
+        // 3. Process Room Type Selection & Room Supplement
         $roomTypeId = $request->input('room_type_id');
         $selectedRoomType = null;
         $roomSupplement = 0.00;
@@ -272,7 +317,15 @@ class BookingController extends Controller
             }
         }
 
+        if ($selectedPackage && $selectedRoomType && $selectedPackage->roomOptions()->exists()) {
+            $hasOption = $selectedPackage->roomOptions()->where('room_type_id', $selectedRoomType->id)->where('is_available', true)->exists();
+            if (! $hasOption) {
+                return back()->withInput()->withErrors(['room_type_id' => __('The selected room type is not available for this package.')]);
+            }
+        }
+
         $booking->tour_package_id = $selectedPackage?->id;
+        $booking->package_departure_id = $selectedDeparture?->id;
         $booking->package_name = $selectedPackage?->name;
         $booking->room_type_id = $selectedRoomType?->id;
         $booking->room_type_name = $selectedRoomType?->name;
@@ -400,7 +453,44 @@ class BookingController extends Controller
             $booking->balance_due_date = $balanceDueDate;
         }
 
-        $booking->save();
+        try {
+            DB::transaction(function () use ($booking, $selectedDeparture, $totalGuests) {
+                if ($selectedDeparture) {
+                    $lockedDeparture = PackageDeparture::lockForUpdate()->findOrFail($selectedDeparture->id);
+
+                    if (! $lockedDeparture->is_active) {
+                        throw new \RuntimeException('departure_inactive');
+                    }
+
+                    $bookedSeats = (int) Booking::where('package_departure_id', $lockedDeparture->id)
+                        ->where('status', '!=', Booking::STATUS_CANCELLED)
+                        ->sum(DB::raw('number_of_adults + number_of_children'));
+
+                    $remaining = max(0, (int) $lockedDeparture->capacity - $bookedSeats);
+
+                    if ($remaining < $totalGuests) {
+                        throw new \RuntimeException('insufficient_capacity:'.$remaining);
+                    }
+
+                    $booking->package_departure_id = $lockedDeparture->id;
+                    $booking->travel_date = $lockedDeparture->start_date;
+
+                    if ($lockedDeparture->end_date) {
+                        $booking->end_date = $lockedDeparture->end_date;
+                    }
+                }
+
+                $booking->save();
+            });
+        } catch (\Throwable $exception) {
+            $message = str_starts_with($exception->getMessage(), 'insufficient_capacity:')
+                ? __('Only :remaining seat(s) remain on this departure.', [
+                    'remaining' => (int) substr($exception->getMessage(), strlen('insufficient_capacity:')),
+                ])
+                : __('The selected departure is no longer available.');
+
+            return back()->withInput()->withErrors(['package_departure_id' => $message]);
+        }
 
         // Connect Brochure Lead to Booking (Section D)
         if (! empty($booking->email)) {

@@ -177,6 +177,7 @@ class BookingRemediationTest extends TestCase
             'selling_price' => 1800.00,
             'adult_price' => 1800.00,
             'is_active' => true,
+            'is_published' => true,
         ]);
 
         $html = $this->get(route('booking.create', $tour->slug).'?tier=acc_comfort')
@@ -201,6 +202,7 @@ class BookingRemediationTest extends TestCase
             'adult_price' => 1800.00,
             'child_price' => 1200.00,
             'is_active' => true,
+            'is_published' => true,
         ]);
 
         $this->post(route('booking.store', $tour->slug), $this->bookingData([

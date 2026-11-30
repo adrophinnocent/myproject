@@ -308,5 +308,7 @@
             </footer>
         </main>
     </div>
+
+    @stack('admin-scripts')
 </body>
 </html>

@@ -61,6 +61,11 @@ class Safari extends Model
         return $this->belongsTo(Destination::class);
     }
 
+    public function packages(): HasMany
+    {
+        return $this->hasMany(TourPackage::class)->orderBy('sort_order');
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class)->where('is_approved', true);
@@ -156,5 +161,25 @@ class Safari extends Model
     public function getItemTypeAttribute(): string
     {
         return 'safari';
+    }
+
+    public function scopePublished($query)
+    {
+        return $query->where('is_published', true);
+    }
+
+    public function scopeVisible($query)
+    {
+        return $query->where('is_published', true);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_published', true);
+    }
+
+    public function scopeFeatured($query)
+    {
+        return $query->where('is_featured', true);
     }
 }

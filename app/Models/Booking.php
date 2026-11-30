@@ -41,6 +41,8 @@ class Booking extends Model
         'tour_id',
         'safari_id',
         'trip_plan_id',
+        'tour_package_id',
+        'package_departure_id',
         'first_name',
         'last_name',
         'email',
@@ -149,6 +151,16 @@ class Booking extends Model
     public function tripPlan()
     {
         return $this->belongsTo(TripPlan::class);
+    }
+
+    public function tourPackage()
+    {
+        return $this->belongsTo(TourPackage::class);
+    }
+
+    public function packageDeparture()
+    {
+        return $this->belongsTo(PackageDeparture::class);
     }
 
     public function payments()

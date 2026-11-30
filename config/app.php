@@ -92,7 +92,22 @@ return [
 
     'locale' => env('APP_LOCALE', 'en'),
 
-    'supported_locales' => ['en', 'de', 'fr', 'es', 'it', 'zh', 'nl'],
+    'supported_locales' => ['en', 'sw', 'de', 'fr', 'es', 'it', 'zh', 'nl'],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Content Locales
+    |--------------------------------------------------------------------------
+    |
+    | Languages that may hold editorial content (for example package copy).
+    | English is the base language and is always required. Swahili and the
+    | existing interface languages are optional translations. Adding a locale
+    | here is enough to expose another admin translation tab; no database
+    | schema change is required because translations use dedicated tables.
+    |
+    */
+
+    'content_locales' => ['en', 'sw', 'de', 'fr', 'es', 'it', 'zh', 'nl'],
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
