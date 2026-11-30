@@ -116,7 +116,7 @@
                 </a>
             </div>
 
-            @if($package->departures->count() > 0)
+            @if(\Illuminate\Support\Facades\Schema::hasTable('package_departures') && $package->relationLoaded('departures') && $package->departures->count() > 0)
                 <div class="bg-white rounded-3xl p-6 shadow border">
                     <h2 class="text-lg font-bold mb-3">{{ __('Fixed departures') }}</h2>
                     <ul class="space-y-2 text-sm">
