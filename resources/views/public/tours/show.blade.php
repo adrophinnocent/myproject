@@ -662,9 +662,11 @@
             @php
                 $dbPackages = collect();
                 if (\Illuminate\Support\Facades\Schema::hasTable('tour_packages')) {
-                    $dbPackages = \App\Models\TourPackage::where('tour_id', $tour->id)
-                        ->where('is_active', true)
-                        ->with(['itineraryDays.accommodation', 'roomOptions.roomType'])
+                    $packageColumn = $tour instanceof \App\Models\Safari ? 'safari_id' : 'tour_id';
+                    $packageCount = \App\Models\TourPackage::where($packageColumn, $tour->id)->count();
+                    $dbPackages = \App\Models\TourPackage::where($packageColumn, $tour->id)
+                        ->visible()
+                        ->with(['itineraryDays.accommodation', 'roomOptions.roomType', 'departures'])
                         ->orderBy('sort_order')
                         ->get();
                 }
@@ -706,16 +708,20 @@
                             @endif
                         </div>
 
+                        <a href="{{ route('packages.show', ['type' => $tour instanceof \App\Models\Safari ? 'safari' : 'tour', 'tour' => $tour->slug, 'package' => $dp->slug]) }}"
+                           class="block text-center py-2.5 rounded-xl border border-amber-400/40 text-amber-700 font-black text-xs uppercase tracking-wider hover:bg-amber-50">
+                            View Package Details
+                        </a>
                         <a href="{{ route('booking.create', ['slug' => $tour->slug, 'tour_package_id' => $dp->id]) }}"
                            class="btn-gold w-full text-center py-3 rounded-xl font-black text-xs uppercase tracking-wider shadow-xs">
-                            Select Package & Book
+                            Book This Safari
                         </a>
                     </div>
                     @endforeach
                 </div>
             </div>
             @endif
-            @if(count($activeAccOptions) > 0)
+            @if(count($activeAccOptions) > 0 && ($packageCount ?? 0) === 0)
             <div id="accommodation-table-section" class="mb-12 bg-stone-50 border border-stone-200/90 rounded-3xl p-6 md:p-8 shadow-xs">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-stone-200">
                     <div>
