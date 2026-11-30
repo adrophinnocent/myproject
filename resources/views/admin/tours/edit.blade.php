@@ -3,6 +3,11 @@
 @section('title', 'Edit Tour')
 @section('page-title', 'Edit Tour')
 
+@php
+    $enhancedSlugs = array_filter(array_map('trim', explode(',', (string) \App\Models\Setting::get('tour_enhancements_slugs', ''))));
+    $enhancedTour = in_array($tour->slug, $enhancedSlugs, true);
+@endphp
+
 @section('content')
 <div class="max-w-7xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6">
     @if ($errors->any())
@@ -19,6 +24,29 @@
                 @endforeach
             </ul>
         </div>
+    @endif
+
+    @if($enhancedTour)
+    <div class="mb-6 bg-amber-50 border border-amber-300 rounded-lg p-5">
+        <div class="flex items-start gap-3">
+            <span class="text-xl" aria-hidden="true">⚠️</span>
+            <div>
+                <h4 class="font-black text-sm text-amber-900 uppercase tracking-widest mb-2">PENDING VERIFICATION — draft only, do not publish</h4>
+                <p class="text-xs text-amber-900/80 mb-3">All image fields are intentionally empty. Upload your own images in this form. The following items still need your review before publication:</p>
+                <ul class="list-disc list-inside text-xs text-amber-900/90 space-y-1">
+                    <li>Exact day-by-day activities and park sequence.</li>
+                    <li>Hotel allocation / night sequence (sheet <code>day_1</code> is an Arusha hotel for all options; at-a-glance says Night 1 near Lake Manyara).</li>
+                    <li>Whether <code>day_0</code> is optional and how the 2 counted nights are allocated.</li>
+                    <li>Availability, board basis, cancellation terms and whether names are contractual.</li>
+                    <li>Exact Day 3 end point and transfers.</li>
+                    <li>Human approval of the Kiswahili text (use the Translate tab).</li>
+                    <li>Images with verified usage rights.</li>
+                    <li>GSC / GA4 permissions (documented; no passwords).</li>
+                </ul>
+                <p class="text-[11px] text-amber-800/80 mt-3">Full detail: <code>docs/tours/3-day-arusha-manyara-ngorongoro/verification-pack.md</code></p>
+            </div>
+        </div>
+    </div>
     @endif
 
     <form method="POST" action="{{ route('admin.tours.update', $tour) }}" enctype="multipart/form-data">
@@ -111,6 +139,11 @@
                         <option value="USD" {{ old('currency', $tour->currency) == 'USD' ? 'selected' : '' }}>USD</option>
                         <option value="TZS" {{ old('currency', $tour->currency) == 'TZS' ? 'selected' : '' }}>TZS</option>
                     </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Public Price Note</label>
+                    <input type="text" name="price_note" value="{{ old('price_note', $tour->price_note) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <p class="mt-1 text-[11px] text-gray-400">Shown publicly under the price. Leave empty only if you want the site default.</p>
                 </div>
             </div>
         </div>
@@ -838,16 +871,16 @@
         </div>
 
         {{-- Translation Tab --}}
-        <div id="content-translate" class="tab-content hidden" x-data="{ lang: 'de' }">
+        <div id="content-translate" class="tab-content hidden" x-data="{ lang: 'sw' }">
             <div class="flex gap-2 mb-8 border-b border-gray-100 pb-4 overflow-x-auto">
-                @foreach(['de' => '🇩🇪 German', 'fr' => '🇫🇷 French', 'es' => '🇪🇸 Spanish', 'it' => '🇮🇹 Italian', 'zh' => '🇨🇳 Chinese', 'nl' => '🇳🇱 Dutch'] as $code => $label)
+                @foreach(['sw' => '🇰🇪 Kiswahili', 'de' => '🇩🇪 German', 'fr' => '🇫🇷 French', 'es' => '🇪🇸 Spanish', 'it' => '🇮🇹 Italian', 'zh' => '🇨🇳 Chinese', 'nl' => '🇳🇱 Dutch'] as $code => $label)
                     <button type="button" @click="lang = '{{ $code }}'" :class="lang === '{{ $code }}' ? 'bg-gold-50 border-gold-500 text-gold-700' : 'bg-white text-gray-400 border-gray-100'" class="px-4 py-2 rounded-lg border font-bold text-xs transition-all">
                         {{ $label }}
                     </button>
                 @endforeach
             </div>
 
-            @foreach(['de', 'fr', 'es', 'it', 'zh', 'nl'] as $locale)
+            @foreach(['sw', 'de', 'fr', 'es', 'it', 'zh', 'nl'] as $locale)
             <div x-show="lang === '{{ $locale }}'" class="space-y-6">
                 <div>
                     <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Title ({{ strtoupper($locale) }})</label>
@@ -861,6 +894,13 @@
                     <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Full Description ({{ strtoupper($locale) }})</label>
                     <textarea name="translations[{{ $locale }}][description]" rows="10" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none">{{ $tour->translate('description', $locale) }}</textarea>
                 </div>
+                @foreach(['highlights', 'inclusions', 'exclusions', 'faqs', 'itinerary'] as $jsonField)
+                <div>
+                    <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">{{ ucfirst(str_replace('_', ' ', $jsonField)) }} ({{ strtoupper($locale) }}) — JSON array</label>
+                    <textarea name="translations[{{ $locale }}][{{ $jsonField }}_json]" rows="6" class="w-full border border-gray-300 rounded-lg px-4 py-3 font-mono text-xs focus:ring-gold-500/20 outline-none">{{ json_encode($tour->translate($jsonField, $locale) ?: [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</textarea>
+                    <p class="mt-1 text-[11px] text-gray-400">Edit as a JSON array. Use <code>[]</code> to clear.</p>
+                </div>
+                @endforeach
             </div>
             @endforeach
         </div>

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\BookingController;
+use App\Http\Controllers\Admin\BrochureLeadController;
 use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CustomSafariInquiryController;
@@ -211,6 +212,7 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () 
         'destroy' => 'admin.safaris.destroy',
     ]);
     Route::post('/tours/{tour}/toggle-publish', [TourController::class, 'togglePublish'])->name('admin.tours.toggle-publish');
+    Route::get('/tours/{tour}/preview', [TourController::class, 'preview'])->name('admin.tours.preview')->middleware('throttle:30,1');
     Route::delete('/tours/images/{image}', [TourController::class, 'deleteImage'])->name('admin.tours.delete-image');
 
     Route::resource('/categories', CategoryController::class)->except(['show'])->names([
@@ -299,11 +301,11 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () 
     Route::get('/proposal-templates/{template}/use', [ProposalTemplateController::class, 'useTemplate'])->name('admin.proposal-templates.use');
 
     // Brochure Leads & Lead Capture Management
-    Route::get('/brochure-leads/export', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'export'])->name('admin.brochure-leads.export');
-    Route::get('/brochure-leads', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'index'])->name('admin.brochure-leads.index');
-    Route::get('/brochure-leads/{brochureLead}', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'show'])->name('admin.brochure-leads.show');
-    Route::patch('/brochure-leads/{brochureLead}/status', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'updateStatus'])->name('admin.brochure-leads.update-status');
-    Route::post('/brochure-leads/{brochureLead}/resend/{download}', [\App\Http\Controllers\Admin\BrochureLeadController::class, 'resendBrochure'])->name('admin.brochure-leads.resend');
+    Route::get('/brochure-leads/export', [BrochureLeadController::class, 'export'])->name('admin.brochure-leads.export');
+    Route::get('/brochure-leads', [BrochureLeadController::class, 'index'])->name('admin.brochure-leads.index');
+    Route::get('/brochure-leads/{brochureLead}', [BrochureLeadController::class, 'show'])->name('admin.brochure-leads.show');
+    Route::patch('/brochure-leads/{brochureLead}/status', [BrochureLeadController::class, 'updateStatus'])->name('admin.brochure-leads.update-status');
+    Route::post('/brochure-leads/{brochureLead}/resend/{download}', [BrochureLeadController::class, 'resendBrochure'])->name('admin.brochure-leads.resend');
 
     Route::prefix('trip-plans/{tripPlan}')->group(function () {
         Route::patch('/update-status', [TripPlanAdminController::class, 'updateStatus'])->name('admin.trip-plans.update-status');

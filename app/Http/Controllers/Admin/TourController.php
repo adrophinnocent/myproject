@@ -37,6 +37,21 @@ class TourController extends Controller
         return back()->with('success', 'Tour '.($tour->is_published ? 'published' : 'unpublished').'!');
     }
 
+    /**
+     * Admin-only draft preview. Never available after publication and never
+     * reachable by guests: the route lives inside ['auth', IsAdmin::class].
+     */
+    public function preview(Tour $tour)
+    {
+        abort_if($tour->is_published, 404);
+
+        $tour->load(['category', 'destination', 'translations', 'images']);
+
+        return response()
+            ->view('admin.tours.preview', compact('tour'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function create()
     {
         $categories = Category::all();
@@ -54,6 +69,7 @@ class TourController extends Controller
             'description' => 'nullable|string',
             'highlights' => 'nullable|array',
             'price' => 'required|numeric',
+            'price_note' => 'nullable|string',
             'child_price' => 'nullable|numeric',
             'group_discount' => 'nullable|numeric',
             'deposit_percent' => 'nullable|integer',
@@ -393,9 +409,20 @@ class TourController extends Controller
             }
         }
 
-        // Save Translations
+        // Save Translations. The admin editor submits array fields as JSON
+        // text; decode them into real arrays before mass assignment so the
+        // TourTranslation array casts keep working.
         if ($request->has('translations')) {
             foreach ($request->translations as $locale => $fields) {
+                foreach (['itinerary', 'highlights', 'inclusions', 'exclusions', 'faqs'] as $jsonField) {
+                    $jsonKey = $jsonField.'_json';
+                    if (array_key_exists($jsonKey, $fields)) {
+                        $decoded = json_decode((string) $fields[$jsonKey], true);
+                        $fields[$jsonField] = is_array($decoded) ? $decoded : [];
+                        unset($fields[$jsonKey]);
+                    }
+                }
+
                 $tour->translations()->updateOrCreate(
                     ['locale' => $locale],
                     $fields
@@ -430,6 +457,7 @@ class TourController extends Controller
             'description' => 'nullable|string',
             'highlights' => 'nullable|array',
             'price' => 'required|numeric',
+            'price_note' => 'nullable|string',
             'child_price' => 'nullable|numeric',
             'group_discount' => 'nullable|numeric',
             'deposit_percent' => 'nullable|integer',
@@ -748,9 +776,20 @@ class TourController extends Controller
 
         $tour->update($data);
 
-        // Save Translations
+        // Save Translations. The admin editor submits array fields as JSON
+        // text; decode them into real arrays before mass assignment so the
+        // TourTranslation array casts keep working.
         if ($request->has('translations')) {
             foreach ($request->translations as $locale => $fields) {
+                foreach (['itinerary', 'highlights', 'inclusions', 'exclusions', 'faqs'] as $jsonField) {
+                    $jsonKey = $jsonField.'_json';
+                    if (array_key_exists($jsonKey, $fields)) {
+                        $decoded = json_decode((string) $fields[$jsonKey], true);
+                        $fields[$jsonField] = is_array($decoded) ? $decoded : [];
+                        unset($fields[$jsonKey]);
+                    }
+                }
+
                 $tour->translations()->updateOrCreate(
                     ['locale' => $locale],
                     $fields

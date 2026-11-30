@@ -21,6 +21,12 @@
     $canonicalUrl = \App\Helpers\SeoHelper::canonicalUrl(request());
     $siteUrl = \App\Helpers\SeoHelper::siteUrl();
 
+    // Opt-in enhancements are enabled per package only. Other tours keep the
+    // existing hard-coded labels and layout until explicitly added to this
+    // setting, so this shared template remains unchanged for them.
+    $enhancedSlugs = array_filter(array_map('trim', explode(',', (string) \App\Models\Setting::get('tour_enhancements_slugs', ''))));
+    $enhancedTour = in_array($tour->slug, $enhancedSlugs, true);
+
     // Normalise FAQ content once, before @section('schema'), so the JSON-LD
     // and the visible FAQ block always describe the same questions.
     $schemaFaqs = [];
@@ -87,6 +93,28 @@
             'offeredBy' => ['@id' => $siteUrl.'/#organization'],
         ],
     ];
+
+    // Opt-in price range for packages with real multiple accommodation tiers.
+    // The visible comparison table must show these exact prices; it does.
+    // Other tours keep the original single Offer node.
+    if ($enhancedTour && is_array($tour->accommodation_options)) {
+        $tierPrices = array_values(array_filter(array_map(static function ($option) {
+            return isset($option['price']) && is_numeric($option['price']) ? (float) $option['price'] : null;
+        }, $tour->accommodation_options)));
+
+        if (count($tierPrices) > 1) {
+            $productSchema['offers'] = [
+                '@type' => 'AggregateOffer',
+                'priceCurrency' => 'USD',
+                'lowPrice' => (string) min($tierPrices),
+                'highPrice' => (string) max($tierPrices),
+                'offerCount' => count($tierPrices),
+                'url' => $canonicalUrl,
+                'priceValidUntil' => '2027-12-31',
+                'offeredBy' => ['@id' => $siteUrl.'/#organization'],
+            ];
+        }
+    }
 
     // Never publish fake ratings: only include aggregateRating when a real,
     // approved review actually exists.
@@ -725,7 +753,12 @@
                                 @foreach($dayKeys as $dk)
                                     @php
                                         $dayNum = (int) str_replace('day_', '', $dk);
-                                        $dayLabel = $dayNum === 0 ? 'Day 0 (Arrival)' : 'Day ' . $dayNum;
+                                        // Twina guests do not recognise "Day 0".
+                                        // Show "Arrival Day" for opted-in packages;
+                                        // other tours keep the legacy label.
+                                        $dayLabel = $dayNum === 0
+                                            ? ($enhancedTour ? 'Arrival Day' : 'Day 0 (Arrival)')
+                                            : 'Day '.$dayNum;
                                     @endphp
                                     <th class="p-3.5">{{ $dayLabel }}</th>
                                 @endforeach
@@ -773,6 +806,12 @@
                         </tbody>
                     </table>
                 </div>
+
+                @if($enhancedTour)
+                <p class="mt-3 text-[11px] text-stone-500 leading-relaxed">
+                    {{ __('Arrival Day is your arrival in Arusha before the safari starts. There is no safari that day; the safari begins the following morning. Accommodation properties are confirmed before booking.') }}
+                </p>
+                @endif
 
                 {{-- Bottom Summary & CTA --}}
                 <div class="mt-6 p-4 rounded-2xl bg-stone-100 border border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -1321,6 +1360,10 @@
                 </div>
             </div>
             @endif
+
+            @if($enhancedTour)
+                @include('public.tours.partials.related-and-quote')
+            @endif
         </div>
 
         <aside class="lg:w-96 flex-shrink-0">
@@ -1330,13 +1373,19 @@
                     <div class="mb-4">
                         <span class="text-xs font-bold text-stone-900 uppercase tracking-wider">{{ \App\Helpers\Currency::current() }}</span>
                         <span id="sidebar-tour-price" class="text-3xl md:text-4xl font-black text-stone-900 tracking-tight" x-text="tierLabel(currentTotalUsd)">{{ $defaultAccOption ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : $tour->display_price_formatted }}</span>
-                        <span class="text-xs font-semibold text-stone-500">per person</span>
+                        @if($enhancedTour)
+                            <span class="text-xs font-semibold text-stone-500">per adult</span>
+                        @else
+                            <span class="text-xs font-semibold text-stone-500">per person</span>
+                        @endif
                     </div>
 
                     <div class="mb-6 text-xs text-stone-600 font-medium">
-                        <p class="text-stone-500 text-xs font-semibold">
-                            Price based on Private Double Room
-                        </p>
+                        @unless($enhancedTour)
+                            <p class="text-stone-500 text-xs font-semibold">
+                                Price based on Private Double Room
+                            </p>
+                        @endunless
                     </div>
 
                     <div class="space-y-3 mb-6">

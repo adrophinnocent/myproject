@@ -8,6 +8,7 @@ use App\Mail\AdminNewBookingNotification;
 use App\Mail\CustomerBookingConfirmation;
 use App\Models\AdminNotification;
 use App\Models\Booking;
+use App\Models\BrochureLead;
 use App\Models\PackageRoomOption;
 use App\Models\RoomType;
 use App\Models\Safari;
@@ -33,8 +34,9 @@ class BookingController extends Controller
 
     public function create($slug)
     {
-        $tour = Tour::withTrashed()->where('slug', $slug)->first()
-                ?? Safari::withTrashed()->where('slug', $slug)->firstOrFail();
+        // Unpublished drafts must never be bookable from a guessed slug.
+        $tour = Tour::withTrashed()->where('slug', $slug)->where('is_published', true)->first()
+                ?? Safari::withTrashed()->where('slug', $slug)->where('is_published', true)->firstOrFail();
 
         if ($tour->trashed()) {
             return redirect()->route('tours.index')->with('error', __('This tour package is no longer available.'));
@@ -176,8 +178,9 @@ class BookingController extends Controller
     {
         $this->ensureTablesExist();
 
-        $tour = Tour::withTrashed()->where('slug', $slug)->first()
-                ?? Safari::withTrashed()->where('slug', $slug)->firstOrFail();
+        // Unpublished drafts must never be bookable from a guessed slug.
+        $tour = Tour::withTrashed()->where('slug', $slug)->where('is_published', true)->first()
+                ?? Safari::withTrashed()->where('slug', $slug)->where('is_published', true)->firstOrFail();
 
         if ($tour->trashed()) {
             return redirect()->route('tours.index')->with('error', __('This tour package is no longer available.'));
@@ -401,11 +404,11 @@ class BookingController extends Controller
 
         // Connect Brochure Lead to Booking (Section D)
         if (! empty($booking->email)) {
-            $brochureLead = \App\Models\BrochureLead::where('email', strtolower($booking->email))->first();
+            $brochureLead = BrochureLead::where('email', strtolower($booking->email))->first();
             if ($brochureLead) {
                 $brochureLead->update([
                     'booking_id' => $booking->id,
-                    'status' => \App\Models\BrochureLead::STATUS_BOOKED,
+                    'status' => BrochureLead::STATUS_BOOKED,
                 ]);
             }
         }
