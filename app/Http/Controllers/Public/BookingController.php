@@ -9,6 +9,7 @@ use App\Mail\CustomerBookingConfirmation;
 use App\Models\AdminNotification;
 use App\Models\Booking;
 use App\Models\BrochureLead;
+use App\Models\PackageDeparture;
 use App\Models\PackageRoomOption;
 use App\Models\RoomType;
 use App\Models\Safari;
@@ -18,6 +19,7 @@ use App\Models\TourPackage;
 use App\Services\PdfService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -50,10 +52,20 @@ class BookingController extends Controller
 
         $packageColumn = $tour instanceof Tour ? 'tour_id' : 'safari_id';
 
-        $packages = TourPackage::where($packageColumn, $tour->id)
-            ->where('is_published', true)
-            ->where('is_active', true)
-            ->with(['itineraryDays.accommodation', 'roomOptions.roomType', 'departures'])
+        $relations = ['itineraryDays.accommodation', 'roomOptions.roomType'];
+        if (Schema::hasTable('package_departures')) {
+            $relations[] = 'departures';
+        }
+
+        $pkgQuery = TourPackage::where($packageColumn, $tour->id);
+        if (Schema::hasColumn('tour_packages', 'is_published')) {
+            $pkgQuery->where('is_published', true);
+        }
+        if (Schema::hasColumn('tour_packages', 'is_active')) {
+            $pkgQuery->where('is_active', true);
+        }
+
+        $packages = $pkgQuery->with($relations)
             ->orderBy('sort_order')
             ->get();
 
@@ -258,18 +270,25 @@ class BookingController extends Controller
         $children = (int) $booking->number_of_children;
         $totalGuests = max(1, $adults + $children);
 
-        // 1. Process Accommodation Package Selection (must belong to this tour/safari,
-        // be published+active, and the room type must belong to the package when supplied).
+        // 1. Process Accommodation Package Selection
         $packageId = $request->input('tour_package_id') ?? $request->input('package_id');
         $selectedPackage = null;
         if ($packageId) {
             $packageColumn = $tour instanceof Tour ? 'tour_id' : 'safari_id';
-            $selectedPackage = TourPackage::where('id', $packageId)
-                ->where($packageColumn, $tour->id)
-                ->where('is_published', true)
-                ->where('is_active', true)
-                ->with(['itineraryDays.accommodation', 'roomOptions', 'departures'])
-                ->first();
+            $pkgQuery = TourPackage::where('id', $packageId)->where($packageColumn, $tour->id);
+            if (Schema::hasColumn('tour_packages', 'is_published')) {
+                $pkgQuery->where('is_published', true);
+            }
+            if (Schema::hasColumn('tour_packages', 'is_active')) {
+                $pkgQuery->where('is_active', true);
+            }
+
+            $relations = ['itineraryDays.accommodation', 'roomOptions'];
+            if (Schema::hasTable('package_departures')) {
+                $relations[] = 'departures';
+            }
+
+            $selectedPackage = $pkgQuery->with($relations)->first();
 
             if (! $selectedPackage) {
                 return back()->withInput()->withErrors(['tour_package_id' => __('The selected package is no longer available.')]);
@@ -280,7 +299,7 @@ class BookingController extends Controller
         $departureId = $request->input('package_departure_id');
         $selectedDeparture = null;
         $totalGuests = max(1, (int) $booking->number_of_adults + (int) $booking->number_of_children);
-        if ($departureId) {
+        if ($departureId && Schema::hasTable('package_departures')) {
             $selectedDeparture = PackageDeparture::find($departureId);
 
             if (! $selectedDeparture || ! $selectedPackage || $selectedDeparture->tour_package_id !== $selectedPackage->id || ! $selectedDeparture->is_active) {
@@ -707,6 +726,10 @@ class BookingController extends Controller
     private function ensureTablesExist(): void
     {
         try {
+            if (! Schema::hasTable('package_departures') || ! Schema::hasTable('brochure_leads')) {
+                Artisan::call('migrate', ['--force' => true]);
+            }
+
             if (Schema::hasTable('bookings') && ! Schema::hasColumn('bookings', 'selected_accommodation_tier')) {
                 Schema::table('bookings', function (Blueprint $table) {
                     $table->json('selected_accommodation_tier')->nullable();
