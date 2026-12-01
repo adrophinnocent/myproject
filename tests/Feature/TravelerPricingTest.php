@@ -297,6 +297,98 @@ class TravelerPricingTest extends TestCase
         $this->assertStringNotContainsString('Supplier hotel cost', $html);
     }
 
+    public function test_global_group_discount_tiers_are_editable_and_inherited(): void
+    {
+        Setting::set('group_discount_tiers', json_encode([
+            ['min_travelers' => 1, 'max_travelers' => 1, 'discount_percent' => 0],
+            ['min_travelers' => 2, 'max_travelers' => 10, 'discount_percent' => 9],
+        ]));
+
+        $tour = $this->makeTour();
+        $inheritingPackage = $this->makePackage($tour);
+        $service = app(TravelerPricingService::class);
+
+        $inherited = $service->quote($inheritingPackage, 1000.00, 4, []);
+        $this->assertSame(9.0, $inherited['group_discount_percentage']);
+        $this->assertSame(360.0, $inherited['group_discount_amount']);
+        $this->assertSame(3640.0, $inherited['traveler_total']);
+
+        $overridingPackage = $this->makePackage($tour, [
+            'group_discount_enabled' => true,
+            'group_discount_tiers' => [
+                ['min_travelers' => 1, 'max_travelers' => 10, 'discount_percent' => 20],
+            ],
+        ]);
+        $overridden = $service->quote($overridingPackage, 1000.00, 4, []);
+        $this->assertSame(20.0, $overridden['group_discount_percentage']);
+        $this->assertSame(800.0, $overridden['group_discount_amount']);
+    }
+
+    public function test_backend_uses_the_selected_package_rules_for_multiple_packages(): void
+    {
+        $tour = $this->makeTour();
+        $first = $this->makePackage($tour, [
+            'name' => 'First Package',
+            'group_discount_enabled' => true,
+            'group_discount_tiers' => [
+                ['min_travelers' => 1, 'max_travelers' => 10, 'discount_percent' => 5],
+            ],
+            'child_pricing_enabled' => true,
+            'child_age_brackets' => [
+                ['min_age' => 0, 'max_age' => 17, 'pricing_type' => 'percentage', 'value' => 50],
+            ],
+        ]);
+        $second = $this->makePackage($tour, [
+            'name' => 'Second Package',
+            'group_discount_enabled' => true,
+            'group_discount_tiers' => [
+                ['min_travelers' => 1, 'max_travelers' => 10, 'discount_percent' => 15],
+            ],
+            'child_pricing_enabled' => true,
+            'child_age_brackets' => [
+                ['min_age' => 0, 'max_age' => 17, 'pricing_type' => 'percentage', 'value' => 25],
+            ],
+        ]);
+
+        $this->post(route('booking.store', $tour->slug), $this->bookingData([
+            'number_of_children' => 1,
+            'children_ages' => [8],
+            'tour_package_id' => $second->id,
+        ]))->assertRedirect();
+
+        $booking = Booking::firstOrFail();
+        $this->assertSame($second->id, $booking->tour_package_id);
+        $this->assertSame(15.0, (float) $booking->group_discount_percentage);
+        $this->assertSame(250.0, (float) $booking->child_subtotal);
+    }
+
+    public function test_group_discount_does_not_apply_to_room_supplements_or_extras(): void
+    {
+        $tour = $this->makeTour(['extras' => [
+            ['name' => 'Balloon Safari', 'price' => 100.00, 'price_type' => 'per_person'],
+        ]]);
+        $package = $this->makePackage($tour, [
+            'group_discount_enabled' => true,
+            'group_discount_tiers' => [
+                ['min_travelers' => 1, 'max_travelers' => 10, 'discount_percent' => 50],
+            ],
+            'child_pricing_enabled' => false,
+        ]);
+
+        $this->post(route('booking.store', $tour->slug), $this->bookingData([
+            'number_of_adults' => 2,
+            'number_of_children' => 0,
+            'tour_package_id' => $package->id,
+            'room_type_id' => null,
+            'selected_extras_qty' => ['ext_0' => 2],
+        ]))->assertRedirect();
+
+        $booking = Booking::firstOrFail();
+        $this->assertSame(1000.0, (float) $booking->group_discount_amount);
+        $this->assertSame(200.0, (float) $booking->extras_total);
+        $this->assertSame(1200.0, (float) $booking->total_price);
+    }
+
     public function test_missing_child_configuration_returns_an_error_instead_of_a_guessed_price(): void
     {
         $tour = $this->makeTour();

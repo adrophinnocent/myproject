@@ -144,6 +144,14 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
+            if (Schema::hasTable('tours') && ! Schema::hasColumn('tours', 'tour_type_enum')) {
+                Schema::table('tours', function ($table) {
+                    if (! Schema::hasColumn('tours', 'tour_type_enum')) {
+                        $table->string('tour_type_enum', 50)->nullable()->default('multi_day');
+                    }
+                });
+            }
+
             if (Schema::hasTable('bookings')) {
                 Schema::table('bookings', function ($table) {
                     if (! Schema::hasColumn('bookings', 'tour_package_id')) {

@@ -43,11 +43,13 @@ class Tour extends Model
         'tour_type_enum', 'duration_type', 'start_time', 'end_time', 'return_location',
         'pricing_mode', 'infant_price', 'resident_price', 'group_price', 'net_cost',
         'capacity_per_day', 'cutoff_hours', 'confirmation_mode', 'cancellation_policy', 'weather_policy',
+        'child_age_brackets',
     ];
 
     protected function casts(): array
     {
         return [
+            'child_age_brackets' => 'array',
             'itinerary' => 'array',
             'inclusions' => 'array',
             'exclusions' => 'array',
@@ -149,7 +151,15 @@ class Tour extends Model
     // Scopes
     public function scopeDayTrips($q)
     {
-        return $q->where('tour_type_enum', 'day_trip');
+        return $q->where(function ($query) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('tours', 'tour_type_enum')) {
+                $query->where('tour_type_enum', 'day_trip')
+                      ->orWhere('tour_type', 'day_trip');
+            } else {
+                $query->where('tour_type', 'day_trip')
+                      ->orWhere('duration_days', 1);
+            }
+        });
     }
     public function scopePublished($q)
     {

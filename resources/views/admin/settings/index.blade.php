@@ -298,6 +298,84 @@
             </label>
         </div>
 
+        @php
+            $globalGroupTiers = app(\App\Services\TravelerPricingService::class)->normalizeGroupTiers(\App\Models\Setting::get('group_discount_tiers'));
+            if ($globalGroupTiers === []) {
+                $globalGroupTiers = \App\Services\TravelerPricingService::DEFAULT_GROUP_TIERS;
+            }
+        @endphp
+
+        <h3 class="text-lg font-semibold text-gray-900 mb-6 mt-8">Global Group Discount Tiers</h3>
+        <div class="mb-6 p-4 border border-gray-100 rounded-xl bg-gray-50" x-data="{ tiers: @js($globalGroupTiers), addTier() { this.tiers.push({ min_travelers: '', max_travelers: '', discount_percent: '' }); }, removeTier(index) { this.tiers.splice(index, 1); } }">
+            <p class="text-xs text-gray-500 mb-4">
+                These tiers apply globally when a package does not override them. Leave the list empty to use the built-in defaults.
+            </p>
+            <div class="space-y-2">
+                <template x-for="(tier, index) in tiers" :key="'global-tier-' + index">
+                    <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+                        <div class="sm:col-span-3">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1">Min travelers</label>
+                            <input type="number" min="1" step="1" :name="'group_discount_tiers[' + index + '][min_travelers]'" x-model="tier.min_travelers" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1">Max travelers</label>
+                            <input type="number" min="1" step="1" placeholder="No limit" :name="'group_discount_tiers[' + index + '][max_travelers]'" x-model="tier.max_travelers" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1">Discount %</label>
+                            <input type="number" min="0" max="100" step="0.01" :name="'group_discount_tiers[' + index + '][discount_percent]'" x-model="tier.discount_percent" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div class="sm:col-span-3 pb-0.5">
+                            <button type="button" @click="removeTier(index)" class="w-full px-3 py-2 rounded-lg border border-rose-300 text-rose-600 text-[10px] font-black uppercase tracking-wider hover:bg-rose-50">Remove</button>
+                        </div>
+                    </div>
+                </template>
+                <p x-show="tiers.length === 0" x-cloak class="text-[11px] text-gray-500 italic">No global tiers configured; built-in defaults apply.</p>
+            </div>
+            <button type="button" @click="addTier()" class="mt-3 px-3 py-2 rounded-lg border border-amber-400 text-amber-700 text-[10px] font-black uppercase tracking-wider hover:bg-amber-50">+ Add tier</button>
+        </div>
+
+        @php
+            $globalChildBrackets = app(\App\Services\TravelerPricingService::class)->childAgeBrackets(null);
+        @endphp
+
+        <h3 class="text-lg font-semibold text-gray-900 mb-6 mt-8">Global Child Age Brackets</h3>
+        <div class="mb-6 p-4 border border-gray-100 rounded-xl bg-gray-50" x-data="{ brackets: @js($globalChildBrackets), addBracket() { this.brackets.push({ min_age: 0, max_age: 11, pricing_type: 'fixed', value: 0 }); }, removeBracket(index) { this.brackets.splice(index, 1); } }">
+            <p class="text-xs text-gray-500 mb-4">
+                These age brackets and pricing methods apply globally when a tour package does not override them. Package-specific settings will take priority over these global defaults.
+            </p>
+            <div class="space-y-2">
+                <template x-for="(bracket, index) in brackets" :key="'global-bracket-' + index">
+                    <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1">Min Age</label>
+                            <input type="number" min="0" max="17" step="1" :name="'child_age_brackets[' + index + '][min_age]'" x-model="bracket.min_age" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1">Max Age</label>
+                            <input type="number" min="0" max="17" step="1" :name="'child_age_brackets[' + index + '][max_age]'" x-model="bracket.max_age" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1">Pricing Method</label>
+                            <select :name="'child_age_brackets[' + index + '][pricing_type]'" x-model="bracket.pricing_type" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold">
+                                <option value="fixed">Fixed Price (USD)</option>
+                                <option value="percentage">% of Adult Price</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1">Value ($ or %)</label>
+                            <input type="number" min="0" step="0.01" :name="'child_age_brackets[' + index + '][value]'" x-model="bracket.value" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-bold text-amber-800">
+                        </div>
+                        <div class="sm:col-span-2 pb-0.5">
+                            <button type="button" @click="removeBracket(index)" class="w-full px-3 py-2 rounded-lg border border-rose-300 text-rose-600 text-[10px] font-black uppercase tracking-wider hover:bg-rose-50">Remove</button>
+                        </div>
+                    </div>
+                </template>
+                <p x-show="brackets.length === 0" x-cloak class="text-[11px] text-gray-500 italic">No global child brackets configured; default global fallback applies.</p>
+            </div>
+            <button type="button" @click="addBracket()" class="mt-3 px-3 py-2 rounded-lg border border-amber-400 text-amber-700 text-[10px] font-black uppercase tracking-wider hover:bg-amber-50">+ Add Child Age Bracket</button>
+        </div>
+
         <h3 class="text-lg font-semibold text-gray-900 mb-6 mt-8">Currency Exchange Rates</h3>
 
         <div class="mb-6 p-4 border border-gray-100 rounded-xl bg-gray-50">

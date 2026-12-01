@@ -1457,7 +1457,7 @@
                                 </div>
                             @endforeach
                             <p class="px-3 py-1.5 text-[10px] leading-snug text-emerald-900/80 border-t border-emerald-100">
-                                {{ __('Applied automatically at checkout. Only paying travelers count toward the group size.') }}
+                                {{ __('Applied automatically at checkout. Only paying travelers count toward the group size. Rules follow the package selected during booking.') }}
                             </p>
                         </div>
                         @endif

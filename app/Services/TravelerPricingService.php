@@ -37,11 +37,11 @@ class TravelerPricingService
     /**
      * @return array<int, array{min_travelers: int, max_travelers: ?int, discount_percent: float}>
      */
-    public function groupTiersFor(?TourPackage $package = null): array
+    public function groupTiersFor(?object $package = null): array
     {
         $candidates = null;
 
-        if ($package && is_array($package->group_discount_tiers) && $package->group_discount_tiers !== []) {
+        if ($package && is_array($package->group_discount_tiers ?? null) && $package->group_discount_tiers !== []) {
             $candidates = $package->group_discount_tiers;
         }
 
@@ -61,50 +61,53 @@ class TravelerPricingService
         return $normalized !== [] ? $normalized : $this->normalizeGroupTiers(self::DEFAULT_GROUP_TIERS);
     }
 
-    public function groupDiscountEnabled(?TourPackage $package = null): bool
+    public function groupDiscountEnabled(?object $package = null): bool
     {
-        if ($package && $package->group_discount_enabled !== null) {
+        if ($package && isset($package->group_discount_enabled) && $package->group_discount_enabled !== null) {
             return (bool) $package->group_discount_enabled;
         }
 
         return $this->settingBoolean('group_discount_enabled', true);
     }
 
-    public function groupDiscountCombinesChildren(?TourPackage $package = null): bool
+    public function groupDiscountCombinesChildren(?object $package = null): bool
     {
-        if ($package && $package->group_discount_combines !== null) {
+        if ($package && isset($package->group_discount_combines) && $package->group_discount_combines !== null) {
             return (bool) $package->group_discount_combines;
         }
 
         return $this->settingBoolean('group_discount_combines_children', false);
     }
 
-    public function childPricingEnabled(?TourPackage $package = null): bool
+    public function childPricingEnabled(?object $package = null): bool
     {
-        if ($package && $package->child_pricing_enabled !== null) {
+        if ($package && isset($package->child_pricing_enabled) && $package->child_pricing_enabled !== null) {
             return (bool) $package->child_pricing_enabled;
+        }
+
+        if ($package && ((is_array($package->child_age_brackets ?? null) && $package->child_age_brackets !== []) || filled($package->child_price ?? null))) {
+            return true;
         }
 
         return $this->settingBoolean('child_pricing_enabled', false);
     }
 
     /**
-     * Child brackets in USD. A package's explicit brackets win. If none are
+     * Child brackets in USD. A package/model's explicit brackets win. If none are
      * stored but a legacy child_price exists, that explicitly configured price
-     * is used as a single bracket; a completely unconfigured package yields an
-     * empty list and checkout will ask for administrator configuration.
+     * is used as a single bracket; otherwise global settings or global fallback apply.
      *
      * @return array<int, array{min_age: int, max_age: int, pricing_type: string, value: float}>
      */
-    public function childAgeBrackets(?TourPackage $package = null): array
+    public function childAgeBrackets(?object $package = null): array
     {
         $candidates = null;
 
-        if ($package && is_array($package->child_age_brackets) && $package->child_age_brackets !== []) {
+        if ($package && is_array($package->child_age_brackets ?? null) && $package->child_age_brackets !== []) {
             $candidates = $package->child_age_brackets;
-        } elseif ($package && filled($package->child_price)) {
-            $min = $package->child_age_min !== null ? (int) $package->child_age_min : 0;
-            $max = $package->child_age_max !== null ? (int) $package->child_age_max : 12;
+        } elseif ($package && filled($package->child_price ?? null)) {
+            $min = isset($package->child_age_min) && $package->child_age_min !== null ? (int) $package->child_age_min : 0;
+            $max = isset($package->child_age_max) && $package->child_age_max !== null ? (int) $package->child_age_max : 12;
 
             $candidates = [[
                 'min_age' => $min,
@@ -134,7 +137,7 @@ class TravelerPricingService
      * @param  array<int, int|string|null>  $childAges
      * @return array<string, mixed>
      */
-    public function quote(?TourPackage $package, float $adultPrice, int $adults, array $childAges): array
+    public function quote(?object $package, float $adultPrice, int $adults, array $childAges): array
     {
         $adults = max(1, $adults);
         $adultPrice = max(0, round($adultPrice, 2));
@@ -253,7 +256,7 @@ class TravelerPricingService
      *
      * @return array<string, mixed>
      */
-    public function frontendConfig(?TourPackage $package, string $currency, float $adultDisplayPrice): array
+    public function frontendConfig(?object $package, string $currency, float $adultDisplayPrice): array
     {
         $brackets = $this->childAgeBrackets($package);
 

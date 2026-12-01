@@ -31,9 +31,11 @@ class Safari extends Model
         'availability_notes', 'min_age', 'max_age', 'languages_offered', 'safari_type',
         'seasonal_pricing', 'availability_dates', 'booking_deadline_days', 'sort_order', 'views_count',
         'location_name', 'latitude', 'longitude', 'pickup_locations', 'meeting_point', 'extras',
+        'child_age_brackets',
     ];
 
     protected $casts = [
+        'child_age_brackets' => 'array',
         'itinerary' => 'array',
         'inclusions' => 'array',
         'exclusions' => 'array',

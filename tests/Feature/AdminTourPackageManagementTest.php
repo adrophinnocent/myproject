@@ -982,11 +982,18 @@ class AdminTourPackageManagementTest extends TestCase
             'group_discount_enabled' => '0',
             'group_discount_combines_children' => '1',
             'child_pricing_enabled' => '0',
+            'group_discount_tiers' => [
+                ['min_travelers' => 1, 'max_travelers' => 1, 'discount_percent' => 0],
+                ['min_travelers' => 2, 'max_travelers' => '', 'discount_percent' => 11],
+            ],
         ])->assertRedirect(route('admin.settings.index'));
 
         $this->assertSame('0', Setting::get('group_discount_enabled'));
         $this->assertSame('1', Setting::get('group_discount_combines_children'));
         $this->assertSame('0', Setting::get('child_pricing_enabled'));
+        $globalTiers = json_decode((string) Setting::get('group_discount_tiers'), true);
+        $this->assertSame(11.0, (float) $globalTiers[1]['discount_percent']);
+        $this->assertNull($globalTiers[1]['max_travelers']);
     }
 
     public function test_admin_can_configure_group_discounts_and_child_age_brackets(): void

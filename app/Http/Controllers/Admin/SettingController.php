@@ -58,6 +58,15 @@ class SettingController extends Controller
             'map_background_upload' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
             'kilimanjaro_home_bg_upload' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'safari_highlights_img_upload' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'group_discount_tiers' => 'nullable|array',
+            'group_discount_tiers.*.min_travelers' => 'nullable|integer|min:1|max:1000',
+            'group_discount_tiers.*.max_travelers' => 'nullable|integer|min:1|max:1000',
+            'group_discount_tiers.*.discount_percent' => 'nullable|numeric|min:0|max:100',
+            'child_age_brackets' => 'nullable|array',
+            'child_age_brackets.*.min_age' => 'nullable|integer|min:0|max:17',
+            'child_age_brackets.*.max_age' => 'nullable|integer|min:0|max:17',
+            'child_age_brackets.*.pricing_type' => 'nullable|in:fixed,percentage',
+            'child_age_brackets.*.value' => 'nullable|numeric|min:0',
         ]);
 
         $fileKeys = ['logo', 'favicon', 'footer_logo', 'hero_video', 'gallery_banner', 'blog_banner', 'contact_banner', 'about_banner', 'home_footer_banner', 'map_background', 'featured_image', 'kilimanjaro_home_bg', 'safari_highlights'];
@@ -92,7 +101,14 @@ class SettingController extends Controller
                     Setting::set($key, $request->input($key));
                 }
             } elseif ($key !== '_token' && $key !== '_method' && ! str_ends_with($key, '_upload')) {
-                Setting::set($key, $value);
+                if ($key === 'group_discount_tiers' && is_array($value)) {
+                    Setting::set($key, json_encode(array_values($value)));
+                } elseif ($key === 'child_age_brackets' && is_array($value)) {
+                    $normalized = app(\App\Services\TravelerPricingService::class)->normalizeChildBrackets($value);
+                    Setting::set($key, json_encode($normalized));
+                } else {
+                    Setting::set($key, $value);
+                }
             }
         }
 
