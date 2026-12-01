@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\PackageItineraryDay;
 use App\Models\RoomType;
 use App\Models\Safari;
+use App\Models\Setting;
 use App\Models\Tour;
 use App\Models\TourPackage;
 use App\Models\User;
@@ -969,6 +970,81 @@ class AdminTourPackageManagementTest extends TestCase
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
+    public function test_admin_can_toggle_global_traveller_pricing_switches(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)->put(route('admin.settings.update'), [
+            'site_name' => 'Twina Safaris',
+            'site_email' => 'admin@example.com',
+            'site_phone' => '+255700000000',
+            'current_season' => 'peak',
+            'group_discount_enabled' => '0',
+            'group_discount_combines_children' => '1',
+            'child_pricing_enabled' => '0',
+        ])->assertRedirect(route('admin.settings.index'));
+
+        $this->assertSame('0', Setting::get('group_discount_enabled'));
+        $this->assertSame('1', Setting::get('group_discount_combines_children'));
+        $this->assertSame('0', Setting::get('child_pricing_enabled'));
+    }
+
+    public function test_admin_can_configure_group_discounts_and_child_age_brackets(): void
+    {
+        $admin = $this->createAdmin();
+        $tour = $this->createTour();
+
+        $this->actingAs($admin)->post(route('admin.tour-packages.store'), $this->packagePayload($tour, [
+            'name' => 'Configured Pricing Package',
+            'group_discount_mode' => 'enabled',
+            'group_discount_combines_mode' => 'disabled',
+            'group_discount_tiers' => [
+                ['min_travelers' => 1, 'max_travelers' => 1, 'discount_percent' => 0],
+                ['min_travelers' => 2, 'max_travelers' => 2, 'discount_percent' => 5],
+                ['min_travelers' => 3, 'max_travelers' => '', 'discount_percent' => 8],
+            ],
+            'child_pricing_mode' => 'enabled',
+            'child_age_brackets' => [
+                ['min_age' => 0, 'max_age' => 5, 'pricing_type' => 'percentage', 'value' => 50],
+                ['min_age' => 6, 'max_age' => 17, 'pricing_type' => 'fixed', 'value' => 400],
+            ],
+        ]))->assertRedirect(route('admin.tour-packages.index'));
+
+        $package = TourPackage::where('name', 'Configured Pricing Package')->firstOrFail();
+
+        $this->assertTrue((bool) $package->group_discount_enabled);
+        $this->assertFalse((bool) $package->group_discount_combines);
+        $this->assertTrue((bool) $package->child_pricing_enabled);
+        $this->assertCount(3, $package->group_discount_tiers);
+        $this->assertSame(8.0, (float) $package->group_discount_tiers[2]['discount_percent']);
+        $this->assertNull($package->group_discount_tiers[2]['max_travelers']);
+        $this->assertCount(2, $package->child_age_brackets);
+        $this->assertSame('fixed', $package->child_age_brackets[1]['pricing_type']);
+    }
+
+    public function test_admin_cannot_enable_child_pricing_without_brackets_or_overlap_ages(): void
+    {
+        $admin = $this->createAdmin();
+        $tour = $this->createTour();
+
+        $this->actingAs($admin)->post(route('admin.tour-packages.store'), $this->packagePayload($tour, [
+            'name' => 'Invalid Child Pricing',
+            'child_pricing_mode' => 'enabled',
+            'child_age_brackets' => [],
+        ]))->assertSessionHasErrors('child_age_brackets');
+
+        $this->actingAs($admin)->post(route('admin.tour-packages.store'), $this->packagePayload($tour, [
+            'name' => 'Overlapping Child Pricing',
+            'child_pricing_mode' => 'enabled',
+            'child_age_brackets' => [
+                ['min_age' => 0, 'max_age' => 8, 'pricing_type' => 'fixed', 'value' => 300],
+                ['min_age' => 8, 'max_age' => 17, 'pricing_type' => 'fixed', 'value' => 500],
+            ],
+        ]))->assertSessionHasErrors('child_age_brackets.1.min_age');
+
+        $this->assertSame(0, TourPackage::whereIn('name', ['Invalid Child Pricing', 'Overlapping Child Pricing'])->count());
+    }
+
     private function packagePayload(Tour $tour, array $overrides = []): array
     {
         return array_merge([

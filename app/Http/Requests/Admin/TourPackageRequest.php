@@ -60,6 +60,18 @@ class TourPackageRequest extends FormRequest
             'max_age' => ['nullable', 'integer', 'min:0', 'max:120'],
             'child_age_min' => ['nullable', 'integer', 'min:0', 'max:120'],
             'child_age_max' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'group_discount_mode' => ['nullable', Rule::in(['inherit', 'enabled', 'disabled'])],
+            'group_discount_combines_mode' => ['nullable', Rule::in(['inherit', 'enabled', 'disabled'])],
+            'group_discount_tiers' => ['nullable', 'array', 'max:20'],
+            'group_discount_tiers.*.min_travelers' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'group_discount_tiers.*.max_travelers' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'group_discount_tiers.*.discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'child_pricing_mode' => ['nullable', Rule::in(['inherit', 'enabled', 'disabled'])],
+            'child_age_brackets' => ['nullable', 'array', 'max:20'],
+            'child_age_brackets.*.min_age' => ['nullable', 'integer', 'min:0', 'max:17'],
+            'child_age_brackets.*.max_age' => ['nullable', 'integer', 'min:0', 'max:17'],
+            'child_age_brackets.*.pricing_type' => ['nullable', Rule::in(['fixed', 'percentage'])],
+            'child_age_brackets.*.value' => ['nullable', 'numeric', 'min:0'],
             'languages' => ['nullable'],
             'is_private' => ['nullable', 'boolean'],
             'accommodation_summary' => ['nullable', 'string'],
@@ -220,6 +232,7 @@ class TourPackageRequest extends FormRequest
             $this->validateRoomOptions($validator);
             $this->validateFaqs($validator);
             $this->validateDepartures($validator);
+            $this->validateTravellerPricing($validator);
             $this->validateBookedPackageParent($validator, $tourId, $safariId);
         });
     }
@@ -399,6 +412,147 @@ class TourPackageRequest extends FormRequest
     {
         foreach (['end_date', 'capacity', 'internal_notes'] as $field) {
             if (isset($departure[$field]) && trim((string) $departure[$field]) !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function validateTravellerPricing(Validator $validator): void
+    {
+        $groupRows = [];
+        foreach ((array) $this->input('group_discount_tiers', []) as $index => $tier) {
+            if (! is_array($tier)) {
+                continue;
+            }
+
+            $min = $tier['min_travelers'] ?? null;
+            $max = $tier['max_travelers'] ?? null;
+            $percent = $tier['discount_percent'] ?? null;
+            $hasContent = $this->hasAnyValue([$min, $max, $percent]);
+
+            if (! $hasContent) {
+                continue;
+            }
+
+            if (! is_numeric($min) || ! is_numeric($percent)) {
+                $validator->errors()->add(
+                    "group_discount_tiers.{$index}.min_travelers",
+                    'Each group-discount row needs a minimum traveler count and a discount percentage.',
+                );
+
+                continue;
+            }
+
+            $min = (int) $min;
+            $max = ($max === null || $max === '') ? null : (int) $max;
+
+            if ($max !== null && $max < $min) {
+                $validator->errors()->add(
+                    "group_discount_tiers.{$index}.max_travelers",
+                    'The maximum traveler count must be greater than or equal to the minimum.',
+                );
+            }
+
+            $groupRows[] = ['index' => $index, 'min' => $min, 'max' => $max];
+        }
+
+        usort($groupRows, static fn (array $a, array $b) => $a['min'] <=> $b['min']);
+
+        $previous = null;
+        foreach ($groupRows as $row) {
+            if ($previous !== null
+                && ($previous['max'] === null || $row['min'] <= $previous['max'])) {
+                $validator->errors()->add(
+                    "group_discount_tiers.{$row['index']}.min_travelers",
+                    'Group-discount traveler ranges must not overlap.',
+                );
+            }
+
+            $previous = $row;
+        }
+
+        if ($this->input('group_discount_mode') === 'enabled' && $groupRows === []) {
+            $validator->errors()->add(
+                'group_discount_tiers',
+                'Add at least one group-discount tier when package-specific group discounts are enabled.',
+            );
+        }
+
+        $childRows = [];
+        foreach ((array) $this->input('child_age_brackets', []) as $index => $bracket) {
+            if (! is_array($bracket)) {
+                continue;
+            }
+
+            $min = $bracket['min_age'] ?? null;
+            $max = $bracket['max_age'] ?? null;
+            $type = $bracket['pricing_type'] ?? 'fixed';
+            $value = $bracket['value'] ?? null;
+
+            if (! $this->hasAnyValue([$min, $max, $value])) {
+                continue;
+            }
+
+            if (! is_numeric($min) || ! is_numeric($max) || ! is_numeric($value)) {
+                $validator->errors()->add(
+                    "child_age_brackets.{$index}.min_age",
+                    'Each child-price row needs a minimum age, maximum age and price value.',
+                );
+
+                continue;
+            }
+
+            $min = (int) $min;
+            $max = (int) $max;
+
+            if ($max < $min) {
+                $validator->errors()->add(
+                    "child_age_brackets.{$index}.max_age",
+                    'The maximum age must be greater than or equal to the minimum age.',
+                );
+            }
+
+            if ($type === 'percentage' && (float) $value > 100) {
+                $validator->errors()->add(
+                    "child_age_brackets.{$index}.value",
+                    'A child percentage cannot exceed 100%.',
+                );
+            }
+
+            $childRows[] = ['index' => $index, 'min' => $min, 'max' => $max];
+        }
+
+        usort($childRows, static fn (array $a, array $b) => $a['min'] <=> $b['min']);
+
+        $previous = null;
+        foreach ($childRows as $row) {
+            if ($previous !== null && $row['min'] <= $previous['max']) {
+                $validator->errors()->add(
+                    "child_age_brackets.{$row['index']}.min_age",
+                    'Child age ranges must not overlap.',
+                );
+            }
+
+            $previous = $row;
+        }
+
+        if ($this->input('child_pricing_mode') === 'enabled' && $childRows === []) {
+            $validator->errors()->add(
+                'child_age_brackets',
+                'Add at least one child age bracket when package-specific child pricing is enabled.',
+            );
+        }
+    }
+
+    /**
+     * @param  array<int, mixed>  $values
+     */
+    private function hasAnyValue(array $values): bool
+    {
+        foreach ($values as $value) {
+            if ($value !== null && trim((string) $value) !== '') {
                 return true;
             }
         }

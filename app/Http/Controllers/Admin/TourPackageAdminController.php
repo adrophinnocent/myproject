@@ -12,6 +12,7 @@ use App\Models\RoomType;
 use App\Models\Safari;
 use App\Models\Tour;
 use App\Models\TourPackage;
+use App\Services\TravelerPricingService;
 use App\Support\TourPackageFormData;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -424,6 +425,28 @@ class TourPackageAdminController extends Controller
             'max_age' => $data['max_age'] ?? null,
             'child_age_min' => $data['child_age_min'] ?? null,
             'child_age_max' => $data['child_age_max'] ?? null,
+            'group_discount_enabled' => $this->tristate(
+                $data['group_discount_mode'] ?? null,
+                $package?->group_discount_enabled,
+            ),
+            'group_discount_combines' => $this->tristate(
+                $data['group_discount_combines_mode'] ?? null,
+                $package?->group_discount_combines,
+            ),
+            'group_discount_tiers' => array_key_exists('group_discount_tiers', $data)
+                ? $this->pricingRowsOrNull(
+                    app(TravelerPricingService::class)->normalizeGroupTiers($data['group_discount_tiers'] ?? [])
+                )
+                : $package?->group_discount_tiers,
+            'child_pricing_enabled' => $this->tristate(
+                $data['child_pricing_mode'] ?? null,
+                $package?->child_pricing_enabled,
+            ),
+            'child_age_brackets' => array_key_exists('child_age_brackets', $data)
+                ? $this->pricingRowsOrNull(
+                    app(TravelerPricingService::class)->normalizeChildBrackets($data['child_age_brackets'] ?? [])
+                )
+                : $package?->child_age_brackets,
             'languages' => $this->listOrNull($data['languages'] ?? null),
             'is_private' => $request->has('is_private')
                 ? $request->boolean('is_private')
@@ -927,6 +950,25 @@ class TourPackageAdminController extends Controller
         }
 
         return $value !== null;
+    }
+
+    /**
+     * Mode selects let a package inherit the global rule or override it.
+     * "inherit" stores NULL, which the pricing service reads as "use global".
+     */
+    private function tristate(mixed $mode, ?bool $fallback): ?bool
+    {
+        return match ($mode) {
+            'enabled' => true,
+            'disabled' => false,
+            'inherit' => null,
+            default => $fallback,
+        };
+    }
+
+    private function pricingRowsOrNull(array $rows): ?array
+    {
+        return $rows === [] ? null : array_values($rows);
     }
 
     private function nullIfBlank(mixed $value): mixed

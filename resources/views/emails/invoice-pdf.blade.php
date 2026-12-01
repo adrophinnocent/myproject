@@ -102,9 +102,9 @@
                         <span class="item-name">{{ $booking->bookable_item->title }}</span><br>
                         <small style="color: #666;">Standard Safari Package</small>
                     </td>
-                    <td>{{ $booking->formatted_price }}</td>
+                    <td>{{ $booking->formatted_total_price }}</td>
                     <td style="text-align: center;">1</td>
-                    <td style="text-align: right; font-weight: bold;">{{ $booking->formatted_price }}</td>
+                    <td style="text-align: right; font-weight: bold;">{{ $booking->formatted_total_price }}</td>
                 </tr>
                 <tr>
                     <td>
@@ -132,15 +132,15 @@
                 <table class="totals-table">
                     <tr>
                         <td class="total-label">Subtotal</td>
-                        <td class="total-value">{{ $booking->formatted_price }}</td>
+                        <td class="total-value">{{ $booking->formatted_total_price }}</td>
                     </tr>
                     <tr>
                         <td class="total-label">Tax Rate (0%)</td>
-                        <td class="total-value">$0.00</td>
+                        <td class="total-value">{{ $booking->currency_symbol }}0.00</td>
                     </tr>
                     <tr class="grand-total-row">
                         <td class="grand-total-label">TOTAL</td>
-                        <td class="grand-total-value">{{ $booking->formatted_price }}</td>
+                        <td class="grand-total-value">{{ $booking->formatted_total_price }}</td>
                     </tr>
                 </table>
             </div>

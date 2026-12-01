@@ -52,8 +52,9 @@
                 prevStep() { this.step = Math.max(1, this.step - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); },
                 adults: {{ old('number_of_adults', 1) }},
                 children: {{ old('number_of_children', 0) }},
+                childAges: @js($initialChildAges),
                 tourPrice: {{ \App\Helpers\Currency::convert((float) $tour->price) }},
-                childPrice: {{ \App\Helpers\Currency::convert((float) ($tour->child_price ?? ($tour->price * 0.7))) }},
+                fallbackPricing: @js($fallbackPricing),
                 depositPct: {{ $depositPercentage }},
                 pickupPoint: @js($selectedPickupLocation),
                 selectedPackageId: {{ !empty($selectedPackageId) ? (int) $selectedPackageId : 'null' }},
@@ -64,6 +65,16 @@
                 extrasList: @js($extras),
                 symbol: '{{ $symbol }}',
                 decimals: {{ $decimals }},
+                init() {
+                    this.$watch('children', value => this.syncChildAges(value));
+                    this.syncChildAges(this.children);
+                },
+                syncChildAges(count) {
+                    const total = Math.max(0, parseInt(count || 0));
+                    const ages = (this.childAges || []).slice(0, total);
+                    while (ages.length < total) ages.push('');
+                    this.childAges = ages;
+                },
                 money(amount) {
                     return this.symbol + Number(amount || 0).toLocaleString('en-US', {
                         minimumFractionDigits: this.decimals,
@@ -74,8 +85,69 @@
                 get activePackage() {
                     return (this.packageOptions || []).find(p => String(p.id) === String(this.selectedPackageId)) || null;
                 },
+                get activePricing() { return (this.activePackage && this.activePackage.pricing) || this.fallbackPricing || {}; },
                 get activeAdultPrice() { return this.activePackage ? parseFloat(this.activePackage.adult_price || 0) : this.tourPrice; },
-                get activeChildPrice() { return this.activePackage ? parseFloat(this.activePackage.child_price || 0) : this.childPrice; },
+                get childBrackets() { return (this.activePricing.child_pricing && this.activePricing.child_pricing.brackets) || []; },
+                get childPricingConfigured() {
+                    return !!(this.activePricing.child_pricing && this.activePricing.child_pricing.enabled && this.childBrackets.length);
+                },
+                get childPricingMissing() { return parseInt(this.children || 0) > 0 && !this.childPricingConfigured; },
+                childAgeOptions() {
+                    const ages = {};
+                    this.childBrackets.forEach(bracket => {
+                        for (let age = bracket.min_age; age <= bracket.max_age; age++) ages[age] = age;
+                    });
+                    return Object.keys(ages).map(Number).sort((a, b) => a - b);
+                },
+                bracketForAge(age) {
+                    if (age === '' || age === null || age === undefined) return null;
+                    const value = parseInt(age);
+                    if (Number.isNaN(value)) return null;
+                    return this.childBrackets.find(bracket => value >= bracket.min_age && value <= bracket.max_age) || null;
+                },
+                childLine(age) {
+                    const bracket = this.bracketForAge(age);
+                    if (!bracket) return null;
+                    const price = bracket.pricing_type === 'percentage'
+                        ? (this.activeAdultPrice * parseFloat(bracket.value || 0)) / 100
+                        : parseFloat(bracket.value || 0);
+                    const rounded = Math.max(0, Math.round(price * 100) / 100);
+                    return { age: parseInt(age), price: rounded, paying: rounded > 0 };
+                },
+                get childLines() {
+                    return (this.childAges || []).map(age => this.childLine(age));
+                },
+                get childSubtotal() {
+                    return this.childLines.reduce((sum, line) => sum + (line ? line.price : 0), 0);
+                },
+                get payingChildren() {
+                    return this.childLines.filter(line => line && line.paying).length;
+                },
+                get childPricingIncomplete() {
+                    return parseInt(this.children || 0) > 0 && (this.childPricingMissing || this.childLines.some(line => !line));
+                },
+                get adultSubtotal() { return parseInt(this.adults || 0) * this.activeAdultPrice; },
+                get payingTravelers() { return parseInt(this.adults || 0) + this.payingChildren; },
+                get groupDiscountEnabled() { return !!(this.activePricing.group_discount && this.activePricing.group_discount.enabled); },
+                get groupTiers() { return (this.activePricing.group_discount && this.activePricing.group_discount.tiers) || []; },
+                get groupTier() {
+                    if (!this.groupDiscountEnabled) return null;
+                    return this.groupTiers.find(tier =>
+                        this.payingTravelers >= tier.min_travelers
+                        && (tier.max_travelers === null || this.payingTravelers <= tier.max_travelers)
+                    ) || null;
+                },
+                get groupDiscountPercentage() { return this.groupTier ? parseFloat(this.groupTier.discount_percent || 0) : 0; },
+                get groupDiscountCombinesChildren() {
+                    return !!(this.activePricing.group_discount && this.activePricing.group_discount.combines);
+                },
+                get groupDiscountAmount() {
+                    const base = this.adultSubtotal + (this.groupDiscountCombinesChildren ? this.childSubtotal : 0);
+                    return Math.max(0, (base * this.groupDiscountPercentage) / 100);
+                },
+                get travelerTotal() {
+                    return Math.max(0, this.adultSubtotal + this.childSubtotal - this.groupDiscountAmount);
+                },
                 get roomSupplement() {
                     if (!this.selectedRoomTypeId) return 0;
                     const pkg = this.activePackage;
@@ -84,10 +156,7 @@
                     }
                     return parseFloat((this.roomSupplements || {})[this.selectedRoomTypeId] || 0);
                 },
-                get baseCost() {
-                    return (parseInt(this.adults || 0) * this.activeAdultPrice)
-                        + (parseInt(this.children || 0) * this.activeChildPrice);
-                },
+                get baseCost() { return this.adultSubtotal + this.childSubtotal; },
                 findExtra(id) {
                     return (this.extrasList || []).find(e => String(e.id) === String(id) || e.name === id) || null;
                 },
@@ -140,7 +209,7 @@
                     return this.selectedExtraLines.reduce((sum, line) => sum + line.lineTotal, 0);
                 },
                 get countSelectedExtras() { return this.selectedExtraLines.length; },
-                get totalPrice() { return this.baseCost + this.roomSupplement + this.extrasCost; },
+                get totalPrice() { return this.travelerTotal + this.roomSupplement + this.extrasCost; },
                 get depositRequired() { return (this.totalPrice * this.depositPct) / 100; },
                 get balanceDue() { return Math.max(0, this.totalPrice - this.depositRequired); }
             }">
@@ -211,6 +280,59 @@
                                     <label for="number_of_children" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('No. of Children') }}</label>
                                     <input id="number_of_children" type="number" name="number_of_children" min="0" x-model="children" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">
                                 </div>
+                            </div>
+
+                            {{-- One age selector per child. Each age is priced from the
+                                 package's trusted bracket configuration. --}}
+                            <template x-if="parseInt(children || 0) > 0">
+                                <div class="mt-6 rounded-2xl border border-gray-200 bg-gray-50/70 p-5">
+                                    <p class="text-xs font-bold text-gray-600 uppercase tracking-widest mb-3">{{ __('Child ages') }}</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <template x-for="(age, index) in childAges" :key="index">
+                                            <div>
+                                                <label :for="'child_age_' + index" class="block text-[11px] font-bold text-gray-500 mb-1" x-text="'{{ __('Child') }} ' + (index + 1)"></label>
+                                                <select :id="'child_age_' + index" :name="'children_ages[' + index + ']'" x-model="childAges[index]"
+                                                        class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500">
+                                                    <option value="">{{ __('Select age') }}</option>
+                                                    <template x-for="option in childAgeOptions()" :key="option">
+                                                        <option :value="option" x-text="option + ' {{ __('years') }}'"></option>
+                                                    </template>
+                                                </select>
+                                                <p class="mt-1 text-[11px] font-semibold"
+                                                   :class="childLine(age) ? 'text-emerald-700' : 'text-amber-700'"
+                                                   x-text="childLine(age) ? money(childLine(age).price) : (childPricingMissing ? '{{ __('Pricing not configured') }}' : '{{ __('Select an age') }}')"></p>
+                                            </div>
+                                        </template>
+                                    </div>
+                                    <p x-show="childPricingMissing" x-cloak class="mt-3 text-xs font-semibold text-amber-800 leading-relaxed">
+                                        {{ __('Child pricing has not been configured for this package. Please contact our administrator before booking so we can confirm the correct child rate.') }}
+                                    </p>
+                                    <p x-show="!childPricingMissing && childPricingIncomplete" x-cloak class="mt-3 text-xs font-semibold text-amber-800 leading-relaxed">
+                                        {{ __('Select an age for every child. If an age has no configured rate, please contact our administrator.') }}
+                                    </p>
+                                    @error('children_ages')<p class="mt-2 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                                    @error('children_ages.*')<p class="mt-2 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                                </div>
+                            </template>
+
+                            {{-- Group discount rules are configured by the administrator;
+                                 the table is informational and never per-person pricing. --}}
+                            <div x-show="groupDiscountEnabled && groupTiers.length" x-cloak class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
+                                <p class="sm:col-span-2 text-xs font-black uppercase tracking-widest text-emerald-800">{{ __('Group discount') }}</p>
+                                <template x-for="tier in groupTiers" :key="tier.min_travelers + '-' + (tier.max_travelers || 'plus')">
+                                    <div class="flex items-center justify-between rounded-lg bg-white/80 border border-emerald-100 px-3 py-2 text-xs">
+                                        <span class="font-semibold text-gray-700" x-text="tier.max_travelers === null
+                                            ? tier.min_travelers + '+ {{ __('travelers') }}'
+                                            : (tier.min_travelers === tier.max_travelers
+                                                ? tier.min_travelers + ' {{ __('traveler') }}'
+                                                : tier.min_travelers + '-' + tier.max_travelers + ' {{ __('travelers') }}')"></span>
+                                        <span class="font-black text-emerald-800" x-text="Number(tier.discount_percent).toFixed(0) + '%'"></span>
+                                    </div>
+                                </template>
+                                <p class="sm:col-span-2 text-[11px] font-medium text-emerald-900/80">
+                                    <span x-show="!groupDiscountCombinesChildren">{{ __('Only paying travelers count toward the group size. The discount is applied once to the adult subtotal after child pricing.') }}</span>
+                                    <span x-show="groupDiscountCombinesChildren">{{ __('Only paying travelers count toward the group size. The discount is applied once to the adult and paying child subtotals after child pricing.') }}</span>
+                                </p>
                             </div>
                         </div>
 
@@ -577,10 +699,32 @@
                                         <dt class="text-gray-500 font-medium">{{ __('Guests') }}</dt>
                                         <dd class="font-bold text-gray-900" x-text="adults + ' {{ __('Adults') }}, ' + children + ' {{ __('Children') }}'">{{ old('number_of_adults', 1) }} {{ __('Adults') }}, {{ old('number_of_children', 0) }} {{ __('Children') }}</dd>
                                     </div>
+                                    <template x-if="parseInt(children || 0) > 0">
+                                        <div class="flex justify-between gap-4 px-5 py-3">
+                                            <dt class="text-gray-500 font-medium">{{ __('Child ages') }}</dt>
+                                            <dd class="font-bold text-gray-900 text-right" x-text="childAges.map((age, index) => (age === '' ? '{{ __('Not selected') }}' : age)).join(', ')"></dd>
+                                        </div>
+                                    </template>
                                     <div class="flex justify-between gap-4 px-5 py-3">
                                         <dt class="text-gray-500 font-medium">{{ __('Pickup Location') }}</dt>
                                         <dd class="font-bold text-gray-900" x-text="pickupPoint">{{ $selectedPickupLocation }}</dd>
                                     </div>
+                                    <div class="flex justify-between gap-4 px-5 py-3">
+                                        <dt class="text-gray-500 font-medium">{{ __('Adult subtotal') }}</dt>
+                                        <dd class="font-bold text-gray-900" x-text="money(adultSubtotal)"></dd>
+                                    </div>
+                                    <template x-if="parseInt(children || 0) > 0">
+                                        <div class="flex justify-between gap-4 px-5 py-3">
+                                            <dt class="text-gray-500 font-medium">{{ __('Child subtotal') }}</dt>
+                                            <dd class="font-bold text-gray-900" x-text="money(childSubtotal)"></dd>
+                                        </div>
+                                    </template>
+                                    <template x-if="groupDiscountAmount > 0">
+                                        <div class="flex justify-between gap-4 px-5 py-3 text-emerald-800">
+                                            <dt class="font-semibold">{{ __('Group discount') }} (<span x-text="Number(groupDiscountPercentage).toFixed(0)"></span>%)</dt>
+                                            <dd class="font-bold" x-text="'-' + money(groupDiscountAmount)"></dd>
+                                        </div>
+                                    </template>
                                     <div class="flex justify-between gap-4 px-5 py-3">
                                         <dt class="text-gray-500 font-medium">{{ __('Estimated Total') }}</dt>
                                         <dd class="font-bold text-gray-900" x-text="money(totalPrice)">{{ $symbol }}{{ number_format($initialTotal, $decimals) }}</dd>
@@ -642,7 +786,7 @@
                             </div>
                             <div class="flex flex-col sm:flex-row gap-4">
                                 <button type="button" @click="prevStep()" class="px-8 py-5 rounded-2xl font-bold border border-gray-200 text-gray-600 hover:border-gold-500">{{ __('Back to Customer Information') }}</button>
-                                <button type="submit" class="flex-1 btn-gold py-5 rounded-2xl font-bold text-lg shadow-xl shadow-gold-500/20">
+                                <button type="submit" :disabled="childPricingIncomplete" class="flex-1 btn-gold py-5 rounded-2xl font-bold text-lg shadow-xl shadow-gold-500/20 disabled:opacity-50 disabled:cursor-not-allowed">
                                     {{ __('Submit Booking Request') }}
                                 </button>
                             </div>
@@ -690,9 +834,39 @@
 
                         <div class="py-6 border-t border-b border-gray-100 space-y-3">
                             <div class="flex justify-between items-center text-sm text-gray-600 font-medium">
-                                <span>{{ __('Base Tour Price') }}</span>
-                                <span class="font-bold text-gray-900" x-text="money(baseCost)"></span>
+                                <span>
+                                    {{ __('Adult subtotal') }}
+                                    (<span x-text="adults"></span> × <span x-text="money(activeAdultPrice)"></span>)
+                                </span>
+                                <span class="font-bold text-gray-900" x-text="money(adultSubtotal)"></span>
                             </div>
+
+                            <template x-if="parseInt(children || 0) > 0">
+                                <div class="space-y-2">
+                                    <template x-for="(age, index) in childAges" :key="'summary-' + index">
+                                        <div class="flex justify-between items-center text-xs text-stone-600 font-medium">
+                                            <span x-text="'{{ __('Child') }} ' + (index + 1) + (age !== '' ? ' ({{ __('age') }} ' + age + ')' : '')"></span>
+                                            <span class="font-bold text-stone-700" x-text="childLine(age) ? money(childLine(age).price) : '{{ __('Not configured') }}'"></span>
+                                        </div>
+                                    </template>
+                                    <div x-show="!childPricingConfigured" class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-semibold text-amber-800 leading-relaxed">
+                                        {{ __('Child pricing has not been configured for this package. Please contact our administrator before booking.') }}
+                                    </div>
+                                    <div class="flex justify-between items-center text-sm text-gray-600 font-medium pt-1">
+                                        <span>{{ __('Child subtotal') }}</span>
+                                        <span class="font-bold text-gray-900" x-text="money(childSubtotal)"></span>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <div x-show="groupDiscountAmount > 0" class="flex justify-between items-center text-sm text-emerald-800 font-semibold">
+                                <span>{{ __('Group discount') }} (<span x-text="Number(groupDiscountPercentage).toFixed(0)"></span>%)</span>
+                                <span class="font-bold" x-text="'-' + money(groupDiscountAmount)"></span>
+                            </div>
+                            <div x-show="groupDiscountAmount > 0" class="text-[11px] text-emerald-800/80 font-medium pl-0.5">
+                                {{ __('Group size') }}: <span x-text="payingTravelers"></span> {{ __('paying travelers') }}
+                            </div>
+
                             <div x-show="roomSupplement > 0" class="flex justify-between items-center text-sm text-stone-600 font-medium">
                                 <span>{{ __('Room Supplement') }}</span>
                                 <span class="font-bold text-stone-700" x-text="money(roomSupplement)"></span>

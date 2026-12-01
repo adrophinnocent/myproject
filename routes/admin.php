@@ -308,6 +308,20 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () 
 
     // Brochure Leads & Lead Capture Management
     Route::get('/brochure-leads/export', [BrochureLeadController::class, 'export'])->name('admin.brochure-leads.export');
+
+    // Day Trips Management (9-Tab Editor & Price Engine)
+    Route::resource('/day-trips', \App\Http\Controllers\Admin\DayTripController::class)->except(['destroy'])->names([
+        'index' => 'admin.day-trips.index',
+        'create' => 'admin.day-trips.create',
+        'store' => 'admin.day-trips.store',
+        'show' => 'admin.day-trips.show',
+        'edit' => 'admin.day-trips.edit',
+        'update' => 'admin.day-trips.update',
+    ]);
+    Route::post('/day-trips/{tour}/publish', [\App\Http\Controllers\Admin\DayTripController::class, 'publish'])->name('admin.day-trips.publish');
+    Route::post('/day-trips/{tour}/duplicate', [\App\Http\Controllers\Admin\DayTripController::class, 'duplicate'])->name('admin.day-trips.duplicate');
+    Route::post('/day-trips/{tour}/archive', [\App\Http\Controllers\Admin\DayTripController::class, 'archive'])->name('admin.day-trips.archive');
+    Route::post('/day-trips/{tour}/calculate-quote', [\App\Http\Controllers\Admin\DayTripController::class, 'calculateQuote'])->name('admin.day-trips.calculate-quote');
     Route::get('/brochure-leads', [BrochureLeadController::class, 'index'])->name('admin.brochure-leads.index');
     Route::get('/brochure-leads/{brochureLead}', [BrochureLeadController::class, 'show'])->name('admin.brochure-leads.show');
     Route::patch('/brochure-leads/{brochureLead}/status', [BrochureLeadController::class, 'updateStatus'])->name('admin.brochure-leads.update-status');

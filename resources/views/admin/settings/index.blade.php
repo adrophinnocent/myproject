@@ -259,6 +259,45 @@
             </div>
         </div>
 
+        <h3 class="text-lg font-semibold text-gray-900 mb-6 mt-8">Traveller Pricing Defaults</h3>
+
+        <div class="mb-6 p-4 border border-gray-100 rounded-xl bg-gray-50 space-y-4">
+            <p class="text-xs text-gray-500">
+                These defaults apply to packages that inherit them. Each package can override the switches
+                and edit its own group tiers and child age brackets on the package Pricing tab.
+            </p>
+
+            <label class="flex items-start gap-3 cursor-pointer">
+                <input type="hidden" name="group_discount_enabled" value="0">
+                <input type="checkbox" name="group_discount_enabled" value="1" class="mt-0.5 w-4 h-4 text-amber-600 rounded border-gray-300"
+                       {{ \App\Models\Setting::get('group_discount_enabled', '1') ? 'checked' : '' }}>
+                <span>
+                    <span class="block text-sm font-semibold text-gray-800">Enable group discounts by default</span>
+                    <span class="block text-xs text-gray-500">Applies the configured tiers automatically. Only paying travellers count toward the group size.</span>
+                </span>
+            </label>
+
+            <label class="flex items-start gap-3 cursor-pointer">
+                <input type="hidden" name="group_discount_combines_children" value="0">
+                <input type="checkbox" name="group_discount_combines_children" value="1" class="mt-0.5 w-4 h-4 text-amber-600 rounded border-gray-300"
+                       {{ \App\Models\Setting::get('group_discount_combines_children', '0') ? 'checked' : '' }}>
+                <span>
+                    <span class="block text-sm font-semibold text-gray-800">Combine group discounts with paid child subtotals</span>
+                    <span class="block text-xs text-gray-500">When off, the group discount applies to the adult subtotal only. Free children are never discounted twice.</span>
+                </span>
+            </label>
+
+            <label class="flex items-start gap-3 cursor-pointer">
+                <input type="hidden" name="child_pricing_enabled" value="0">
+                <input type="checkbox" name="child_pricing_enabled" value="1" class="mt-0.5 w-4 h-4 text-amber-600 rounded border-gray-300"
+                       {{ \App\Models\Setting::get('child_pricing_enabled', '0') ? 'checked' : '' }}>
+                <span>
+                    <span class="block text-sm font-semibold text-gray-800">Enable child age pricing by default</span>
+                    <span class="block text-xs text-gray-500">Off by default: a package without configured age brackets asks the guest to contact an administrator instead of guessing a child price.</span>
+                </span>
+            </label>
+        </div>
+
         <h3 class="text-lg font-semibold text-gray-900 mb-6 mt-8">Currency Exchange Rates</h3>
 
         <div class="mb-6 p-4 border border-gray-100 rounded-xl bg-gray-50">

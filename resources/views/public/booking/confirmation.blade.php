@@ -100,6 +100,42 @@
             <div>
                 <h3 class="font-display text-xl font-bold text-stone-900 mb-4">{{ __('Financial Summary') }}</h3>
                 <div class="bg-stone-50 rounded-2xl p-6 border border-stone-200/80 space-y-3 text-sm">
+                    @if($booking->adult_subtotal !== null)
+                        @php
+                            $breakdown = is_array($booking->pricing_breakdown) ? $booking->pricing_breakdown : [];
+                            $childPricing = is_array($breakdown['children'] ?? null) ? $breakdown['children'] : [];
+                        @endphp
+                        <div class="flex justify-between items-center text-stone-700">
+                            <span>{{ __('Adult subtotal') }} ({{ $booking->number_of_adults }} × {{ $booking->currency_symbol }}{{ number_format((float) ($breakdown['adult_unit_price'] ?? 0), 2) }})</span>
+                            <span class="font-bold text-stone-900">{{ $booking->currency_symbol }}{{ number_format((float) $booking->adult_subtotal, 2) }}</span>
+                        </div>
+                        @if($booking->number_of_children > 0)
+                            <div class="space-y-1.5 rounded-xl bg-white/70 border border-stone-200/60 px-3 py-2.5">
+                                @foreach($childPricing as $index => $child)
+                                    <div class="flex justify-between items-center text-xs text-stone-600">
+                                        <span>{{ __('Child') }} {{ $index + 1 }} ({{ __('age') }} {{ $child['age'] ?? ($booking->children_ages[$index] ?? '?') }})</span>
+                                        <span class="font-semibold text-stone-800">{{ $booking->currency_symbol }}{{ number_format((float) ($child['price'] ?? 0), 2) }}</span>
+                                    </div>
+                                @endforeach
+                                <div class="flex justify-between items-center text-xs text-stone-700 pt-2 border-t border-stone-200/70 font-semibold">
+                                    <span>{{ __('Child subtotal') }}</span>
+                                    <span>{{ $booking->currency_symbol }}{{ number_format((float) $booking->child_subtotal, 2) }}</span>
+                                </div>
+                            </div>
+                        @endif
+                        @if((float) $booking->group_discount_amount > 0)
+                            <div class="flex justify-between items-center text-emerald-800">
+                                <span>{{ __('Group discount') }} ({{ rtrim(rtrim(number_format((float) $booking->group_discount_percentage, 2, '.', ''), '0'), '.') }}%)</span>
+                                <span class="font-bold">−{{ $booking->currency_symbol }}{{ number_format((float) $booking->group_discount_amount, 2) }}</span>
+                            </div>
+                        @endif
+                        @if((float) $booking->room_supplement_amount > 0)
+                            <div class="flex justify-between items-center text-stone-700">
+                                <span>{{ __('Room supplement') }}</span>
+                                <span class="font-semibold">{{ $booking->currency_symbol }}{{ number_format((float) $booking->room_supplement_amount, 2) }}</span>
+                            </div>
+                        @endif
+                    @endif
                     <div class="flex justify-between items-center text-stone-700">
                         <span>{{ __('Estimated Total Price') }}</span>
                         <span class="font-bold text-stone-900 text-base">{{ $booking->formatted_total_price }}</span>

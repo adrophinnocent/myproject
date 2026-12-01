@@ -48,6 +48,11 @@
     'coverPreview' => $formData['coverPreview'],
     'localeKeys' => array_keys($translationLocales),
     'firstLocale' => $firstTranslationLocale,
+    'groupDiscountMode' => $formData['groupDiscountMode'],
+    'groupDiscountCombinesMode' => $formData['groupDiscountCombinesMode'],
+    'childPricingMode' => $formData['childPricingMode'],
+    'groupTiers' => $formData['groupTiers'],
+    'childBrackets' => $formData['childBrackets'],
 ]))" class="space-y-6">
     @csrf
     @if($method !== 'POST')
@@ -938,6 +943,119 @@
 
         <div class="{{ $sectionClass }}">
             <div>
+                <h3 class="font-serif text-xl text-white">Traveller pricing rules</h3>
+                <p class="{{ $helpClass }}">These rules are applied by the booking engine and mirrored in the public calculator. Group discounts use paying travellers only; free infants never increase the group size.</p>
+            </div>
+
+            @error('group_discount_tiers')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+            @error('child_age_brackets')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="group_discount_mode">Group discounts</label>
+                    <select id="group_discount_mode" name="group_discount_mode" class="{{ $inputClass }}">
+                        <option value="inherit" @selected(old('group_discount_mode', $formData['groupDiscountMode']) === 'inherit')>Inherit global setting</option>
+                        <option value="enabled" @selected(old('group_discount_mode', $formData['groupDiscountMode']) === 'enabled')>Enabled for this package</option>
+                        <option value="disabled" @selected(old('group_discount_mode', $formData['groupDiscountMode']) === 'disabled')>Disabled for this package</option>
+                    </select>
+                    @error('group_discount_mode')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="group_discount_combines_mode">Combine with child pricing</label>
+                    <select id="group_discount_combines_mode" name="group_discount_combines_mode" class="{{ $inputClass }}">
+                        <option value="inherit" @selected(old('group_discount_combines_mode', $formData['groupDiscountCombinesMode']) === 'inherit')>Inherit global setting</option>
+                        <option value="enabled" @selected(old('group_discount_combines_mode', $formData['groupDiscountCombinesMode']) === 'enabled')>Apply to adult and paid child subtotals</option>
+                        <option value="disabled" @selected(old('group_discount_combines_mode', $formData['groupDiscountCombinesMode']) === 'disabled')>Apply to the adult subtotal only</option>
+                    </select>
+                    @error('group_discount_combines_mode')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="child_pricing_mode">Child age pricing</label>
+                    <select id="child_pricing_mode" name="child_pricing_mode" class="{{ $inputClass }}">
+                        <option value="inherit" @selected(old('child_pricing_mode', $formData['childPricingMode']) === 'inherit')>Inherit global setting</option>
+                        <option value="enabled" @selected(old('child_pricing_mode', $formData['childPricingMode']) === 'enabled')>Enabled for this package</option>
+                        <option value="disabled" @selected(old('child_pricing_mode', $formData['childPricingMode']) === 'disabled')>Disabled for this package</option>
+                    </select>
+                    @error('child_pricing_mode')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-white/10 bg-[#061812]/50 p-4 sm:p-5 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[11px] font-black uppercase tracking-widest text-amber-300/80">Group discount tiers</p>
+                        <p class="{{ $helpClass }}">Minimum/maximum paying travellers and percentage off. Leave maximum blank for “and above”.</p>
+                    </div>
+                    <button type="button" @click="addGroupTier()" class="px-3 py-2 rounded-lg border border-amber-400/40 text-amber-200 text-[10px] font-black uppercase tracking-wider hover:bg-amber-500/10">+ Add tier</button>
+                </div>
+
+                <div class="space-y-2">
+                    <template x-for="(tier, index) in groupTiers" :key="'group-tier-' + index">
+                        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+                            <div class="sm:col-span-3">
+                                <label class="{{ $labelClass }}">Min travellers</label>
+                                <input type="number" min="1" step="1" :name="'group_discount_tiers[' + index + '][min_travelers]'" x-model="tier.min_travelers" class="{{ $inputClass }}">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="{{ $labelClass }}">Max travellers</label>
+                                <input type="number" min="1" step="1" placeholder="No limit" :name="'group_discount_tiers[' + index + '][max_travelers]'" x-model="tier.max_travelers" class="{{ $inputClass }}">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="{{ $labelClass }}">Discount %</label>
+                                <input type="number" min="0" max="100" step="0.01" :name="'group_discount_tiers[' + index + '][discount_percent]'" x-model="tier.discount_percent" class="{{ $inputClass }}">
+                            </div>
+                            <div class="sm:col-span-3 pb-0.5">
+                                <button type="button" @click="removeGroupTier(index)" class="w-full px-3 py-2.5 rounded-lg border border-rose-400/30 text-rose-300 text-[10px] font-black uppercase tracking-wider hover:bg-rose-500/10">Remove</button>
+                            </div>
+                        </div>
+                    </template>
+                    <p x-show="groupTiers.length === 0" x-cloak class="text-[11px] text-amber-200/80">No package tiers: the global tiers or built-in defaults apply when group discounts are enabled.</p>
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-white/10 bg-[#061812]/50 p-4 sm:p-5 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[11px] font-black uppercase tracking-widest text-amber-300/80">Child age brackets</p>
+                        <p class="{{ $helpClass }}">Each child is priced by age. Use a fixed USD amount or a percentage of the adult price. Paid children count toward group size; 0% brackets are free and do not.</p>
+                    </div>
+                    <button type="button" @click="addChildBracket()" class="px-3 py-2 rounded-lg border border-amber-400/40 text-amber-200 text-[10px] font-black uppercase tracking-wider hover:bg-amber-500/10">+ Add bracket</button>
+                </div>
+
+                <div class="space-y-2">
+                    <template x-for="(bracket, index) in childBrackets" :key="'child-bracket-' + index">
+                        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+                            <div class="sm:col-span-2">
+                                <label class="{{ $labelClass }}">Min age</label>
+                                <input type="number" min="0" max="17" step="1" :name="'child_age_brackets[' + index + '][min_age]'" x-model="bracket.min_age" class="{{ $inputClass }}">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="{{ $labelClass }}">Max age</label>
+                                <input type="number" min="0" max="17" step="1" :name="'child_age_brackets[' + index + '][max_age]'" x-model="bracket.max_age" class="{{ $inputClass }}">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="{{ $labelClass }}">Pricing type</label>
+                                <select :name="'child_age_brackets[' + index + '][pricing_type]'" x-model="bracket.pricing_type" class="{{ $inputClass }}">
+                                    <option value="fixed">Fixed amount</option>
+                                    <option value="percentage">% of adult price</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="{{ $labelClass }}">Value</label>
+                                <input type="number" min="0" step="0.01" :name="'child_age_brackets[' + index + '][value]'" x-model="bracket.value" class="{{ $inputClass }}">
+                            </div>
+                            <div class="sm:col-span-2 pb-0.5">
+                                <button type="button" @click="removeChildBracket(index)" class="w-full px-2 py-2.5 rounded-lg border border-rose-400/30 text-rose-300 text-[10px] font-black uppercase tracking-wider hover:bg-rose-500/10">Remove</button>
+                            </div>
+                        </div>
+                    </template>
+                    <p x-show="childBrackets.length === 0" x-cloak class="text-[11px] text-amber-200/80">No age brackets. If child pricing is enabled (here or globally), checkout will ask the guest to contact an administrator until brackets are added.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="{{ $sectionClass }}">
+            <div>
                 <h3 class="font-serif text-xl text-white">Policies</h3>
                 <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour where available.</p>
             </div>
@@ -1306,6 +1424,24 @@ function packageEditor(config) {
         mealsCost: {{ (float) old('meals_cost', $tourPackage?->meals_cost ?? 0) }},
         transfersCost: {{ (float) old('transfers_cost', $tourPackage?->transfers_cost ?? 0) }},
         otherCost: {{ (float) old('other_costs', $tourPackage?->other_costs ?? 0) }},
+        groupDiscountMode: @js($formData['groupDiscountMode']),
+        groupDiscountCombinesMode: @js($formData['groupDiscountCombinesMode']),
+        childPricingMode: @js($formData['childPricingMode']),
+        groupTiers: @js($formData['groupTiers']),
+        childBrackets: @js($formData['childBrackets']),
+
+        addGroupTier() {
+            this.groupTiers.push({ min_travelers: '', max_travelers: '', discount_percent: '' });
+        },
+        removeGroupTier(index) {
+            this.groupTiers.splice(index, 1);
+        },
+        addChildBracket() {
+            this.childBrackets.push({ min_age: '', max_age: '', pricing_type: 'fixed', value: '' });
+        },
+        removeChildBracket(index) {
+            this.childBrackets.splice(index, 1);
+        },
 
         init() {
             this.itineraryDays.forEach((day) => {

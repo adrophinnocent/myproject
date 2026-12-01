@@ -96,6 +96,12 @@ Route::get('/{guide}.md', [MarkdownController::class, 'guide'])
 
 // Public Routes
 Route::get('/tours', [TourController::class, 'index'])->name('tours.index');
+
+// Public Day Trips Routes
+Route::get('/day-trips', [\App\Http\Controllers\Public\DayTripController::class, 'index'])->name('day-trips.index');
+Route::get('/day-trips/{slug}', [\App\Http\Controllers\Public\DayTripController::class, 'show'])->name('day-trips.show');
+Route::get('/day-trips/{slug}/availability', [\App\Http\Controllers\Public\DayTripController::class, 'availability'])->name('day-trips.availability');
+Route::post('/day-trips/{slug}/quote', [\App\Http\Controllers\Public\DayTripController::class, 'quote'])->name('day-trips.quote');
 // Legacy alias: 301 to the single preferred listing URL to avoid duplicate content.
 Route::get('/itineraries', function () {
     $query = request()->getQueryString();

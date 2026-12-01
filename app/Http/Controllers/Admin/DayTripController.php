@@ -1,0 +1,428 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\Destination;
+use App\Models\Tour;
+use App\Models\TourAvailability;
+use App\Models\TourBlackoutDate;
+use App\Models\TourExtra;
+use App\Models\TourInclusion;
+use App\Models\TourItineraryStop;
+use App\Models\TourPriceTier;
+use App\Services\PricingEngine;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+class DayTripController extends Controller
+{
+    protected PricingEngine $pricingEngine;
+
+    public function __construct(PricingEngine $pricingEngine)
+    {
+        $this->pricingEngine = $pricingEngine;
+    }
+
+    public function index(Request $request)
+    {
+        $query = Tour::dayTrips()->with(['category', 'destination']);
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%")
+                    ->orWhere('departure_location', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            if ($request->status === 'published') {
+                $query->where('is_published', true);
+            } elseif ($request->status === 'draft') {
+                $query->where('is_published', false);
+            }
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        $tours = $query->latest()->paginate(15)->withQueryString();
+
+        $totalTours = Tour::dayTrips()->count();
+        $publishedCount = Tour::dayTrips()->where('is_published', true)->count();
+        $draftCount = Tour::dayTrips()->where('is_published', false)->count();
+        $avgPrice = (float) (Tour::dayTrips()->avg('price') ?? 0);
+        $categories = Category::orderBy('name')->get();
+
+        return view('admin.day-trips.index', compact(
+            'tours',
+            'totalTours',
+            'publishedCount',
+            'draftCount',
+            'avgPrice',
+            'categories'
+        ));
+    }
+
+    public function create()
+    {
+        $categories = Category::orderBy('name')->get();
+        $destinations = Destination::orderBy('name')->get();
+
+        return view('admin.day-trips.create', compact('categories', 'destinations'));
+    }
+
+    public function show(Tour $dayTrip)
+    {
+        return redirect()->route('admin.day-trips.edit', $dayTrip);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:tours,slug',
+            'category_id' => 'nullable|exists:categories,id',
+            'destination_id' => 'nullable|exists:destinations,id',
+            'duration_type' => 'required|string|in:half_day,full_day',
+            'start_time' => 'nullable|string|max:20',
+            'end_time' => 'nullable|string|max:20',
+            'departure_location' => 'nullable|string|max:255',
+            'return_location' => 'nullable|string|max:255',
+            'price' => 'required|numeric|min:0',
+            'child_price' => 'nullable|numeric|min:0',
+            'infant_price' => 'nullable|numeric|min:0',
+            'resident_price' => 'nullable|numeric|min:0',
+            'group_price' => 'nullable|numeric|min:0',
+            'net_cost' => 'nullable|numeric|min:0',
+            'deposit_percent' => 'nullable|numeric|min:0|max:100',
+            'pricing_mode' => 'required|string|in:per_person,group',
+            'short_description' => 'nullable|string',
+            'description' => 'nullable|string',
+            'min_age' => 'nullable|integer|min:0',
+            'group_size_min' => 'nullable|integer|min:1',
+            'group_size_max' => 'nullable|integer|min:1',
+            'capacity_per_day' => 'nullable|integer|min:1',
+            'cutoff_hours' => 'nullable|integer|min:0',
+            'confirmation_mode' => 'required|string|in:instant,request',
+            'cancellation_policy' => 'nullable|string',
+            'weather_policy' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:60',
+            'meta_description' => 'nullable|string|max:160',
+            'featured_image' => 'nullable|string',
+        ]);
+
+        $validated['tour_type_enum'] = 'day_trip';
+        $validated['tour_type'] = 'day_trip';
+        $validated['duration_days'] = 1;
+        $validated['slug'] = Str::slug($validated['slug'] ?: $validated['title']);
+        $validated['deposit_percent'] = $validated['deposit_percent'] ?? 30;
+
+        $tour = Tour::create($validated);
+
+        // Initialize 7 days availability
+        for ($w = 0; $w <= 6; $w++) {
+            TourAvailability::create([
+                'tour_id' => $tour->id,
+                'weekday' => $w,
+                'is_open' => true,
+            ]);
+        }
+
+        return redirect()->route('admin.day-trips.edit', $tour)
+            ->with('success', __('Day Trip created! Complete the remaining tabs below.'));
+    }
+
+    public function edit(Tour $tour)
+    {
+        if ($tour->tour_type_enum !== 'day_trip') {
+            $tour->update(['tour_type_enum' => 'day_trip']);
+        }
+
+        $tour->load([
+            'category',
+            'destination',
+            'priceTiers',
+            'itineraryStops',
+            'inclusionItems',
+            'extraAddons',
+            'availabilities',
+            'blackoutDates',
+        ]);
+
+        $categories = Category::orderBy('name')->get();
+        $destinations = Destination::orderBy('name')->get();
+
+        // Calculate Tab Completion Percentages
+        $tabCompletion = $this->calculateCompletionStatus($tour);
+
+        // Calculate sample profit margin
+        $marginData = $this->pricingEngine->calculate($tour, 1, 0, 0, [], true)['admin_margin'] ?? [];
+
+        return view('admin.day-trips.edit', compact(
+            'tour',
+            'categories',
+            'destinations',
+            'tabCompletion',
+            'marginData'
+        ));
+    }
+
+    public function update(Request $request, Tour $tour)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'slug' => 'required|string|max:255|unique:tours,slug,'.$tour->id,
+            'category_id' => 'nullable|exists:categories,id',
+            'destination_id' => 'nullable|exists:destinations,id',
+            'difficulty_level' => 'nullable|string|max:50',
+            'duration_type' => 'required|string|in:half_day,full_day',
+            'start_time' => 'nullable|string|max:20',
+            'end_time' => 'nullable|string|max:20',
+            'departure_location' => 'nullable|string|max:255',
+            'return_location' => 'nullable|string|max:255',
+            'price' => 'required|numeric|min:0',
+            'child_price' => 'nullable|numeric|min:0',
+            'infant_price' => 'nullable|numeric|min:0',
+            'resident_price' => 'nullable|numeric|min:0',
+            'group_price' => 'nullable|numeric|min:0',
+            'net_cost' => 'nullable|numeric|min:0',
+            'deposit_percent' => 'nullable|numeric|min:0|max:100',
+            'pricing_mode' => 'required|string|in:per_person,group',
+            'short_description' => 'nullable|string',
+            'description' => 'nullable|string',
+            'min_age' => 'nullable|integer|min:0',
+            'group_size_min' => 'nullable|integer|min:1',
+            'group_size_max' => 'nullable|integer|min:1',
+            'capacity_per_day' => 'nullable|integer|min:1',
+            'cutoff_hours' => 'nullable|integer|min:0',
+            'confirmation_mode' => 'required|string|in:instant,request',
+            'cancellation_policy' => 'nullable|string',
+            'weather_policy' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:60',
+            'meta_description' => 'nullable|string|max:160',
+            'meta_keywords' => 'nullable|string',
+            'featured_image' => 'nullable|string',
+        ]);
+
+        $validated['slug'] = Str::slug($validated['slug']);
+        $tour->update($validated);
+
+        // Sync Price Tiers
+        if ($request->has('price_tiers')) {
+            $tour->priceTiers()->delete();
+            foreach ((array) $request->input('price_tiers') as $tier) {
+                if (isset($tier['min_people'], $tier['discount_percent'])) {
+                    $tour->priceTiers()->create([
+                        'min_people' => max(1, (int) $tier['min_people']),
+                        'max_people' => max((int) $tier['min_people'], (int) ($tier['max_people'] ?? 999)),
+                        'discount_percent' => max(0, min(100, (float) $tier['discount_percent'])),
+                    ]);
+                }
+            }
+        }
+
+        // Sync Itinerary Stops
+        if ($request->has('stops')) {
+            $tour->itineraryStops()->delete();
+            foreach (array_values((array) $request->input('stops')) as $idx => $stop) {
+                if (! empty($stop['title'])) {
+                    $tour->itineraryStops()->create([
+                        'time' => $stop['time'] ?? null,
+                        'title' => $stop['title'],
+                        'description' => $stop['description'] ?? null,
+                        'sort_order' => $idx + 1,
+                    ]);
+                }
+            }
+        }
+
+        // Sync Inclusions / Exclusions
+        if ($request->has('inclusions')) {
+            $tour->inclusionItems()->delete();
+            foreach (array_values((array) $request->input('inclusions')) as $idx => $inc) {
+                if (! empty($inc['text'])) {
+                    $tour->inclusionItems()->create([
+                        'type' => in_array($inc['type'] ?? '', ['include', 'exclude'], true) ? $inc['type'] : 'include',
+                        'text' => $inc['text'],
+                        'sort_order' => $idx + 1,
+                    ]);
+                }
+            }
+        }
+
+        // Sync Extras / Add-ons
+        if ($request->has('extras_list')) {
+            $tour->extraAddons()->delete();
+            foreach ((array) $request->input('extras_list') as $ext) {
+                if (! empty($ext['name']) && isset($ext['price'])) {
+                    $tour->extraAddons()->create([
+                        'name' => $ext['name'],
+                        'price' => max(0, (float) $ext['price']),
+                        'price_type' => in_array($ext['price_type'] ?? '', ['per_person', 'per_booking'], true) ? $ext['price_type'] : 'per_person',
+                        'max_qty' => max(1, (int) ($ext['max_qty'] ?? 10)),
+                        'is_active' => ! empty($ext['is_active']),
+                    ]);
+                }
+            }
+        }
+
+        // Sync Availabilities
+        if ($request->has('availabilities')) {
+            $tour->availabilities()->delete();
+            foreach ((array) $request->input('availabilities') as $weekday => $isOpen) {
+                $tour->availabilities()->create([
+                    'weekday' => (int) $weekday,
+                    'is_open' => (bool) $isOpen,
+                ]);
+            }
+        }
+
+        // Sync Blackout Dates
+        if ($request->has('blackout_dates')) {
+            $tour->blackoutDates()->delete();
+            foreach ((array) $request->input('blackout_dates') as $bo) {
+                if (! empty($bo['date'])) {
+                    $tour->blackoutDates()->create([
+                        'date' => $bo['date'],
+                        'reason' => $bo['reason'] ?? null,
+                    ]);
+                }
+            }
+        }
+
+        return back()->with('success', __('Day Trip updated successfully!'));
+    }
+
+    public function publish(Tour $tour)
+    {
+        $tour->load(['itineraryStops', 'inclusionItems']);
+
+        $errors = [];
+
+        // 6-Point Publish Readiness Validation Rules
+        if (empty($tour->title) || empty($tour->slug)) {
+            $errors[] = __('Title and unique URL slug are required.');
+        }
+
+        if ((float) $tour->price <= 0) {
+            $errors[] = __('Adult price must be greater than $0.');
+        }
+
+        if (empty($tour->start_time) || empty($tour->departure_location)) {
+            $errors[] = __('Start time and departure location are required.');
+        }
+
+        if ($tour->itineraryStops->count() < 3) {
+            $errors[] = __('At least 3 itinerary stops are required (Currently: :count).', ['count' => $tour->itineraryStops->count()]);
+        }
+
+        if ($tour->inclusionItems->where('type', 'include')->count() < 1) {
+            $errors[] = __('At least 1 inclusion item is required.');
+        }
+
+        if ((int) $tour->capacity_per_day <= 0 || empty($tour->cancellation_policy) || empty($tour->meta_title) || empty($tour->featured_image)) {
+            $errors[] = __('Daily capacity, cancellation policy, meta title, and cover image are required.');
+        }
+
+        if (! empty($errors)) {
+            return back()->with('error', __('Cannot publish Day Trip. Please fix the following errors: ').implode(' ', $errors));
+        }
+
+        $tour->update([
+            'is_published' => true,
+            'published_at' => now(),
+        ]);
+
+        return back()->with('success', __('Day Trip published successfully to the website!'));
+    }
+
+    public function duplicate(Tour $tour)
+    {
+        $tour->load(['priceTiers', 'itineraryStops', 'inclusionItems', 'extraAddons', 'availabilities']);
+
+        $replica = $tour->replicate([
+            'slug',
+            'is_published',
+            'published_at',
+            'views_count',
+        ]);
+
+        $replica->title = $tour->title.' (Copy)';
+        $replica->slug = Str::slug($tour->title.'-copy-'.time());
+        $replica->is_published = false;
+        $replica->save();
+
+        foreach ($tour->priceTiers as $t) {
+            $replica->priceTiers()->create($t->only(['min_people', 'max_people', 'discount_percent']));
+        }
+        foreach ($tour->itineraryStops as $s) {
+            $replica->itineraryStops()->create($s->only(['time', 'title', 'description', 'sort_order']));
+        }
+        foreach ($tour->inclusionItems as $inc) {
+            $replica->inclusionItems()->create($inc->only(['type', 'text', 'sort_order']));
+        }
+        foreach ($tour->extraAddons as $ext) {
+            $replica->extraAddons()->create($ext->only(['name', 'price', 'price_type', 'max_qty', 'is_active']));
+        }
+        foreach ($tour->availabilities as $av) {
+            $replica->availabilities()->create($av->only(['weekday', 'is_open']));
+        }
+
+        return redirect()->route('admin.day-trips.edit', $replica)
+            ->with('success', __('Day Trip duplicated successfully! You can now edit the copy.'));
+    }
+
+    public function archive(Tour $tour)
+    {
+        $tour->update(['is_published' => false]);
+        $tour->delete(); // Soft delete
+
+        return redirect()->route('admin.day-trips.index')
+            ->with('success', __('Day Trip archived successfully!'));
+    }
+
+    public function calculateQuote(Request $request, Tour $tour)
+    {
+        $adults = (int) $request->input('adults', 1);
+        $children = (int) $request->input('children', 0);
+        $infants = (int) $request->input('infants', 0);
+        $extras = (array) $request->input('extras', []);
+
+        $quote = $this->pricingEngine->calculate($tour, $adults, $children, $infants, $extras, true);
+
+        return response()->json($quote);
+    }
+
+    private function calculateCompletionStatus(Tour $tour): array
+    {
+        $tabs = [
+            'info' => ! empty($tour->title) && ! empty($tour->slug) && ! empty($tour->short_description),
+            'schedule' => ! empty($tour->duration_type) && ! empty($tour->start_time) && ! empty($tour->departure_location),
+            'pricing' => (float) $tour->price > 0 && (int) $tour->deposit_percent > 0,
+            'itinerary' => $tour->itineraryStops->count() >= 3,
+            'inclusions' => $tour->inclusionItems->where('type', 'include')->count() >= 1,
+            'extras' => true,
+            'availability' => (int) $tour->capacity_per_day > 0,
+            'policies' => ! empty($tour->cancellation_policy),
+            'seo' => ! empty($tour->meta_title) && ! empty($tour->featured_image),
+        ];
+
+        $completedCount = count(array_filter($tabs));
+        $totalTabs = count($tabs);
+        $percent = round(($completedCount / $totalTabs) * 100);
+
+        return [
+            'tabs' => $tabs,
+            'completed_count' => $completedCount,
+            'total_tabs' => $totalTabs,
+            'percentage' => $percent,
+        ];
+    }
+}

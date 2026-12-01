@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\TourPackage;
+use App\Services\TravelerPricingService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -30,6 +31,17 @@ class TourPackageFormData
         $gallery = old('gallery', $package?->gallery ?? []);
         $coverImage = old('cover_image', $package?->cover_image ?? '');
 
+        // New packages start from the published default table. Existing
+        // packages with no stored tiers genuinely inherit the global rules, so
+        // keep the repeater empty instead of silently freezing defaults.
+        $groupTiers = old('group_discount_tiers', $package?->group_discount_tiers);
+        if (! is_array($groupTiers)) {
+            $groupTiers = $package ? [] : TravelerPricingService::DEFAULT_GROUP_TIERS;
+        }
+
+        $childBrackets = old('child_age_brackets', $package?->child_age_brackets);
+        $childBrackets = is_array($childBrackets) ? $childBrackets : [];
+
         return [
             'itineraryDays' => self::normalizeDays(is_array($days) ? $days : [], $translationLocales),
             'translations' => self::normalizeTranslations(
@@ -40,7 +52,76 @@ class TourPackageFormData
             'gallery' => self::normalizeGallery(is_array($gallery) ? $gallery : []),
             'coverImage' => is_string($coverImage) ? trim($coverImage) : '',
             'coverPreview' => is_string($coverImage) ? self::imageUrl($coverImage) : null,
+            'groupDiscountMode' => old(
+                'group_discount_mode',
+                $package?->group_discount_enabled === null
+                    ? 'inherit'
+                    : ((bool) $package->group_discount_enabled ? 'enabled' : 'disabled'),
+            ),
+            'groupDiscountCombinesMode' => old(
+                'group_discount_combines_mode',
+                $package?->group_discount_combines === null
+                    ? 'inherit'
+                    : ((bool) $package->group_discount_combines ? 'enabled' : 'disabled'),
+            ),
+            'childPricingMode' => old(
+                'child_pricing_mode',
+                $package?->child_pricing_enabled === null
+                    ? 'inherit'
+                    : ((bool) $package->child_pricing_enabled ? 'enabled' : 'disabled'),
+            ),
+            'groupTiers' => self::normalizeGroupTiers($groupTiers),
+            'childBrackets' => self::normalizeChildBrackets($childBrackets),
         ];
+    }
+
+    /**
+     * @param  array<int, mixed>  $tiers
+     * @return array<int, array{min_travelers: int|string, max_travelers: int|string, discount_percent: float|string}>
+     */
+    private static function normalizeGroupTiers(array $tiers): array
+    {
+        $result = [];
+
+        foreach (array_values($tiers) as $tier) {
+            if (! is_array($tier)) {
+                continue;
+            }
+
+            $result[] = [
+                'min_travelers' => $tier['min_travelers'] ?? '',
+                'max_travelers' => $tier['max_travelers'] ?? '',
+                'discount_percent' => $tier['discount_percent'] ?? '',
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<int, mixed>  $brackets
+     * @return array<int, array{min_age: int|string, max_age: int|string, pricing_type: string, value: float|string}>
+     */
+    private static function normalizeChildBrackets(array $brackets): array
+    {
+        $result = [];
+
+        foreach (array_values($brackets) as $bracket) {
+            if (! is_array($bracket)) {
+                continue;
+            }
+
+            $result[] = [
+                'min_age' => $bracket['min_age'] ?? '',
+                'max_age' => $bracket['max_age'] ?? '',
+                'pricing_type' => in_array(($bracket['pricing_type'] ?? 'fixed'), ['fixed', 'percentage'], true)
+                    ? $bracket['pricing_type']
+                    : 'fixed',
+                'value' => $bracket['value'] ?? '',
+            ];
+        }
+
+        return $result;
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Setting;
 use App\Models\Tour;
+use App\Models\TourPackage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -88,6 +89,20 @@ class CurrencyConversionTest extends TestCase
 
         $tour = $this->makeTour();
 
+        $package = TourPackage::create([
+            'tour_id' => $tour->id,
+            'name' => 'Euro Conversion Package',
+            'selling_price' => 2500.00,
+            'adult_price' => 2500.00,
+            'child_pricing_enabled' => true,
+            'child_age_brackets' => [
+                ['min_age' => 0, 'max_age' => 17, 'pricing_type' => 'percentage', 'value' => 70],
+            ],
+            'group_discount_enabled' => false,
+            'is_active' => true,
+            'is_published' => true,
+        ]);
+
         $response = $this->withSession(['currency' => 'EUR'])->post(route('booking.store', $tour->slug), [
             'first_name' => 'Euro',
             'last_name' => 'Traveler',
@@ -95,6 +110,8 @@ class CurrencyConversionTest extends TestCase
             'phone' => '+123456789',
             'number_of_adults' => 2,
             'number_of_children' => 1,
+            'children_ages' => [8],
+            'tour_package_id' => $package->id,
             'travel_date' => now()->addDays(10)->format('Y-m-d'),
             'payment_method' => 'bank_transfer',
         ]);

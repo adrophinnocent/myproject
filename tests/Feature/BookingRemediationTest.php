@@ -24,6 +24,10 @@ class BookingRemediationTest extends TestCase
 
         Mail::fake();
         Storage::fake('public');
+
+        // These tests isolate deposit, tier and pickup behaviour; group
+        // discounts have their own coverage in TravelerPricingTest.
+        Setting::set('group_discount_enabled', '0');
     }
 
     private function makeTour(array $overrides = []): Tour

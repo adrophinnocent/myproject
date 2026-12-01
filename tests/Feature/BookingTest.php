@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Tour;
+use App\Models\TourPackage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -44,6 +45,20 @@ class BookingTest extends TestCase
             'departure_location' => 'Moshi',
         ]);
 
+        $package = TourPackage::create([
+            'tour_id' => $tour->id,
+            'name' => 'Luxury Serengeti Package',
+            'selling_price' => 2500.00,
+            'adult_price' => 2500.00,
+            'child_pricing_enabled' => true,
+            'child_age_brackets' => [
+                ['min_age' => 0, 'max_age' => 17, 'pricing_type' => 'percentage', 'value' => 70],
+            ],
+            'group_discount_enabled' => true,
+            'is_active' => true,
+            'is_published' => true,
+        ]);
+
         // 3. Make POST request to the booking store route
         $bookingData = [
             'first_name' => 'John',
@@ -53,6 +68,8 @@ class BookingTest extends TestCase
             'nationality' => 'American',
             'number_of_adults' => 2,
             'number_of_children' => 1,
+            'children_ages' => [8],
+            'tour_package_id' => $package->id,
             'travel_date' => now()->addDays(10)->format('Y-m-d'),
             'special_requests' => 'Vegetarian meals preferred.',
             'accommodation_preference' => 'luxury',
@@ -67,15 +84,23 @@ class BookingTest extends TestCase
         $response->assertRedirect(route('booking.confirmation', $booking->token));
 
         // 5. Assert Booking is saved in database with correct values
+        // 2 × $2,500 adults + $1,750 child (70%) = $6,750; 3 paying
+        // travellers earn 7% off the adult subtotal = $350, total $6,400.
         $this->assertDatabaseHas('bookings', [
             'first_name' => 'John',
             'last_name' => 'Doe',
             'email' => 'john.doe@example.com',
             'tour_id' => $tour->id,
-            'total_price' => 6750.00, // 2500 * (2 adults + 1 child at 70%)
+            'total_price' => 6400.00,
             'status' => 'pending',
             'payment_status' => 'unpaid',
         ]);
+
+        $this->assertSame([8], $booking->children_ages);
+        $this->assertSame(5000.0, (float) $booking->adult_subtotal);
+        $this->assertSame(1750.0, (float) $booking->child_subtotal);
+        $this->assertSame(7.0, (float) $booking->group_discount_percentage);
+        $this->assertSame(350.0, (float) $booking->group_discount_amount);
 
         // 6. Assert confirmation email is sent to the Guest
         Mail::assertSent(CustomerBookingConfirmation::class, function ($mail) use ($booking) {
@@ -115,6 +140,20 @@ class BookingTest extends TestCase
             'is_published' => true,
         ]);
 
+        $package = TourPackage::create([
+            'tour_id' => $tour->id,
+            'name' => 'Deposit Policy Package',
+            'selling_price' => 2500.00,
+            'adult_price' => 2500.00,
+            'child_pricing_enabled' => true,
+            'child_age_brackets' => [
+                ['min_age' => 0, 'max_age' => 17, 'pricing_type' => 'percentage', 'value' => 70],
+            ],
+            'group_discount_enabled' => false,
+            'is_active' => true,
+            'is_published' => true,
+        ]);
+
         $travelDate = now()->addDays(100)->format('Y-m-d');
 
         $this->post(route('booking.store', $tour->slug), [
@@ -125,6 +164,8 @@ class BookingTest extends TestCase
             'nationality' => 'American',
             'number_of_adults' => 2,
             'number_of_children' => 1,
+            'children_ages' => [8],
+            'tour_package_id' => $package->id,
             'travel_date' => $travelDate,
             'payment_method' => 'bank_transfer',
         ]);
@@ -180,13 +221,15 @@ class BookingTest extends TestCase
 
         $booking = Booking::first();
 
-        // 2 x $1,150 tier price + 2 x $200 per-person extra = $2,700.
-        $this->assertSame(2700.0, (float) $booking->total_price);
+        // 2 × $1,150 tier price = $2,300; 5% group discount = $115;
+        // plus 2 × $200 per-person extras = $2,585.
+        $this->assertSame(2585.0, (float) $booking->total_price);
         $this->assertSame(400.0, (float) $booking->extras_total);
+        $this->assertSame(115.0, (float) $booking->group_discount_amount);
         $this->assertSame('Balloon Safari', $booking->selected_extras[0]['name']);
         $this->assertSame('acc_tc50se', $booking->selected_accommodation_tier['id']);
-        $this->assertSame(810.0, (float) $booking->deposit_required); // 30% of $2,700
-        $this->assertSame(1890.0, (float) $booking->balance_amount);  // 70% of $2,700
+        $this->assertSame(775.50, (float) $booking->deposit_required); // 30% of $2,585
+        $this->assertSame(1809.50, (float) $booking->balance_amount);  // 70% of $2,585
     }
 
     public function test_live_price_summary_and_extra_controls_share_one_alpine_scope()

@@ -674,6 +674,21 @@
                         ->orderBy('sort_order')
                         ->get();
                 }
+
+                // The sidebar table mirrors the rules the booking engine will use.
+                // Prefer a package that actually enables group discounts; when the
+                // tour has no packages, fall back to the global configuration.
+                $travellerPricing = app(\App\Services\TravelerPricingService::class);
+                $enabledPricingPackage = $dbPackages->first(
+                    fn ($pkg) => $travellerPricing->groupDiscountEnabled($pkg)
+                );
+                if ($enabledPricingPackage) {
+                    $sidebarGroupTiers = $travellerPricing->groupTiersFor($enabledPricingPackage);
+                } elseif ($dbPackages->isEmpty() && $travellerPricing->groupDiscountEnabled(null)) {
+                    $sidebarGroupTiers = $travellerPricing->groupTiersFor(null);
+                } else {
+                    $sidebarGroupTiers = [];
+                }
             @endphp
             @if($dbPackages->count() > 0)
             <div class="bg-white rounded-3xl p-6 md:p-8 mb-10 border border-stone-200 shadow-sm space-y-6">
@@ -1419,6 +1434,33 @@
                                 <option value="group">5+ Group</option>
                             </select>
                         </div>
+
+                        {{-- Compact, informational group-discount table. It never
+                             shows per-person or discounted amounts, only the rule. --}}
+                        @if(!empty($sidebarGroupTiers))
+                        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 overflow-hidden">
+                            <div class="grid grid-cols-2 bg-emerald-100/70 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-900">
+                                <span>{{ __('Group size') }}</span>
+                                <span class="text-right">{{ __('Discount') }}</span>
+                            </div>
+                            @foreach($sidebarGroupTiers as $tier)
+                                @php
+                                    $tierMin = (int) $tier['min_travelers'];
+                                    $tierMax = $tier['max_travelers'];
+                                    $tierLabel = $tierMax === null
+                                        ? $tierMin.'+'
+                                        : ($tierMin === (int) $tierMax ? (string) $tierMin : $tierMin.'–'.(int) $tierMax);
+                                @endphp
+                                <div class="grid grid-cols-2 items-center px-3 py-1.5 text-[11px] border-t border-emerald-100 text-stone-700">
+                                    <span class="font-semibold">{{ $tierLabel }} {{ __('travelers') }}</span>
+                                    <span class="text-right font-black text-emerald-800">{{ rtrim(rtrim(number_format((float) $tier['discount_percent'], 2, '.', ''), '0'), '.') }}%</span>
+                                </div>
+                            @endforeach
+                            <p class="px-3 py-1.5 text-[10px] leading-snug text-emerald-900/80 border-t border-emerald-100">
+                                {{ __('Applied automatically at checkout. Only paying travelers count toward the group size.') }}
+                            </p>
+                        </div>
+                        @endif
                     </div>
 
                     @if(!empty($tour->extras) && is_array($tour->extras) && count($tour->extras) > 0)

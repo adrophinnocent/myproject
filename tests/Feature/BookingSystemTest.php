@@ -36,13 +36,16 @@ class BookingSystemTest extends TestCase
             'payment_method' => 'bank_transfer',
         ]);
 
+        // Two paying adults qualify for the configured 5% group discount.
         $this->assertDatabaseHas('bookings', [
             'first_name' => 'John',
             'last_name' => 'Doe',
             'email' => 'john@example.com',
-            'total_price' => 4000.00,
+            'total_price' => 3800.00,
             'deposit_percentage' => 30.00,
-            'deposit_required' => 1200.00,
+            'deposit_required' => 1140.00,
+            'group_discount_percentage' => 5.00,
+            'group_discount_amount' => 200.00,
             'status' => 'pending',
             'payment_status' => 'unpaid',
         ]);

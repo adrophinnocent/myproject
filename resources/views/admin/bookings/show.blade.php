@@ -123,6 +123,9 @@
                                 <div>
                                     <span class="block text-[10px] text-stone-400 uppercase font-bold">Guests</span>
                                     <span class="font-bold text-stone-900">{{ $booking->number_of_adults }} Adults, {{ $booking->number_of_children }} Children</span>
+                                    @if(!empty($booking->children_ages))
+                                        <span class="block text-[10px] text-stone-500 font-semibold">Child ages: {{ implode(', ', $booking->children_ages) }}</span>
+                                    @endif
                                 </div>
                                 <div>
                                     <span class="block text-[10px] text-stone-400 uppercase font-bold">Country</span>
@@ -317,6 +320,24 @@
                 </div>
 
                 <div class="space-y-3 pt-6 border-t border-white/10 text-xs text-stone-300">
+                    @if($booking->adult_subtotal !== null)
+                        <div class="flex justify-between">
+                            <span class="text-stone-400">Adult subtotal:</span>
+                            <span class="font-bold text-white">{{ $booking->currency_symbol }}{{ number_format((float) $booking->adult_subtotal, 2) }}</span>
+                        </div>
+                        @if($booking->number_of_children > 0)
+                            <div class="flex justify-between">
+                                <span class="text-stone-400">Child subtotal:</span>
+                                <span class="font-bold text-white">{{ $booking->currency_symbol }}{{ number_format((float) $booking->child_subtotal, 2) }}</span>
+                            </div>
+                        @endif
+                        @if((float) $booking->group_discount_amount > 0)
+                            <div class="flex justify-between">
+                                <span class="text-stone-400">Group discount ({{ rtrim(rtrim(number_format((float) $booking->group_discount_percentage, 2, '.', ''), '0'), '.') }}%):</span>
+                                <span class="font-bold text-emerald-400">−{{ $booking->currency_symbol }}{{ number_format((float) $booking->group_discount_amount, 2) }}</span>
+                            </div>
+                        @endif
+                    @endif
                     <div class="flex justify-between">
                         <span class="text-stone-400">Deposit Required ({{ number_format($booking->deposit_percentage, 0) }}%):</span>
                         <span class="font-bold text-amber-400">{{ $booking->formatted_deposit_required }}</span>

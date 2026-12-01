@@ -21,11 +21,46 @@
             </tr>
             <tr>
                 <td style="font-weight: 600; color: #888;">{{ __('Guests') }}:</td>
-                <td>{{ $booking->number_of_adults }} {{ __('Adults') }}, {{ $booking->number_of_children }} {{ __('Children') }}</td>
+                <td>
+                    {{ $booking->number_of_adults }} {{ __('Adults') }}, {{ $booking->number_of_children }} {{ __('Children') }}
+                    @if(!empty($booking->children_ages))
+                        ({{ __('ages') }} {{ implode(', ', $booking->children_ages) }})
+                    @endif
+                </td>
             </tr>
+            @if($booking->adult_subtotal !== null)
+                <tr>
+                    <td style="font-weight: 600; color: #888;">{{ __('Adult subtotal') }}:</td>
+                    <td>{{ $booking->currency_symbol }}{{ number_format((float) $booking->adult_subtotal, 2) }}</td>
+                </tr>
+                @if($booking->number_of_children > 0)
+                    <tr>
+                        <td style="font-weight: 600; color: #888;">{{ __('Child subtotal') }}:</td>
+                        <td>{{ $booking->currency_symbol }}{{ number_format((float) $booking->child_subtotal, 2) }}</td>
+                    </tr>
+                @endif
+                @if((float) $booking->group_discount_amount > 0)
+                    <tr>
+                        <td style="font-weight: 600; color: #888;">{{ __('Group discount') }} ({{ rtrim(rtrim(number_format((float) $booking->group_discount_percentage, 2, '.', ''), '0'), '.') }}%):</td>
+                        <td style="color: #047857;">−{{ $booking->currency_symbol }}{{ number_format((float) $booking->group_discount_amount, 2) }}</td>
+                    </tr>
+                @endif
+                @if((float) $booking->room_supplement_amount > 0)
+                    <tr>
+                        <td style="font-weight: 600; color: #888;">{{ __('Room supplement') }}:</td>
+                        <td>{{ $booking->currency_symbol }}{{ number_format((float) $booking->room_supplement_amount, 2) }}</td>
+                    </tr>
+                @endif
+                @if((float) $booking->extras_total > 0)
+                    <tr>
+                        <td style="font-weight: 600; color: #888;">{{ __('Optional extras') }}:</td>
+                        <td>{{ $booking->currency_symbol }}{{ number_format((float) $booking->extras_total, 2) }}</td>
+                    </tr>
+                @endif
+            @endif
             <tr>
                 <td style="font-weight: 600; color: #888;">{{ __('Total Price') }}:</td>
-                <td style="color: #D4AF37; font-weight: bold; font-size: 18px;">${{ number_format($booking->total_price, 2) }}</td>
+                <td style="color: #D4AF37; font-weight: bold; font-size: 18px;">{{ $booking->formatted_total_price }}</td>
             </tr>
         </table>
     </div>

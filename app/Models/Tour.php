@@ -40,6 +40,9 @@ class Tour extends Model
         'seasonal_pricing', 'availability_dates',
         'booking_deadline_days', 'deposit_percent', 'currency',
         'location_name', 'latitude', 'longitude', 'pickup_locations', 'extras', 'accommodation_options',
+        'tour_type_enum', 'duration_type', 'start_time', 'end_time', 'return_location',
+        'pricing_mode', 'infant_price', 'resident_price', 'group_price', 'net_cost',
+        'capacity_per_day', 'cutoff_hours', 'confirmation_mode', 'cancellation_policy', 'weather_policy',
     ];
 
     protected function casts(): array
@@ -108,12 +111,46 @@ class Tour extends Model
         return $this->hasMany(TourTranslation::class);
     }
 
+    public function priceTiers()
+    {
+        return $this->hasMany(TourPriceTier::class)->orderBy('min_people');
+    }
+
+    public function itineraryStops()
+    {
+        return $this->hasMany(TourItineraryStop::class)->orderBy('sort_order');
+    }
+
+    public function inclusionItems()
+    {
+        return $this->hasMany(TourInclusion::class)->orderBy('sort_order');
+    }
+
+    public function extraAddons()
+    {
+        return $this->hasMany(TourExtra::class);
+    }
+
+    public function availabilities()
+    {
+        return $this->hasMany(TourAvailability::class);
+    }
+
+    public function blackoutDates()
+    {
+        return $this->hasMany(TourBlackoutDate::class)->orderBy('date');
+    }
+
     public function getTranslation($field)
     {
         return $this->translate($field);
     }
 
     // Scopes
+    public function scopeDayTrips($q)
+    {
+        return $q->where('tour_type_enum', 'day_trip');
+    }
     public function scopePublished($q)
     {
         return $q->where('is_published', true);
