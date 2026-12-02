@@ -70,10 +70,20 @@ class DayTripController extends Controller
 
         return view('admin.day-trips.create', compact('categories', 'destinations'));
     }
-
-    public function show(Tour $dayTrip)
+    protected function resolveTour($param): Tour
     {
-        return redirect()->route('admin.day-trips.edit', $dayTrip);
+        if ($param instanceof Tour && $param->exists) {
+            return $param;
+        }
+        return Tour::where('slug', $param)
+            ->orWhere('id', $param)
+            ->firstOrFail();
+    }
+
+    public function show($dayTrip)
+    {
+        $tour = $this->resolveTour($dayTrip);
+        return redirect()->route('admin.day-trips.edit', $tour->slug ?: $tour->id);
     }
 
     public function store(Request $request)
@@ -141,12 +151,14 @@ class DayTripController extends Controller
             }
         }
 
-        return redirect()->route('admin.day-trips.edit', $tour)
+        return redirect()->route('admin.day-trips.edit', $tour->slug ?: $tour->id)
             ->with('success', __('Day Trip created! Complete the remaining tabs below.'));
     }
 
-    public function edit(Tour $tour)
+    public function edit($dayTrip)
     {
+        $tour = $this->resolveTour($dayTrip);
+
         if (empty($tour->slug)) {
             $baseSlug = \Illuminate\Support\Str::slug($tour->title ?: ('day-trip-' . $tour->id));
             $tour->slug = $baseSlug;
@@ -185,8 +197,10 @@ class DayTripController extends Controller
         ));
     }
 
-    public function update(Request $request, Tour $tour)
+    public function update(Request $request, $dayTrip)
     {
+        $tour = $this->resolveTour($dayTrip);
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:tours,slug,'.$tour->id,
@@ -329,8 +343,9 @@ class DayTripController extends Controller
         return back()->with('success', __('Day Trip updated successfully!'));
     }
 
-    public function publish(Tour $tour)
+    public function publish($dayTrip)
     {
+        $tour = $this->resolveTour($dayTrip);
         $tour->load(['itineraryStops', 'inclusionItems']);
 
         $errors = [];
@@ -372,8 +387,9 @@ class DayTripController extends Controller
         return back()->with('success', __('Day Trip published successfully to the website!'));
     }
 
-    public function duplicate(Tour $tour)
+    public function duplicate($dayTrip)
     {
+        $tour = $this->resolveTour($dayTrip);
         $tour->load(['priceTiers', 'itineraryStops', 'inclusionItems', 'extraAddons', 'availabilities']);
 
         $replica = $tour->replicate([
@@ -408,8 +424,9 @@ class DayTripController extends Controller
             ->with('success', __('Day Trip duplicated successfully! You can now edit the copy.'));
     }
 
-    public function archive(Tour $tour)
+    public function archive($dayTrip)
     {
+        $tour = $this->resolveTour($dayTrip);
         $tour->update(['is_published' => false]);
         $tour->delete(); // Soft delete
 
@@ -417,8 +434,9 @@ class DayTripController extends Controller
             ->with('success', __('Day Trip archived successfully!'));
     }
 
-    public function calculateQuote(Request $request, Tour $tour)
+    public function calculateQuote(Request $request, $dayTrip)
     {
+        $tour = $this->resolveTour($dayTrip);
         $adults = (int) $request->input('adults', 1);
         $children = (int) $request->input('children', 0);
         $infants = (int) $request->input('infants', 0);
