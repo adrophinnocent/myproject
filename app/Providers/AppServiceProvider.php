@@ -163,6 +163,53 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
+            if (! Schema::hasTable('tour_price_tiers')) {
+                Schema::create('tour_price_tiers', function ($table) {
+                    $table->id();
+                    $table->unsignedBigInteger('tour_id');
+                    $table->integer('min_people')->default(1);
+                    $table->integer('max_people')->default(999);
+                    $table->decimal('discount_percent', 5, 2)->default(0.00);
+                    $table->timestamps();
+                });
+            }
+
+            if (! Schema::hasTable('tour_itinerary_stops')) {
+                Schema::create('tour_itinerary_stops', function ($table) {
+                    $table->id();
+                    $table->unsignedBigInteger('tour_id');
+                    $table->string('time', 20)->nullable();
+                    $table->string('title');
+                    $table->text('description')->nullable();
+                    $table->integer('sort_order')->default(0);
+                    $table->timestamps();
+                });
+            }
+
+            if (! Schema::hasTable('tour_inclusions')) {
+                Schema::create('tour_inclusions', function ($table) {
+                    $table->id();
+                    $table->unsignedBigInteger('tour_id');
+                    $table->string('type', 20)->default('include');
+                    $table->string('text');
+                    $table->integer('sort_order')->default(0);
+                    $table->timestamps();
+                });
+            }
+
+            if (! Schema::hasTable('tour_extras')) {
+                Schema::create('tour_extras', function ($table) {
+                    $table->id();
+                    $table->unsignedBigInteger('tour_id');
+                    $table->string('name');
+                    $table->decimal('price', 10, 2)->default(0.00);
+                    $table->string('price_type', 20)->default('per_person');
+                    $table->integer('max_qty')->default(10);
+                    $table->boolean('is_active')->default(true);
+                    $table->timestamps();
+                });
+            }
+
             if (! Schema::hasTable('tour_availabilities')) {
                 Schema::create('tour_availabilities', function ($table) {
                     $table->id();

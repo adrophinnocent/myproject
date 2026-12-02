@@ -151,16 +151,15 @@ class DayTripController extends Controller
             $tour->update(['tour_type_enum' => 'day_trip']);
         }
 
-        $tour->load([
-            'category',
-            'destination',
-            'priceTiers',
-            'itineraryStops',
-            'inclusionItems',
-            'extraAddons',
-            'availabilities',
-            'blackoutDates',
-        ]);
+        $relations = ['category', 'destination'];
+        if (\Illuminate\Support\Facades\Schema::hasTable('tour_price_tiers')) $relations[] = 'priceTiers';
+        if (\Illuminate\Support\Facades\Schema::hasTable('tour_itinerary_stops')) $relations[] = 'itineraryStops';
+        if (\Illuminate\Support\Facades\Schema::hasTable('tour_inclusions')) $relations[] = 'inclusionItems';
+        if (\Illuminate\Support\Facades\Schema::hasTable('tour_extras')) $relations[] = 'extraAddons';
+        if (\Illuminate\Support\Facades\Schema::hasTable('tour_availabilities')) $relations[] = 'availabilities';
+        if (\Illuminate\Support\Facades\Schema::hasTable('tour_blackout_dates')) $relations[] = 'blackoutDates';
+
+        $tour->load($relations);
 
         $categories = Category::orderBy('name')->get();
         $destinations = Destination::orderBy('name')->get();
