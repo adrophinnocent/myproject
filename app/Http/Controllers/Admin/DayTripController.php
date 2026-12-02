@@ -209,7 +209,7 @@ class DayTripController extends Controller
             'featured_image' => 'nullable|string',
         ]);
 
-        $validated['slug'] = Str::slug($validated['slug']);
+        $validated['slug'] = Str::slug($request->input('slug') ?: ($validated['title'] ?? $tour->title));
         $tour->update($validated);
 
         // Sync Price Tiers
