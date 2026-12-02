@@ -250,7 +250,7 @@ class BookingController extends Controller
                 $initialGroupDiscountPercentage = 0;
             } else {
                 $initialAdultSubtotal = Currency::convert(
-                    round((float) $dayTripQuote['discounted_adult_price'] * $estimateAdults, 2),
+                    round((float) $dayTripQuote['original_adult_price'] * $estimateAdults, 2),
                     $currency,
                 );
                 $initialChildSubtotal = Currency::convert(
@@ -674,8 +674,11 @@ class BookingController extends Controller
                 $booking->group_discount_percentage = 0;
                 $booking->group_discount_amount = 0;
             } else {
+                // The stored adult subtotal keeps the original per-person rate;
+                // the tier discount is recorded separately so the summary shows
+                // exactly one discount application.
                 $booking->adult_subtotal = Currency::convert(
-                    round((float) $dayTripQuote['discounted_adult_price'] * $adults, 2),
+                    round((float) $dayTripQuote['original_adult_price'] * $adults, 2),
                     $booking->currency,
                 );
                 $booking->child_subtotal = Currency::convert(
@@ -713,7 +716,7 @@ class BookingController extends Controller
             $pricingSnapshot = [
                 'adult_unit_price' => (($tour->pricing_mode ?? null) === 'group' && ! empty($tour->group_price))
                     ? (float) $tour->group_price
-                    : (float) $dayTripQuote['discounted_adult_price'],
+                    : (float) $dayTripQuote['original_adult_price'],
                 'adult_count' => $adults,
                 'children' => array_fill(0, $children, [
                     'age' => null,
@@ -876,7 +879,10 @@ class BookingController extends Controller
             }
 
             if ($travelDate) {
-                $arrivalNights = max(0, (int) $travelDate->copy()->startOfDay()->diffInDays($arrivalDate));
+                // Carbon's diff methods are signed; arriving earlier yields a
+                // negative travel-date-to-arrival diff, so compute it the
+                // other way round to always get a positive night count.
+                $arrivalNights = max(0, (int) $arrivalDate->diffInDays($travelDate->copy()->startOfDay()));
             }
         }
 

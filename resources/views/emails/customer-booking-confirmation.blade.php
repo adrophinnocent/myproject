@@ -53,8 +53,14 @@
                 @endif
                 @if((float) $booking->arrival_accommodation_amount > 0)
                     <tr>
-                        <td style="font-weight: 600; color: #888;">{{ __('Arrival night accommodation') }}:</td>
+                        <td style="font-weight: 600; color: #888;">{{ __('Pre-tour accommodation') }} ({{ (int) $booking->arrival_nights }} {{ __('night(s)') }}):</td>
                         <td>{{ $booking->currency_symbol }}{{ number_format((float) $booking->arrival_accommodation_amount, 2) }}</td>
+                    </tr>
+                @endif
+                @if((float) $booking->airport_transfer_amount > 0)
+                    <tr>
+                        <td style="font-weight: 600; color: #888;">{{ $booking->airport_transfer_label ?: __('Airport transfer') }}:</td>
+                        <td>{{ $booking->currency_symbol }}{{ number_format((float) $booking->airport_transfer_amount, 2) }}</td>
                     </tr>
                 @endif
                 @if((float) $booking->extras_total > 0)

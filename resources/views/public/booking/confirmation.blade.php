@@ -135,10 +135,27 @@
                                 <span class="font-semibold">{{ $booking->currency_symbol }}{{ number_format((float) $booking->room_supplement_amount, 2) }}</span>
                             </div>
                         @endif
+                        @if(is_array($booking->room_selections) && count($booking->room_selections) > 0)
+                            <div class="space-y-1 rounded-xl bg-white/70 border border-stone-200/60 px-3 py-2.5 text-xs text-stone-600">
+                                <span class="block font-bold text-stone-700">{{ __('Rooms') }}</span>
+                                @foreach($booking->room_selections as $selection)
+                                    <div class="flex justify-between">
+                                        <span>{{ $selection['room_count'] ?? 1 }}× {{ $selection['room_type_name'] ?? __('Room') }} ({{ $selection['adults'] ?? 0 }} {{ __('adults') }} · {{ $selection['children'] ?? 0 }} {{ __('children') }})</span>
+                                        <span class="font-semibold text-stone-800">{{ $booking->currency_symbol }}{{ number_format((float) ($selection['supplement_total'] ?? 0), 2) }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
                         @if((float) $booking->arrival_accommodation_amount > 0)
                             <div class="flex justify-between items-center text-stone-700">
-                                <span>{{ __('Arrival night accommodation') }}</span>
+                                <span>{{ __('Pre-tour accommodation') }} ({{ (int) $booking->arrival_nights }} {{ __('night(s)') }})</span>
                                 <span class="font-semibold">{{ $booking->currency_symbol }}{{ number_format((float) $booking->arrival_accommodation_amount, 2) }}</span>
+                            </div>
+                        @endif
+                        @if((float) $booking->airport_transfer_amount > 0)
+                            <div class="flex justify-between items-center text-stone-700">
+                                <span>{{ $booking->airport_transfer_label ?: __('Airport transfer') }}</span>
+                                <span class="font-semibold">{{ $booking->currency_symbol }}{{ number_format((float) $booking->airport_transfer_amount, 2) }}</span>
                             </div>
                         @endif
                     @endif

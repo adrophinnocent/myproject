@@ -161,6 +161,50 @@
                         </span>
                     </div>
                     @endif
+
+                    @if(is_array($booking->room_selections) && count($booking->room_selections) > 0)
+                    <div class="md:col-span-2">
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-2">Room Allocation</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            @foreach($booking->room_selections as $selection)
+                            <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs">
+                                <span class="font-bold text-stone-900">{{ $selection['room_count'] ?? 1 }}× {{ $selection['room_type_name'] ?? 'Room' }}</span>
+                                <span class="block text-[10px] text-stone-500">
+                                    {{ $selection['adults'] ?? 0 }} adult(s) · {{ $selection['children'] ?? 0 }} child(ren)
+                                </span>
+                                <span class="block text-[11px] font-bold text-amber-800">+${{ number_format($selection['supplement_total'] ?? 0, 2) }}</span>
+                            </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
+
+                    @if($booking->arrival_date || $booking->arrival_nights > 0)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Arrival / Pre-tour nights</span>
+                        <span class="font-bold text-stone-900 text-sm">
+                            {{ $booking->arrival_date?->format('d M Y') ?? 'Day 1' }} ·
+                            {{ $booking->arrival_nights }} pre-tour night(s)
+                            @if($booking->arrival_accommodation_amount > 0)
+                                (+${{ number_format($booking->arrival_accommodation_amount, 2) }})
+                            @endif
+                        </span>
+                    </div>
+                    @endif
+
+                    @if($booking->airport_transfer_label)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Airport Transfer</span>
+                        <span class="font-bold text-stone-900 text-sm">
+                            {{ $booking->airport_transfer_label }}
+                            @if($booking->airport_transfer_amount > 0)
+                                (+${{ number_format($booking->airport_transfer_amount, 2) }})
+                            @else
+                                (included)
+                            @endif
+                        </span>
+                    </div>
+                    @endif
                 </div>
 
                 @if(is_array($booking->selected_hotels_summary) && count($booking->selected_hotels_summary) > 0)
@@ -357,8 +401,14 @@
                         @endif
                         @if((float) $booking->arrival_accommodation_amount > 0)
                             <div class="flex justify-between">
-                                <span class="text-stone-400">Arrival night accommodation:</span>
+                                <span class="text-stone-400">Arrival accommodation ({{ (int) $booking->arrival_nights }} night(s)):</span>
                                 <span class="font-bold text-white">+{{ $booking->currency_symbol }}{{ number_format((float) $booking->arrival_accommodation_amount, 2) }}</span>
+                            </div>
+                        @endif
+                        @if((float) $booking->airport_transfer_amount > 0)
+                            <div class="flex justify-between">
+                                <span class="text-stone-400">Airport transfer:</span>
+                                <span class="font-bold text-white">+{{ $booking->currency_symbol }}{{ number_format((float) $booking->airport_transfer_amount, 2) }}</span>
                             </div>
                         @endif
                         @if(!empty($booking->selected_extras) && is_array($booking->selected_extras))

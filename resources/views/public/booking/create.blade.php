@@ -53,7 +53,7 @@
                 adults: {{ old('number_of_adults', 1) }},
                 children: {{ old('number_of_children', 0) }},
                 childAges: @js($initialChildAges),
-                tourPrice: {{ \App\Helpers\Currency::convert((float) $tour->price) }},
+                tourPrice: {{ $estimateAdultPrice }},
                 fallbackPricing: @js($fallbackPricing),
                 depositPct: {{ $depositPercentage }},
                 pickupPoint: @js($selectedPickupLocation),
@@ -61,6 +61,11 @@
                 selectedRoomTypeId: {{ !empty($selectedRoomTypeId) ? (int) $selectedRoomTypeId : 'null' }},
                 packageOptions: @js($packageOptions),
                 roomSupplements: @js($roomSupplements),
+                // TourRadar-style room allocation: one line per room type.
+                roomSelections: {},
+                transferRequested: {{ old('airport_transfer') ? 'true' : 'false' }},
+                arrivalDate: '{{ old('arrival_date') }}',
+                arrivalNights: {{ max(0, (int) old('arrival_nights', 0)) }},
                 selectedExtrasQty: {},
                 arrivalAccommodation: {{ old('arrival_accommodation') ? 'true' : 'false' }},
                 extrasList: @js($extras),
@@ -149,7 +154,73 @@
                 get travelerTotal() {
                     return Math.max(0, this.adultSubtotal + this.childSubtotal - this.groupDiscountAmount);
                 },
+                // ---- Room allocation (TourRadar-style) ----
+                get activeRoomOptions() {
+                    return (this.activePackage && this.activePackage.room_options) || [];
+                },
+                get allocationUsed() { return this.activeRoomOptions.length > 0; },
+                roomSelection(id) {
+                    return this.roomSelections[String(id)] || { room_count: 0, adults: 0, children: 0 };
+                },
+                setRoomCount(id, count) {
+                    const key = String(id);
+                    const sel = this.roomSelection(id);
+                    this.roomSelections = Object.assign({}, this.roomSelections, {
+                        [key]: { room_count: Math.max(0, parseInt(count || 0)), adults: sel.adults, children: sel.children }
+                    });
+                },
+                setRoomAdults(id, count) {
+                    const key = String(id);
+                    const sel = this.roomSelection(id);
+                    this.roomSelections = Object.assign({}, this.roomSelections, {
+                        [key]: { room_count: sel.room_count, adults: Math.max(0, parseInt(count || 0)), children: sel.children }
+                    });
+                },
+                setRoomChildren(id, count) {
+                    const key = String(id);
+                    const sel = this.roomSelection(id);
+                    this.roomSelections = Object.assign({}, this.roomSelections, {
+                        [key]: { room_count: sel.room_count, adults: sel.adults, children: Math.max(0, parseInt(count || 0)) }
+                    });
+                },
+                allocatedAdults() {
+                    return this.activeRoomOptions.reduce((sum, o) => sum + this.roomSelection(o.room_type_id).adults, 0);
+                },
+                allocatedChildren() {
+                    return this.activeRoomOptions.reduce((sum, o) => sum + this.roomSelection(o.room_type_id).children, 0);
+                },
+                get remainingAdults() { return Math.max(0, parseInt(this.adults || 0) - this.allocatedAdults()); },
+                get remainingChildren() { return Math.max(0, parseInt(this.children || 0) - this.allocatedChildren()); },
+                get roomAllocationComplete() { return this.remainingAdults === 0 && this.remainingChildren === 0; },
+                get roomAllocationInvalid() {
+                    return this.activeRoomOptions.some(o => this.roomOccupancyError(o));
+                },
+                roomOccupancyError(option) {
+                    const sel = this.roomSelection(option.room_type_id);
+                    if (sel.room_count <= 0) return false;
+                    const total = sel.adults + sel.children;
+                    if (total <= 0) return true;
+                    const max = parseInt(option.max_occupancy || 2) * sel.room_count;
+                    if (total > max) return true;
+                    if (sel.children > 0 && option.child_sharing_allowed === false) return true;
+                    if (sel.children > 0 && option.child_sharing_allowed == null
+                        && this.activePackage.room_sharing_rule === 'separate_room' && sel.adults > 0) return true;
+                    return false;
+                },
+                roomLineSupplement(option) {
+                    const sel = this.roomSelection(option.room_type_id);
+                    if (sel.room_count <= 0) return 0;
+                    const basis = option.supplement_basis || 'per_person';
+                    if (basis === 'per_room') return parseFloat(option.supplement_price || 0) * sel.room_count;
+                    if (basis === 'per_booking') return parseFloat(option.supplement_price || 0);
+                    return (sel.adults * parseFloat(option.supplement_price || 0))
+                        + (sel.children * parseFloat(option.child_supplement_price || 0));
+                },
+                get roomAllocationTotal() {
+                    return this.activeRoomOptions.reduce((sum, o) => sum + this.roomLineSupplement(o), 0);
+                },
                 get roomSupplement() {
+                    if (this.allocationUsed) return this.roomAllocationTotal;
                     if (!this.selectedRoomTypeId) return 0;
                     const pkg = this.activePackage;
                     if (pkg && Object.prototype.hasOwnProperty.call(pkg.room_supplements || {}, this.selectedRoomTypeId)) {
@@ -157,20 +228,40 @@
                     }
                     return parseFloat((this.roomSupplements || {})[this.selectedRoomTypeId] || 0);
                 },
+                // ---- Airport transfer ----
+                get transferDetails() {
+                    return (this.activePackage && this.activePackage.transfer) ? this.activePackage.transfer : null;
+                },
+                get transferCost() {
+                    const details = this.transferDetails;
+                    if (!details || !this.transferRequested) return 0;
+                    if (details.mode !== 'optional') return 0;
+                    const price = parseFloat(details.price || 0);
+                    return details.unit === 'per_person' ? price * this.totalGuests : price;
+                },
                 get baseCost() { return this.adultSubtotal + this.childSubtotal; },
                 get arrivalAccommodationDetails() {
                     return (this.activePackage && this.activePackage.arrival_accommodation)
                         ? this.activePackage.arrival_accommodation
                         : null;
                 },
-                get arrivalAccommodationAvailable() {
+                get arrivalNightsSelectable() {
                     const details = this.arrivalAccommodationDetails;
-                    return !!(details && details.mode === 'separate' && parseFloat(details.price || 0) > 0);
+                    return !!(details && (details.mode === 'separate' || details.mode === 'included'));
+                },
+                allocatedRoomCount() {
+                    if (!this.allocationUsed) return 1;
+                    return this.activeRoomOptions.reduce((sum, o) => sum + this.roomSelection(o.room_type_id).room_count, 0);
                 },
                 get arrivalAccommodationCost() {
-                    return (this.arrivalAccommodation && this.arrivalAccommodationAvailable)
-                        ? parseFloat(this.arrivalAccommodationDetails.price || 0)
-                        : 0;
+                    const details = this.arrivalAccommodationDetails;
+                    if (!details || this.arrivalNights <= 0) return 0;
+                    if (details.mode !== 'separate') return 0;
+                    const price = parseFloat(details.price || 0);
+                    const base = details.unit === 'stay' ? price : price * this.arrivalNights;
+                    if (details.basis === 'per_person') return base * this.totalGuests;
+                    if (details.basis === 'per_room') return base * this.allocatedRoomCount();
+                    return base;
                 },
                 findExtra(id) {
                     return (this.extrasList || []).find(e => String(e.id) === String(id) || e.name === id) || null;
@@ -241,7 +332,7 @@
                     return this.selectedExtraLines.reduce((sum, line) => sum + line.lineTotal, 0);
                 },
                 get countSelectedExtras() { return this.selectedExtraLines.length; },
-                get totalPrice() { return this.travelerTotal + this.roomSupplement + this.extrasCost + this.arrivalAccommodationCost; },
+                get totalPrice() { return this.travelerTotal + this.roomSupplement + this.extrasCost + this.arrivalAccommodationCost + this.transferCost; },
                 get depositRequired() { return (this.totalPrice * this.depositPct) / 100; },
                 get balanceDue() { return Math.max(0, this.totalPrice - this.depositRequired); }
             }">
@@ -434,9 +525,85 @@
                                 @endif
                             @endforeach
 
-                            {{-- Room Preference Selection --}}
+                            {{-- Room allocation (TourRadar-style): packages that define
+                                 room options get a full traveller-to-room step. --}}
+                            <div x-show="allocationUsed" x-cloak class="space-y-4 pt-4 border-t border-gray-100">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Choose Your Rooms') }}</label>
+                                    <p class="text-xs text-stone-500 mb-4">{{ __('Allocate every traveler to a room. Room supplements are added on top of the per-person price.') }}</p>
+                                </div>
+
+                                <div class="space-y-4">
+                                    <template x-for="option in activeRoomOptions" :key="option.room_type_id">
+                                        <div class="rounded-2xl border p-5 transition-colors"
+                                             :class="roomOccupancyError(option) ? 'border-red-300 bg-red-50/40' : 'border-gray-200 bg-white'">
+                                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                                <div>
+                                                    <span class="font-bold text-gray-900" x-text="option.name"></span>
+                                                    <span class="block text-[11px] text-gray-500 font-semibold" x-text="'{{ __('Max') }} ' + option.max_occupancy + ' {{ __('guests per room') }}'"></span>
+                                                    <p x-show="option.occupancy_notes" x-cloak class="text-[11px] text-stone-500 mt-1" x-text="option.occupancy_notes"></p>
+                                                </div>
+                                                <span x-show="roomLineSupplement(option) > 0" x-cloak
+                                                      class="text-sm font-black text-amber-700"
+                                                      x-text="'+' + money(roomLineSupplement(option))"></span>
+                                            </div>
+
+                                            <div class="grid grid-cols-3 gap-3 mt-4">
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1" x-text="'{{ __('Rooms') }}'"></label>
+                                                    <input type="number" min="0" max="10"
+                                                           :value="roomSelection(option.room_type_id).room_count"
+                                                           @input="setRoomCount(option.room_type_id, $event.target.value)"
+                                                           aria-label="Number of rooms"
+                                                           class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1" x-text="'{{ __('Adults') }}'"></label>
+                                                    <input type="number" min="0" :max="adults"
+                                                           :value="roomSelection(option.room_type_id).adults"
+                                                           @input="setRoomAdults(option.room_type_id, $event.target.value)"
+                                                           aria-label="Adults in this room type"
+                                                           class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1" x-text="'{{ __('Children') }}'"></label>
+                                                    <input type="number" min="0" :max="children"
+                                                           :value="roomSelection(option.room_type_id).children"
+                                                           @input="setRoomChildren(option.room_type_id, $event.target.value)"
+                                                           aria-label="Children in this room type"
+                                                           class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500">
+                                                </div>
+                                            </div>
+
+                                            <template x-if="roomSelection(option.room_type_id).room_count > 0">
+                                                <div>
+                                                    <input type="hidden" :name="'room_selections[' + option.room_type_id + '][room_type_id]'" :value="option.room_type_id">
+                                                    <input type="hidden" :name="'room_selections[' + option.room_type_id + '][room_count]'" :value="roomSelection(option.room_type_id).room_count">
+                                                    <input type="hidden" :name="'room_selections[' + option.room_type_id + '][adults]'" :value="roomSelection(option.room_type_id).adults">
+                                                    <input type="hidden" :name="'room_selections[' + option.room_type_id + '][children]'" :value="roomSelection(option.room_type_id).children">
+                                                </div>
+                                            </template>
+
+                                            <p x-show="roomOccupancyError(option)" x-cloak class="mt-3 text-xs font-semibold text-red-700">
+                                                {{ __('This allocation exceeds the room capacity or the package child policy.') }}
+                                            </p>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div class="rounded-xl border px-4 py-3 text-sm font-semibold"
+                                     :class="roomAllocationComplete ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'">
+                                    <span x-show="remainingAdults > 0" x-text="remainingAdults + ' {{ __('adult(s) still need a room') }}'"></span>
+                                    <span x-show="remainingAdults > 0 && remainingChildren > 0"> · </span>
+                                    <span x-show="remainingChildren > 0" x-text="remainingChildren + ' {{ __('child(ren) still need a room') }}'"></span>
+                                    <span x-show="roomAllocationComplete">{{ __('All travelers have been allocated.') }}</span>
+                                </div>
+                            </div>
+
+                            {{-- Legacy single room preference for tours/packages
+                                 without configured room options. --}}
                             @if(isset($roomTypes) && count($roomTypes) > 0)
-                            <div class="space-y-3">
+                            <div x-show="!allocationUsed" class="space-y-3">
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Room Preference') }}</label>
                                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                     @foreach($roomTypes as $rt)
@@ -581,15 +748,83 @@
                                         <p class="mt-2 text-xs font-semibold text-stone-500">{{ __('Not included. Your consultant can arrange it separately.') }}</p>
                                     </template>
 
-                                    <template x-if="arrivalAccommodationDetails.mode === 'separate'">
+                                    {{-- Arrival date is optional: Day 1 (the tour start
+                                         date) is always supported. An earlier date
+                                         simply selects pre-tour nights. --}}
+                                    <template x-if="arrivalNightsSelectable">
+                                        <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label for="arrival_date" class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">{{ __('Arrival date (optional)') }}</label>
+                                                <input id="arrival_date" type="date" name="arrival_date" x-model="arrivalDate"
+                                                       :max="new Date().toISOString().split('T')[0]"
+                                                       class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500">
+                                                <p class="mt-1 text-[11px] text-stone-500">{{ __('Leave empty to arrive on the tour\'s first day.') }}</p>
+                                            </div>
+                                            <div>
+                                                <label for="arrival_nights" class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">{{ __('Pre-tour nights') }}</label>
+                                                <select id="arrival_nights" x-model.number="arrivalNights" @change="arrivalAccommodation = arrivalNights > 0"
+                                                        class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500">
+                                                    <option :value="0">{{ __('0 — arrive on Day 1') }}</option>
+                                                    <template x-for="n in 14" :key="n">
+                                                        <option :value="n" x-text="n + ' {{ __('night(s) before the tour') }}'"></option>
+                                                    </template>
+                                                </select>
+                                                <input type="hidden" name="arrival_nights" :value="arrivalNights">
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <template x-if="arrivalAccommodationDetails.mode === 'separate' && arrivalNights > 0">
+                                        <div class="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-center justify-between">
+                                            <span class="text-xs font-semibold text-amber-900">
+                                                <span x-text="arrivalNights"></span> × <span class="font-black" x-text="money(arrivalAccommodationDetails.price)"></span>
+                                                <span x-show="arrivalAccommodationDetails.unit === 'night'">{{ __('per night') }}</span>
+                                            </span>
+                                            <span class="text-sm font-black text-amber-800" x-text="money(arrivalAccommodationCost)"></span>
+                                        </div>
+                                    </template>
+
+                                    <template x-if="arrivalAccommodationDetails.mode === 'separate' && arrivalNights > 0 && arrivalAccommodationCost <= 0">
+                                        <p class="mt-3 text-xs font-semibold text-amber-800">
+                                            {{ __('The pre-tour night price has not been configured. Our consultant will confirm it with you.') }}
+                                        </p>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+
+                        {{-- Airport transfer: included / optional / not included. --}}
+                        <div class="mb-10" x-show="transferDetails" x-cloak>
+                            <h2 class="text-lg font-bold text-gray-900 mb-4">{{ __('Airport transfer') }}</h2>
+                            <template x-if="transferDetails">
+                                <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs">
+                                    <p class="text-sm font-bold text-stone-900" x-text="transferDetails.label"></p>
+
+                                    <template x-if="transferDetails.mode === 'included'">
+                                        <p class="mt-2 text-xs font-semibold text-emerald-700">{{ __('Included in this package.') }}</p>
+                                    </template>
+
+                                    <template x-if="transferDetails.mode === 'not_included'">
+                                        <p class="mt-2 text-xs font-semibold text-stone-500">{{ __('Not included. Your consultant can arrange it separately.') }}</p>
+                                    </template>
+
+                                    <template x-if="transferDetails.mode === 'optional'">
                                         <label class="mt-3 flex items-start gap-3 cursor-pointer">
-                                            <input type="checkbox" name="arrival_accommodation" value="1" x-model="arrivalAccommodation"
+                                            <input type="checkbox" name="airport_transfer" value="1" x-model="transferRequested"
                                                    class="mt-0.5 w-4 h-4 rounded border-stone-300 text-amber-600 focus:ring-amber-500">
                                             <span class="text-xs text-stone-600">
-                                                {{ __('Add this night to my booking') }}
-                                                <strong class="text-stone-900" x-text="money(arrivalAccommodationDetails.price)"></strong>
+                                                {{ __('Add airport transfer to my booking') }}
+                                                <strong class="text-stone-900" x-text="money(transferDetails.price)"></strong>
+                                                <span x-show="transferDetails.unit === 'per_person'">{{ __('per person') }}</span>
+                                                <span x-show="transferDetails.unit === 'per_group'">{{ __('per group') }}</span>
                                             </span>
                                         </label>
+                                    </template>
+
+                                    <template x-if="transferDetails.mode === 'optional' && transferRequested && transferDetails.price <= 0">
+                                        <p class="mt-3 text-xs font-semibold text-amber-800">
+                                            {{ __('The transfer price has not been configured. Our consultant will confirm it with you.') }}
+                                        </p>
                                     </template>
                                 </div>
                             </template>
@@ -765,6 +1000,31 @@
                                             <dd class="font-bold text-gray-900 text-right" x-text="childAges.map((age, index) => (age === '' ? '{{ __('Not selected') }}' : age)).join(', ')"></dd>
                                         </div>
                                     </template>
+                                    <template x-if="allocationUsed">
+                                        <div class="px-5 py-3">
+                                            <dt class="text-gray-500 font-medium mb-2">{{ __('Rooms') }}</dt>
+                                            <dd class="space-y-1">
+                                                <template x-for="option in activeRoomOptions" :key="'review-' + option.room_type_id">
+                                                    <div x-show="roomSelection(option.room_type_id).room_count > 0" class="flex justify-between text-xs text-gray-700">
+                                                        <span x-text="roomSelection(option.room_type_id).room_count + 'x ' + option.name"></span>
+                                                        <span class="font-bold" x-text="money(roomLineSupplement(option))"></span>
+                                                    </div>
+                                                </template>
+                                            </dd>
+                                        </div>
+                                    </template>
+                                    <template x-if="arrivalNights > 0">
+                                        <div class="flex justify-between gap-4 px-5 py-3">
+                                            <dt class="text-gray-500 font-medium">{{ __('Pre-tour nights') }}</dt>
+                                            <dd class="font-bold text-gray-900" x-text="arrivalNights + ' (' + money(arrivalAccommodationCost) + ')'"></dd>
+                                        </div>
+                                    </template>
+                                    <template x-if="transferRequested && transferDetails && transferDetails.mode === 'optional'">
+                                        <div class="flex justify-between gap-4 px-5 py-3">
+                                            <dt class="text-gray-500 font-medium">{{ __('Airport transfer') }}</dt>
+                                            <dd class="font-bold text-gray-900" x-text="money(transferCost)"></dd>
+                                        </div>
+                                    </template>
                                     <div class="flex justify-between gap-4 px-5 py-3">
                                         <dt class="text-gray-500 font-medium">{{ __('Pickup Location') }}</dt>
                                         <dd class="font-bold text-gray-900" x-text="pickupPoint">{{ $selectedPickupLocation }}</dd>
@@ -846,7 +1106,7 @@
                             </div>
                             <div class="flex flex-col sm:flex-row gap-4">
                                 <button type="button" @click="prevStep()" class="px-8 py-5 rounded-2xl font-bold border border-gray-200 text-gray-600 hover:border-gold-500">{{ __('Back to Customer Information') }}</button>
-                                <button type="submit" :disabled="childPricingIncomplete" class="flex-1 btn-gold py-5 rounded-2xl font-bold text-lg shadow-xl shadow-gold-500/20 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <button type="submit" :disabled="childPricingIncomplete || (allocationUsed && (!roomAllocationComplete || roomAllocationInvalid))" class="flex-1 btn-gold py-5 rounded-2xl font-bold text-lg shadow-xl shadow-gold-500/20 disabled:opacity-50 disabled:cursor-not-allowed">
                                     {{ __('Submit Booking Request') }}
                                 </button>
                             </div>
@@ -932,8 +1192,15 @@
                                 <span class="font-bold text-stone-700" x-text="money(roomSupplement)"></span>
                             </div>
                             <div x-show="arrivalAccommodationCost > 0" class="flex justify-between items-center text-sm text-stone-600 font-medium">
-                                <span x-text="arrivalAccommodationDetails ? arrivalAccommodationDetails.label : '{{ __('Arrival accommodation') }}'"></span>
+                                <span>
+                                    <span x-text="arrivalAccommodationDetails ? arrivalAccommodationDetails.label : '{{ __('Arrival accommodation') }}'"></span>
+                                    <span class="text-stone-400" x-text="' (' + arrivalNights + '×)'"></span>
+                                </span>
                                 <span class="font-bold text-stone-700" x-text="money(arrivalAccommodationCost)"></span>
+                            </div>
+                            <div x-show="transferCost > 0" class="flex justify-between items-center text-sm text-stone-600 font-medium">
+                                <span>{{ __('Airport transfer') }}</span>
+                                <span class="font-bold text-stone-700" x-text="money(transferCost)"></span>
                             </div>
                             <div x-show="countSelectedExtras > 0" class="flex justify-between items-center text-sm text-amber-800 font-medium">
                                 <span>{{ __('Selected Extras') }} (<span x-text="countSelectedExtras"></span>)</span>

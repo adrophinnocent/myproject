@@ -242,6 +242,8 @@ class TourPackageAdminController extends Controller
                 $copy->roomOptions()->create($option->only([
                     'room_type_id',
                     'supplement_price',
+                    'supplement_basis',
+                    'base_occupancy',
                     'child_sharing_allowed',
                     'child_supplement_price',
                     'max_occupancy',
@@ -467,6 +469,16 @@ class TourPackageAdminController extends Controller
                 : null,
             'arrival_accommodation_label' => $this->nullIfBlank($data['arrival_accommodation_label'] ?? null),
             'arrival_accommodation_price' => $this->nullIfBlank($data['arrival_accommodation_price'] ?? null),
+            'arrival_accommodation_price_unit' => ($data['arrival_accommodation_price_unit'] ?? 'night') === 'stay' ? 'stay' : 'night',
+            'arrival_accommodation_basis' => ($basis = $data['arrival_accommodation_basis'] ?? 'per_booking') !== null && in_array($basis, ['per_booking', 'per_room', 'per_person'], true)
+                ? $basis
+                : 'per_booking',
+            'transfer_mode' => in_array($data['transfer_mode'] ?? null, ['included', 'optional', 'not_included'], true)
+                ? $data['transfer_mode']
+                : null,
+            'transfer_label' => $this->nullIfBlank($data['transfer_label'] ?? null),
+            'transfer_price' => $this->nullIfBlank($data['transfer_price'] ?? null),
+            'transfer_price_unit' => ($data['transfer_price_unit'] ?? 'per_group') === 'per_person' ? 'per_person' : 'per_group',
             'room_sharing_policy' => $this->nullIfBlank($data['room_sharing_policy'] ?? null),
             'child_room_sharing_rule' => in_array($data['child_room_sharing_rule'] ?? null, ['shares_with_adults', 'shares_with_children', 'separate_room', 'on_request'], true)
                 ? $data['child_room_sharing_rule']
@@ -739,9 +751,15 @@ class TourPackageAdminController extends Controller
                 continue;
             }
 
+            $basis = $option['supplement_basis'] ?? 'per_person';
+
             $package->roomOptions()->create([
                 'room_type_id' => (int) $roomTypeId,
                 'supplement_price' => (float) ($option['supplement_price'] ?? 0),
+                'supplement_basis' => in_array($basis, ['per_person', 'per_room', 'per_booking'], true)
+                    ? $basis
+                    : 'per_person',
+                'base_occupancy' => $this->nullIfBlank($option['base_occupancy'] ?? null),
                 'child_sharing_allowed' => array_key_exists('child_sharing_allowed', $option)
                     ? $this->booleanValue($option['child_sharing_allowed'])
                     : null,

@@ -709,6 +709,55 @@
                     <input id="arrival_accommodation_price" type="number" min="0" step="0.01" name="arrival_accommodation_price" value="{{ $value('arrival_accommodation_price') }}" class="{{ $inputClass }}">
                     @error('arrival_accommodation_price')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
                 </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="arrival_accommodation_price_unit">Price unit</label>
+                    <select id="arrival_accommodation_price_unit" name="arrival_accommodation_price_unit" class="{{ $inputClass }}">
+                        <option value="night" @selected($value('arrival_accommodation_price_unit', 'night') === 'night')>Per night</option>
+                        <option value="stay" @selected($value('arrival_accommodation_price_unit', 'night') === 'stay')>Per stay (flat)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="arrival_accommodation_basis">Charge basis</label>
+                    <select id="arrival_accommodation_basis" name="arrival_accommodation_basis" class="{{ $inputClass }}">
+                        <option value="per_booking" @selected($value('arrival_accommodation_basis', 'per_booking') === 'per_booking')>Per booking (flat)</option>
+                        <option value="per_room" @selected($value('arrival_accommodation_basis', 'per_booking') === 'per_room')>Per room</option>
+                        <option value="per_person" @selected($value('arrival_accommodation_basis', 'per_booking') === 'per_person')>Per person</option>
+                    </select>
+                </div>
+            </div>
+
+            {{-- Airport transfer: independent Included / Optional / Not Included --}}
+            <div class="mt-6 rounded-2xl border border-white/10 bg-[#061812]/60 p-5 space-y-4">
+                <div>
+                    <h4 class="text-sm font-bold text-white">Airport transfer</h4>
+                    <p class="{{ $helpClass }}">An independent add-on that is never part of the per-person price. Leave prices blank until the owner confirms the vehicle rate.</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+                    <div>
+                        <label class="{{ $labelClass }}" for="transfer_mode">Transfer mode</label>
+                        <select id="transfer_mode" name="transfer_mode" class="{{ $inputClass }}">
+                            <option value="" @selected(! $value('transfer_mode'))>Not configured</option>
+                            <option value="included" @selected($value('transfer_mode') === 'included')>Included</option>
+                            <option value="optional" @selected($value('transfer_mode') === 'optional')>Optional add-on</option>
+                            <option value="not_included" @selected($value('transfer_mode') === 'not_included')>Not included</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="{{ $labelClass }}" for="transfer_label">Transfer label</label>
+                        <input id="transfer_label" type="text" name="transfer_label" value="{{ $value('transfer_label') }}" maxlength="255" placeholder="e.g. Kilimanjaro Airport transfer" class="{{ $inputClass }}">
+                    </div>
+                    <div>
+                        <label class="{{ $labelClass }}" for="transfer_price">Transfer price (USD)</label>
+                        <input id="transfer_price" type="number" min="0" step="0.01" name="transfer_price" value="{{ $value('transfer_price') }}" class="{{ $inputClass }}">
+                    </div>
+                    <div>
+                        <label class="{{ $labelClass }}" for="transfer_price_unit">Price unit</label>
+                        <select id="transfer_price_unit" name="transfer_price_unit" class="{{ $inputClass }}">
+                            <option value="per_group" @selected($value('transfer_price_unit', 'per_group') === 'per_group')>Per group (one vehicle)</option>
+                            <option value="per_person" @selected($value('transfer_price_unit', 'per_group') === 'per_person')>Per person</option>
+                        </select>
+                    </div>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -748,6 +797,8 @@
                             $existing = $existingRoomOptions->get($roomType->id);
                             $enabled = old('room_options.'.$roomType->id.'.enabled', $existing ? 1 : 0);
                             $supplement = old('room_options.'.$roomType->id.'.supplement_price', $existing?->supplement_price ?? $roomType->default_supplement_price);
+                            $basis = old('room_options.'.$roomType->id.'.supplement_basis', $existing?->supplement_basis ?? 'per_person');
+                            $baseOccupancy = old('room_options.'.$roomType->id.'.base_occupancy', $existing?->base_occupancy ?? $roomType->max_occupants);
                             $childSharing = old('room_options.'.$roomType->id.'.child_sharing_allowed', $existing?->child_sharing_allowed);
                             $childSupplement = old('room_options.'.$roomType->id.'.child_supplement_price', $existing?->child_supplement_price);
                             $maxOccupancy = old('room_options.'.$roomType->id.'.max_occupancy', $existing?->max_occupancy);
@@ -778,6 +829,18 @@
                                 <div>
                                     <label class="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Max occupancy</label>
                                     <input type="number" min="1" step="1" name="room_options[{{ $roomType->id }}][max_occupancy]" value="{{ $maxOccupancy }}" class="{{ $inputClass }} text-xs text-right">
+                                </div>
+                                <div>
+                                    <label class="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Supplement basis</label>
+                                    <select name="room_options[{{ $roomType->id }}][supplement_basis]" class="{{ $inputClass }} text-xs">
+                                        <option value="per_person" @selected($basis === 'per_person')>Per person (adult x supplement)</option>
+                                        <option value="per_room" @selected($basis === 'per_room')>Per room</option>
+                                        <option value="per_booking" @selected($basis === 'per_booking')>Flat per booking</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Base occupancy</label>
+                                    <input type="number" min="1" max="20" step="1" name="room_options[{{ $roomType->id }}][base_occupancy]" value="{{ $baseOccupancy }}" class="{{ $inputClass }} text-xs text-right">
                                 </div>
                             </div>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-300">
