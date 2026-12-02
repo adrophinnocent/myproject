@@ -54,7 +54,7 @@
             @endif
 
             {{-- Live Website Preview --}}
-            <a href="{{ route('day-trips.show', $tour->slug) }}" target="_blank" class="inline-flex items-center gap-1.5 bg-stone-100 hover:bg-stone-200 text-stone-900 font-bold px-4 py-2 rounded-xl text-xs border border-stone-300 transition-colors">
+            <a href="{{ route('day-trips.show', $tour->slug ?: $tour->id) }}" target="_blank" class="inline-flex items-center gap-1.5 bg-stone-100 hover:bg-stone-200 text-stone-900 font-bold px-4 py-2 rounded-xl text-xs border border-stone-300 transition-colors">
                 <span>👁️ View Live Website ↗</span>
             </a>
         </div>

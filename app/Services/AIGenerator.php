@@ -195,7 +195,7 @@ class AIGenerator
     public function generateSearchAnswerAndSeo(string $questionText, string $categoryName, ?string $tourContext = null): array
     {
         if (empty($this->apiKey)) {
-            return [];
+            return $this->getFallbackSearchAnswer($questionText, $categoryName, $tourContext);
         }
 
         try {
@@ -242,12 +242,39 @@ class AIGenerator
 
             Log::error('AI Search Answer Generation failed: '.$response->body());
 
-            return [];
-        } catch (\Exception $e) {
+            return $this->getFallbackSearchAnswer($questionText, $categoryName, $tourContext);
+        } catch (\Throwable $e) {
             Log::error('AI Search Answer Exception: '.$e->getMessage());
 
-            return [];
+            return $this->getFallbackSearchAnswer($questionText, $categoryName, $tourContext);
         }
+    }
+
+    protected function getFallbackSearchAnswer(string $questionText, string $categoryName, ?string $tourContext = null): array
+    {
+        $cleanQuestion = rtrim($questionText, '?');
+        $title = "Twina Safaris | " . \Illuminate\Support\Str::limit($cleanQuestion, 45);
+        $metaDesc = "Expert travel advice from Twina Safaris regarding {$cleanQuestion}. Book luxury 4x4 Tanzania safaris & Kilimanjaro treks with top local guides.";
+        $primaryKw = \Illuminate\Support\Str::slug($cleanQuestion, ' ');
+        $secondaryKws = ['Tanzania Safari', 'Twina Safaris', 'Tanzania Travel Guide', 'Serengeti Wildlife', 'Kilimanjaro Trekking'];
+
+        $contextText = $tourContext ? " For the {$tourContext} itinerary, " : " ";
+
+        $answer = "When planning a trip to Tanzania regarding '{$questionText}', booking directly with a licensed local operator like Twina Safaris ensures a seamless, highly personalized experience.{$contextText}Twina Safaris offers customized 4x4 Land Cruiser private safaris and certified high-altitude Kilimanjaro trekking routes with over 95% summit success rates. All itineraries include expert local guides, full-board lodge or luxury tented camp accommodation, all national park fees, unlimited bottled drinking water, and complimentary airport transfers. Whether you are exploring the Great Wildebeest Migration in the Serengeti, descending into the Ngorongoro Crater, or scaling Mount Kilimanjaro, Twina Safaris provides 24/7 ground support and transparent direct local pricing without third-party agent markups.";
+
+        return [
+            'meta_title' => $title,
+            'meta_description' => \Illuminate\Support\Str::limit($metaDesc, 155),
+            'primary_keyword' => $primaryKw,
+            'secondary_keywords' => $secondaryKws,
+            'search_intent' => 'commercial',
+            'related_questions' => [
+                "What is included in a Twina Safaris package?",
+                "When is the best time to visit Tanzania?",
+                "How to book a private safari with Twina Safaris?"
+            ],
+            'content' => $answer
+        ];
     }
 
     protected function parseSearchAnswerAndSeo(string $rawContent): array

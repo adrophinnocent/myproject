@@ -147,6 +147,12 @@ class DayTripController extends Controller
 
     public function edit(Tour $tour)
     {
+        if (empty($tour->slug)) {
+            $baseSlug = \Illuminate\Support\Str::slug($tour->title ?: ('day-trip-' . $tour->id));
+            $tour->slug = $baseSlug;
+            $tour->save();
+        }
+
         if ($tour->tour_type_enum !== 'day_trip') {
             $tour->update(['tour_type_enum' => 'day_trip']);
         }

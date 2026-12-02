@@ -43,7 +43,9 @@ class DayTripController extends Controller
     {
         $dayTrip = Tour::dayTrips()
             ->published()
-            ->where('slug', $slug)
+            ->where(function ($q) use ($slug) {
+                $q->where('slug', $slug)->orWhere('id', $slug);
+            })
             ->with([
                 'category',
                 'destination',
