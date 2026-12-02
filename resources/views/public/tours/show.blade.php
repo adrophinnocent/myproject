@@ -165,7 +165,7 @@
 
     // Computed before the sections so both the visible map and its script can
     // use exactly the same verified stops.
-    $mapStops = ($tour instanceof \App\Models\Tour && isset($tour->routeStops))
+    $mapStops = (\Illuminate\Support\Facades\Schema::hasTable('tour_route_stops') && $tour instanceof \App\Models\Tour && isset($tour->routeStops))
         ? $tour->routeStops
             ->where('is_visible', true)
             ->filter(fn ($stop) => $stop->hasCoordinates())
