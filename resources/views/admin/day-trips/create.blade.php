@@ -85,6 +85,16 @@
                     <input type="text" name="departure_location" value="{{ old('departure_location', 'Moshi / Arusha') }}" placeholder="e.g. Moshi / Arusha Hotel Pickup" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-3 font-semibold outline-none focus:border-amber-500">
                     @error('departure_location') <span class="text-rose-600 font-bold block mt-1">{{ $message }}</span> @enderror
                 </div>
+
+                {{-- Confirmation Mode --}}
+                <div>
+                    <label class="block font-bold text-stone-700 uppercase tracking-wider mb-2">Confirmation Mode *</label>
+                    <select name="confirmation_mode" required class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-3 font-bold outline-none focus:border-amber-500">
+                        <option value="instant" {{ old('confirmation_mode', 'instant') === 'instant' ? 'selected' : '' }}>Instant Confirmation</option>
+                        <option value="request" {{ old('confirmation_mode') === 'request' ? 'selected' : '' }}>On Request</option>
+                    </select>
+                    @error('confirmation_mode') <span class="text-rose-600 font-bold block mt-1">{{ $message }}</span> @enderror
+                </div>
             </div>
 
             {{-- Short Description --}}

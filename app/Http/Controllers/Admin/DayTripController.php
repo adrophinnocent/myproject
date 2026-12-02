@@ -103,7 +103,7 @@ class DayTripController extends Controller
             'group_size_max' => 'nullable|integer|min:1',
             'capacity_per_day' => 'nullable|integer|min:1',
             'cutoff_hours' => 'nullable|integer|min:0',
-            'confirmation_mode' => 'required|string|in:instant,request',
+            'confirmation_mode' => 'nullable|string|in:instant,request',
             'cancellation_policy' => 'nullable|string',
             'refund_policy' => 'nullable|string',
             'weather_policy' => 'nullable|string',
@@ -112,6 +112,9 @@ class DayTripController extends Controller
             'featured_image' => 'nullable|string',
         ]);
 
+        $validated['confirmation_mode'] = $validated['confirmation_mode'] ?? 'instant';
+        $validated['capacity_per_day'] = $validated['capacity_per_day'] ?? 20;
+        $validated['cutoff_hours'] = $validated['cutoff_hours'] ?? 12;
         $validated['tour_type_enum'] = 'day_trip';
         $validated['tour_type'] = 'day_trip';
         $validated['duration_days'] = 1;
