@@ -75,23 +75,50 @@ class BookingController extends Controller
 
         $roomTypes = RoomType::active()->get();
 
+        // A day trip is only identified when the dedicated day-trip fields are
+        // present. tour_type_enum and duration_type carry day-trip defaults on
+        // some schemas, so duration_days (1 for real day trips, set explicitly
+        // by the day-trip admin controller) is the reliable discriminator.
+        $isDayTrip = $tour instanceof Tour
+            && ($tour->tour_type_enum ?? null) === 'day_trip'
+            && (int) ($tour->duration_days ?? 0) === 1
+            && in_array($tour->duration_type ?? null, ['half_day', 'full_day'], true);
+
         $extras = [];
-        foreach (array_values((array) ($tour->extras ?? [])) as $eIdx => $extra) {
-            if (is_array($extra)) {
-                $extra['id'] = 'ext_'.$eIdx;
-                $extra['price'] = Currency::convert((float) ($extra['price'] ?? 0), $currency);
-                $extra = $this->normaliseExtraForDisplay($extra, $currency);
-                $extras[] = $extra;
-            } elseif (is_string($extra) && trim($extra) !== '') {
-                // Legacy extras stored as plain names.
-                $extras[] = [
-                    'id' => 'ext_'.$eIdx,
-                    'name' => trim($extra),
-                    'price' => 0,
-                    'price_type' => 'per_person',
-                    'child_pricing_mode' => 'inherit',
-                    'child_price' => 0,
-                ];
+
+        if ($isDayTrip) {
+            // Day-trip add-ons live in tour_extras; the public quote widget and
+            // the booking form share these exact ids.
+            foreach ($tour->extraAddons()->where('is_active', true)->orderBy('sort_order')->get() as $extraModel) {
+                $extras[] = $this->normaliseExtraForDisplay([
+                    'id' => 'extra_'.$extraModel->id,
+                    'name' => $extraModel->name,
+                    'description' => $extraModel->description,
+                    'price' => Currency::convert((float) $extraModel->price, $currency),
+                    'price_type' => $extraModel->price_type,
+                    'child_pricing_mode' => $extraModel->child_pricing_mode,
+                    'child_price' => $extraModel->child_price,
+                    'max_qty' => $extraModel->max_qty,
+                ], $currency);
+            }
+        } else {
+            foreach (array_values((array) ($tour->extras ?? [])) as $eIdx => $extra) {
+                if (is_array($extra)) {
+                    $extra['id'] = 'ext_'.$eIdx;
+                    $extra['price'] = Currency::convert((float) ($extra['price'] ?? 0), $currency);
+                    $extra = $this->normaliseExtraForDisplay($extra, $currency);
+                    $extras[] = $extra;
+                } elseif (is_string($extra) && trim($extra) !== '') {
+                    // Legacy extras stored as plain names.
+                    $extras[] = [
+                        'id' => 'ext_'.$eIdx,
+                        'name' => trim($extra),
+                        'price' => 0,
+                        'price_type' => 'per_person',
+                        'child_pricing_mode' => 'inherit',
+                        'child_price' => 0,
+                    ];
+                }
             }
         }
 
@@ -126,6 +153,9 @@ class BookingController extends Controller
             $arrivalMode = in_array($pkg->arrival_accommodation_mode, ['included', 'separate', 'not_included'], true)
                 ? $pkg->arrival_accommodation_mode
                 : null;
+            $transferMode = in_array($pkg->transfer_mode, ['included', 'optional', 'not_included'], true)
+                ? $pkg->transfer_mode
+                : null;
 
             return [
                 'id' => $pkg->id,
@@ -134,10 +164,41 @@ class BookingController extends Controller
                 'room_supplements' => $pkg->roomOptions->mapWithKeys(function ($option) use ($currency) {
                     return [$option->room_type_id => Currency::convert((float) $option->supplement_price, $currency)];
                 })->all(),
+                // TourRadar-style allocation data: every available room option
+                // with its trusted pricing basis, occupancy and child rules.
+                'room_options' => $pkg->roomOptions
+                    ->filter(fn ($option) => (bool) $option->is_available)
+                    ->values()
+                    ->map(function ($option) use ($currency) {
+                        return [
+                            'room_type_id' => (int) $option->room_type_id,
+                            'name' => $option->roomType?->name ?? __('Room'),
+                            'max_occupancy' => (int) ($option->max_occupancy ?? $option->roomType?->max_occupants ?? 2),
+                            'base_occupancy' => $option->base_occupancy !== null ? (int) $option->base_occupancy : null,
+                            'supplement_price' => Currency::convert((float) $option->supplement_price, $currency),
+                            'supplement_basis' => in_array($option->supplement_basis, ['per_person', 'per_room', 'per_booking'], true)
+                                ? $option->supplement_basis
+                                : 'per_person',
+                            'child_sharing_allowed' => $option->child_sharing_allowed,
+                            'child_supplement_price' => Currency::convert((float) $option->child_supplement_price, $currency),
+                            'occupancy_notes' => $option->occupancy_notes,
+                        ];
+                    })->all(),
+                'room_sharing_rule' => in_array($pkg->child_room_sharing_rule, ['shares_with_adults', 'shares_with_children', 'separate_room', 'on_request'], true)
+                    ? $pkg->child_room_sharing_rule
+                    : null,
                 'arrival_accommodation' => [
                     'mode' => $arrivalMode,
                     'label' => $pkg->arrival_accommodation_label ?: __('Arrival night accommodation'),
                     'price' => Currency::convert((float) ($pkg->arrival_accommodation_price ?? 0), $currency),
+                    'unit' => (string) ($pkg->arrival_accommodation_price_unit ?? 'night') === 'stay' ? 'stay' : 'night',
+                    'basis' => $pkg->arrival_accommodation_basis ?: 'per_booking',
+                ],
+                'transfer' => [
+                    'mode' => $transferMode,
+                    'label' => $pkg->transfer_label ?: __('Airport transfer'),
+                    'price' => Currency::convert((float) ($pkg->transfer_price ?? 0), $currency),
+                    'unit' => (string) ($pkg->transfer_price_unit ?? 'per_group') === 'per_person' ? 'per_person' : 'per_group',
                 ],
             ];
         })->values()->all();
@@ -177,27 +238,63 @@ class BookingController extends Controller
                 ? (float) ($selectedPackageModel->selling_price ?: $selectedPackageModel->adult_price ?: 0)
                 : (float) $tour->price);
 
-        $initialPricing = $this->pricing->quote(
-            $selectedPackageModel,
-            $rawAdultPrice,
-            $estimateAdults,
-            $estimateChildAges,
-            $selectedPackageModel ? null : $tour,
-        );
-        $initialPricingError = $initialPricing['errors'] !== [] ? reset($initialPricing['errors']) : null;
+        if ($isDayTrip) {
+            // Day trips use the dedicated engine so the server-rendered
+            // fallback matches the public quote widget.
+            $dayTripQuote = $this->pricing->quoteDayTrip($tour, $estimateAdults, $estimateChildren, 0, []);
 
-        $initialAdultSubtotal = Currency::convert((float) $initialPricing['adult_subtotal'], $currency);
-        $initialChildSubtotal = Currency::convert((float) $initialPricing['child_subtotal'], $currency);
-        $initialGroupDiscountAmount = Currency::convert((float) $initialPricing['group_discount_amount'], $currency);
-        $initialGroupDiscountPercentage = (float) $initialPricing['group_discount_percentage'];
-        $initialPayingTravelers = (int) $initialPricing['paying_travelers'];
-        $initialChildLines = array_map(function (array $line) use ($currency) {
-            return [
-                'age' => $line['age'],
-                'price' => Currency::convert((float) $line['price'], $currency),
-                'paying' => (bool) $line['paying'],
-            ];
-        }, $initialPricing['children']);
+            if (($tour->pricing_mode ?? null) === 'group' && ! empty($tour->group_price)) {
+                $initialAdultSubtotal = Currency::convert((float) $dayTripQuote['subtotal'], $currency);
+                $initialChildSubtotal = 0;
+                $initialGroupDiscountAmount = 0;
+                $initialGroupDiscountPercentage = 0;
+            } else {
+                $initialAdultSubtotal = Currency::convert(
+                    round((float) $dayTripQuote['discounted_adult_price'] * $estimateAdults, 2),
+                    $currency,
+                );
+                $initialChildSubtotal = Currency::convert(
+                    round((float) $dayTripQuote['child_price'] * $estimateChildren, 2),
+                    $currency,
+                );
+                $initialGroupDiscountAmount = Currency::convert(
+                    round(max(0, ((float) $dayTripQuote['original_adult_price'] - (float) $dayTripQuote['discounted_adult_price']) * $estimateAdults), 2),
+                    $currency,
+                );
+                $initialGroupDiscountPercentage = (float) $dayTripQuote['discount_percent'];
+            }
+
+            $estimateAdultPrice = Currency::convert(round((float) $dayTripQuote['discounted_adult_price'], 2), $currency);
+            $initialPayingTravelers = $estimateAdults + $estimateChildren;
+            $initialChildLines = array_fill(0, $estimateChildren, [
+                'age' => null,
+                'price' => Currency::convert((float) $dayTripQuote['child_price'], $currency),
+                'paying' => ((float) $dayTripQuote['child_price']) > 0,
+            ]);
+            $initialPricingError = null;
+        } else {
+            $initialPricing = $this->pricing->quote(
+                $selectedPackageModel,
+                $rawAdultPrice,
+                $estimateAdults,
+                $estimateChildAges,
+                $selectedPackageModel ? null : $tour,
+            );
+            $initialPricingError = $initialPricing['errors'] !== [] ? reset($initialPricing['errors']) : null;
+
+            $initialAdultSubtotal = Currency::convert((float) $initialPricing['adult_subtotal'], $currency);
+            $initialChildSubtotal = Currency::convert((float) $initialPricing['child_subtotal'], $currency);
+            $initialGroupDiscountAmount = Currency::convert((float) $initialPricing['group_discount_amount'], $currency);
+            $initialGroupDiscountPercentage = (float) $initialPricing['group_discount_percentage'];
+            $initialPayingTravelers = (int) $initialPricing['paying_travelers'];
+            $initialChildLines = array_map(function (array $line) use ($currency) {
+                return [
+                    'age' => $line['age'],
+                    'price' => Currency::convert((float) $line['price'], $currency),
+                    'paying' => (bool) $line['paying'],
+                ];
+            }, $initialPricing['children']);
+        }
         $initialTravelerTotal = max(
             0,
             $initialAdultSubtotal + $initialChildSubtotal - $initialGroupDiscountAmount
@@ -222,12 +319,14 @@ class BookingController extends Controller
 
         return view('public.booking.create', compact(
             'tour',
+            'isDayTrip',
             'packages',
             'roomTypes',
             'currency',
             'symbol',
             'decimals',
             'extras',
+            'estimateAdultPrice',
             'selectedTier',
             'selectedTierId',
             'tierDisplayPrice',
@@ -291,12 +390,20 @@ class BookingController extends Controller
             'tour_package_id' => 'nullable|exists:tour_packages,id',
             'package_departure_id' => 'nullable|exists:package_departures,id',
             'room_type_id' => 'nullable|exists:room_types,id',
+            'room_selections' => 'nullable|array',
+            'room_selections.*.room_type_id' => 'nullable|integer|exists:room_types,id',
+            'room_selections.*.room_count' => 'nullable|integer|min:1|max:20',
+            'room_selections.*.adults' => 'nullable|integer|min:0|max:50',
+            'room_selections.*.children' => 'nullable|integer|min:0|max:50',
             'tier' => ['nullable', 'string', Rule::in($allowedTiers)],
             'pickup_location' => ['nullable', 'string', 'max:255', Rule::in($allowedPickups)],
             'selected_extras_qty' => 'nullable|array',
             'selected_extras_qty.*' => 'nullable|integer|min:0|max:50',
             'selected_extras' => 'nullable|array',
             'arrival_accommodation' => 'nullable|boolean',
+            'arrival_date' => 'nullable|date',
+            'arrival_nights' => 'nullable|integer|min:0|max:14',
+            'airport_transfer' => 'nullable|boolean',
         ]);
 
         $childAges = array_values(array_filter(
@@ -366,7 +473,7 @@ class BookingController extends Controller
                 $pkgQuery->where('is_active', true);
             }
 
-            $relations = ['itineraryDays.accommodation', 'roomOptions'];
+            $relations = ['itineraryDays.accommodation', 'roomOptions.roomType'];
             if (Schema::hasTable('package_departures')) {
                 $relations[] = 'departures';
             }
@@ -407,11 +514,71 @@ class BookingController extends Controller
             }
         }
 
-        // 3. Process Room Type Selection & Room Supplement
+        // 3. Process Room Type Selection & Room Supplement.
+        //    a) Allocation path: every traveller is assigned to a room.
+        //    b) Legacy path: one flat room_type_id supplement per booking.
         $roomTypeId = $request->input('room_type_id');
         $selectedRoomType = null;
         $roomSupplement = 0.00;
-        if ($roomTypeId) {
+        $roomSelectionLines = [];
+        $roomAllocationUsed = false;
+
+        if ($selectedPackage && $selectedPackage->roomOptions()->where('is_available', true)->exists()) {
+            $submittedSelections = (array) ($validated['room_selections'] ?? []);
+
+            if ($submittedSelections !== []) {
+                $roomAllocationUsed = true;
+                $availableOptions = $selectedPackage->roomOptions()
+                    ->where('is_available', true)
+                    ->with('roomType')
+                    ->get()
+                    ->keyBy('room_type_id');
+
+                $enriched = [];
+
+                foreach ($submittedSelections as $selection) {
+                    if (! is_array($selection)) {
+                        continue;
+                    }
+
+                    $optionRoomTypeId = (int) ($selection['room_type_id'] ?? 0);
+                    $option = $availableOptions->get($optionRoomTypeId);
+
+                    if (! $option || (int) ($selection['room_count'] ?? 0) <= 0) {
+                        continue;
+                    }
+
+                    $enriched[] = [
+                        'room_type_id' => $optionRoomTypeId,
+                        'room_type_name' => $option->roomType?->name,
+                        'room_count' => (int) $selection['room_count'],
+                        'adults' => (int) ($selection['adults'] ?? 0),
+                        'children' => (int) ($selection['children'] ?? 0),
+                        'supplement_price' => (float) $option->supplement_price,
+                        'supplement_basis' => $option->supplement_basis,
+                        'child_sharing_allowed' => $option->child_sharing_allowed,
+                        'child_supplement_price' => (float) $option->child_supplement_price,
+                        'max_occupancy' => (int) ($option->max_occupancy ?? $option->roomType?->max_occupants ?? 0),
+                    ];
+                }
+
+                $roomQuote = $this->pricing->quoteRooms(
+                    $enriched,
+                    $adults,
+                    $children,
+                    $selectedPackage->child_room_sharing_rule,
+                );
+
+                if ($roomQuote['errors'] !== []) {
+                    return back()->withInput()->withErrors($roomQuote['errors']);
+                }
+
+                $roomSupplement = (float) $roomQuote['total'];
+                $roomSelectionLines = $roomQuote['lines'];
+            }
+        }
+
+        if (! $roomAllocationUsed && $roomTypeId) {
             $selectedRoomType = RoomType::find($roomTypeId);
             if ($selectedRoomType) {
                 $roomOption = $selectedPackage ? PackageRoomOption::where('tour_package_id', $selectedPackage->id)->where('room_type_id', $roomTypeId)->first() : null;
@@ -431,6 +598,12 @@ class BookingController extends Controller
         $booking->package_name = $selectedPackage?->name;
         $booking->room_type_id = $selectedRoomType?->id;
         $booking->room_type_name = $selectedRoomType?->name;
+        if ($roomAllocationUsed) {
+            $booking->room_type_name = implode(', ', array_map(
+                fn (array $line) => $line['room_count'].'x '.$line['room_type_name'],
+                $roomSelectionLines,
+            ));
+        }
         $booking->room_supplement_amount = $roomSupplement;
 
         // Hotel summary comes from the package itinerary regardless of which
@@ -467,125 +640,270 @@ class BookingController extends Controller
             $adultPrice = (float) $tour->price;
         }
 
-        // Recalculate from trusted server data. Client-supplied totals are
-        // ignored, and children are never priced unless real brackets exist.
-        $travellerPricing = $this->pricing->quote(
-            $selectedPackage,
-            $adultPrice,
-            $adults,
-            $childAges,
-            $selectedPackage ? null : $tour,
-        );
+        $extrasQtyMap = (array) $request->input('selected_extras_qty', []);
+        $extrasList = (array) $request->input('selected_extras', []);
 
-        if ($travellerPricing['errors'] !== []) {
-            return back()->withInput()->withErrors($travellerPricing['errors']);
-        }
-
-        $booking->adult_subtotal = Currency::convert((float) $travellerPricing['adult_subtotal'], $booking->currency);
-        $booking->child_subtotal = Currency::convert((float) $travellerPricing['child_subtotal'], $booking->currency);
-        $booking->group_discount_percentage = (float) $travellerPricing['group_discount_percentage'];
-        $booking->group_discount_amount = Currency::convert((float) $travellerPricing['group_discount_amount'], $booking->currency);
-
-        // Process selected optional extras (Supports Qty Map & List). The
-        // central pricing service applies the configured adult/child unit
-        // prices; the browser never supplies a price or a line total.
+        // A day trip is only identified when the dedicated day-trip fields are
+        // present (see create()). Historical multi-day tours must never fall
+        // into the day-trip pricing path.
+        $isDayTrip = ($tour->tour_type_enum ?? null) === 'day_trip'
+            && (int) ($tour->duration_days ?? 0) === 1
+            && in_array($tour->duration_type ?? null, ['half_day', 'full_day'], true);
         $selectedExtras = [];
         $extrasTotal = 0.00;
 
-        $tourExtras = array_values((array) ($tour->extras ?? []));
-        $extrasQtyMap = (array) $request->input('selected_extras_qty', []);
-        $extrasList = (array) $request->input('selected_extras', []);
-        $extraDefinitions = [];
-        $extraQuantities = [];
-
-        foreach ($tourExtras as $eIdx => $tExtra) {
-            if (! is_array($tExtra)) {
-                continue;
-            }
-            $name = trim($tExtra['name'] ?? $tExtra['title'] ?? '');
-            if (empty($name)) {
-                continue;
-            }
-
-            $extId = 'ext_'.$eIdx;
-            $qty = 0;
-
-            if (isset($extrasQtyMap[$extId]) && (int) $extrasQtyMap[$extId] > 0) {
-                $qty = (int) $extrasQtyMap[$extId];
-            } elseif (isset($extrasQtyMap[$name]) && (int) $extrasQtyMap[$name] > 0) {
-                $qty = (int) $extrasQtyMap[$name];
-            } elseif (in_array($name, $extrasList) || in_array($extId, $extrasList)) {
-                $qty = $totalGuests;
+        if ($isDayTrip) {
+            // Day trips are priced by the dedicated day-trip engine (price
+            // tiers, per-person/group mode, TourExtra add-ons) so the stored
+            // booking always matches the public quote widget exactly.
+            $dayTripExtraItems = [];
+            foreach ($extrasQtyMap as $id => $qty) {
+                if ((int) $qty <= 0) {
+                    continue;
+                }
+                if (preg_match('/^extra_(\d+)$/', (string) $id, $m)) {
+                    $dayTripExtraItems[] = ['id' => (int) $m[1], 'qty' => (int) $qty];
+                }
             }
 
-            $priceType = in_array($tExtra['price_type'] ?? '', ['per_group', 'per_booking'], true)
-                ? 'per_group'
-                : 'per_person';
+            $dayTripQuote = $this->pricing->quoteDayTrip($tour, $adults, $children, 0, $dayTripExtraItems);
 
-            // Never charge for more travellers than the booking actually has.
-            $qty = ($priceType === 'per_group') ? 1 : min($qty, $totalGuests);
-
-            if ($qty <= 0) {
-                continue;
+            if (($tour->pricing_mode ?? null) === 'group' && ! empty($tour->group_price)) {
+                $booking->adult_subtotal = Currency::convert((float) $dayTripQuote['subtotal'], $booking->currency);
+                $booking->child_subtotal = 0;
+                $booking->group_discount_percentage = 0;
+                $booking->group_discount_amount = 0;
+            } else {
+                $booking->adult_subtotal = Currency::convert(
+                    round((float) $dayTripQuote['discounted_adult_price'] * $adults, 2),
+                    $booking->currency,
+                );
+                $booking->child_subtotal = Currency::convert(
+                    round((float) $dayTripQuote['child_price'] * $children, 2),
+                    $booking->currency,
+                );
+                $booking->group_discount_percentage = (float) $dayTripQuote['discount_percent'];
+                $booking->group_discount_amount = Currency::convert(
+                    round(max(0, ((float) $dayTripQuote['original_adult_price'] - (float) $dayTripQuote['discounted_adult_price']) * $adults), 2),
+                    $booking->currency,
+                );
             }
 
-            $extraDefinitions[] = [
-                'id' => $extId,
-                'name' => $name,
-                'description' => $tExtra['description'] ?? '',
-                'price' => (float) ($tExtra['price'] ?? 0),
-                'price_type' => $priceType,
-                'child_pricing_mode' => $tExtra['child_pricing_mode'] ?? 'inherit',
-                'child_price' => $tExtra['child_price'] ?? 0,
-                'max_qty' => $tExtra['max_qty'] ?? 50,
+            foreach ($dayTripQuote['extras'] as $line) {
+                $itemTotal = Currency::convert((float) $line['line_total'], $booking->currency);
+                $extrasTotal += $itemTotal;
+
+                $selectedExtras[] = [
+                    'id' => 'extra_'.$line['id'],
+                    'name' => $line['name'],
+                    'price' => Currency::convert((float) $line['price'], $booking->currency),
+                    'child_price' => Currency::convert((float) $line['child_price'], $booking->currency),
+                    'price_type' => $line['price_type'],
+                    'quantity' => $line['quantity'],
+                    'adult_units' => $line['adult_units'],
+                    'child_units' => $line['child_units'],
+                    'description' => $line['description'],
+                    'item_total' => $itemTotal,
+                ];
+            }
+
+            $extrasTotal = round($extrasTotal, 2);
+
+            $dayTripChildPaying = ((float) $dayTripQuote['child_price']) > 0;
+            $pricingSnapshot = [
+                'adult_unit_price' => (($tour->pricing_mode ?? null) === 'group' && ! empty($tour->group_price))
+                    ? (float) $tour->group_price
+                    : (float) $dayTripQuote['discounted_adult_price'],
+                'adult_count' => $adults,
+                'children' => array_fill(0, $children, [
+                    'age' => null,
+                    'price' => (float) $dayTripQuote['child_price'],
+                    'paying' => $dayTripChildPaying,
+                ]),
+                'paying_children' => $dayTripChildPaying ? $children : 0,
+                'free_children' => $dayTripChildPaying ? 0 : $children,
+                'paying_travelers' => $adults + ($dayTripChildPaying ? $children : 0),
+                'group_discount_enabled' => (float) $dayTripQuote['discount_percent'] > 0,
+                'group_discount_combines_children' => false,
             ];
-            $extraQuantities[$extId] = $qty;
+        } else {
+            // Recalculate from trusted server data. Client-supplied totals are
+            // ignored, and children are never priced unless real brackets exist.
+            $travellerPricing = $this->pricing->quote(
+                $selectedPackage,
+                $adultPrice,
+                $adults,
+                $childAges,
+                $selectedPackage ? null : $tour,
+            );
+
+            if ($travellerPricing['errors'] !== []) {
+                return back()->withInput()->withErrors($travellerPricing['errors']);
+            }
+
+            $booking->adult_subtotal = Currency::convert((float) $travellerPricing['adult_subtotal'], $booking->currency);
+            $booking->child_subtotal = Currency::convert((float) $travellerPricing['child_subtotal'], $booking->currency);
+            $booking->group_discount_percentage = (float) $travellerPricing['group_discount_percentage'];
+            $booking->group_discount_amount = Currency::convert((float) $travellerPricing['group_discount_amount'], $booking->currency);
+
+            $pricingSnapshot = [
+                'adult_unit_price' => (float) $travellerPricing['adult_unit_price'],
+                'adult_count' => (int) $travellerPricing['adult_count'],
+                'children' => $travellerPricing['children'],
+                'paying_children' => (int) $travellerPricing['paying_children'],
+                'free_children' => (int) $travellerPricing['free_children'],
+                'paying_travelers' => (int) $travellerPricing['paying_travelers'],
+                'group_discount_enabled' => (bool) $travellerPricing['group_discount_enabled'],
+                'group_discount_combines_children' => (bool) $travellerPricing['group_discount_combines_children'],
+            ];
+
+            // Process selected optional extras (Supports Qty Map & List). The
+            // central pricing service applies the configured adult/child unit
+            // prices; the browser never supplies a price or a line total.
+            $tourExtras = array_values((array) ($tour->extras ?? []));
+            $extraDefinitions = [];
+            $extraQuantities = [];
+
+            foreach ($tourExtras as $eIdx => $tExtra) {
+                if (! is_array($tExtra)) {
+                    continue;
+                }
+                $name = trim($tExtra['name'] ?? $tExtra['title'] ?? '');
+                if (empty($name)) {
+                    continue;
+                }
+
+                $extId = 'ext_'.$eIdx;
+                $qty = 0;
+
+                if (isset($extrasQtyMap[$extId]) && (int) $extrasQtyMap[$extId] > 0) {
+                    $qty = (int) $extrasQtyMap[$extId];
+                } elseif (isset($extrasQtyMap[$name]) && (int) $extrasQtyMap[$name] > 0) {
+                    $qty = (int) $extrasQtyMap[$name];
+                } elseif (in_array($name, $extrasList) || in_array($extId, $extrasList)) {
+                    $qty = $totalGuests;
+                }
+
+                $priceType = in_array($tExtra['price_type'] ?? '', ['per_group', 'per_booking'], true)
+                    ? 'per_group'
+                    : 'per_person';
+
+                // Never charge for more travellers than the booking actually has.
+                $qty = ($priceType === 'per_group') ? 1 : min($qty, $totalGuests);
+
+                if ($qty <= 0) {
+                    continue;
+                }
+
+                $extraDefinitions[] = [
+                    'id' => $extId,
+                    'name' => $name,
+                    'description' => $tExtra['description'] ?? '',
+                    'price' => (float) ($tExtra['price'] ?? 0),
+                    'price_type' => $priceType,
+                    'child_pricing_mode' => $tExtra['child_pricing_mode'] ?? 'inherit',
+                    'child_price' => $tExtra['child_price'] ?? 0,
+                    'max_qty' => $tExtra['max_qty'] ?? 50,
+                ];
+                $extraQuantities[$extId] = $qty;
+            }
+
+            $extraPricing = $this->pricing->priceExtras(
+                $extraDefinitions,
+                $extraQuantities,
+                $adults,
+                $children,
+            );
+
+            foreach ($extraPricing['lines'] as $line) {
+                $convertedAdult = Currency::convert((float) $line['price'], $booking->currency);
+                $convertedChild = Currency::convert((float) $line['child_price'], $booking->currency);
+                $itemTotal = Currency::convert((float) $line['line_total'], $booking->currency);
+
+                $extrasTotal += $itemTotal;
+
+                $selectedExtras[] = [
+                    'id' => $line['id'],
+                    'name' => $line['name'],
+                    'price' => $convertedAdult,
+                    'child_price' => $convertedChild,
+                    'price_type' => $line['price_type'],
+                    'quantity' => $line['quantity'],
+                    'adult_units' => $line['adult_units'],
+                    'child_units' => $line['child_units'],
+                    'description' => $line['description'],
+                    'item_total' => $itemTotal,
+                ];
+            }
+
+            $extrasTotal = round($extrasTotal, 2);
         }
 
-        $extraPricing = $this->pricing->priceExtras(
-            $extraDefinitions,
-            $extraQuantities,
-            $adults,
-            $children,
-        );
-
-        foreach ($extraPricing['lines'] as $line) {
-            $convertedAdult = Currency::convert((float) $line['price'], $booking->currency);
-            $convertedChild = Currency::convert((float) $line['child_price'], $booking->currency);
-            $itemTotal = Currency::convert((float) $line['line_total'], $booking->currency);
-
-            $extrasTotal += $itemTotal;
-
-            $selectedExtras[] = [
-                'id' => $line['id'],
-                'name' => $line['name'],
-                'price' => $convertedAdult,
-                'child_price' => $convertedChild,
-                'price_type' => $line['price_type'],
-                'quantity' => $line['quantity'],
-                'adult_units' => $line['adult_units'],
-                'child_units' => $line['child_units'],
-                'description' => $line['description'],
-                'item_total' => $itemTotal,
-            ];
-        }
-
-        $extrasTotal = round($extrasTotal, 2);
         $booking->selected_extras = $selectedExtras;
         $booking->extras_total = $extrasTotal;
 
-        // Arrival-night accommodation is only charged when the package is
-        // explicitly configured as a separately priced item and the guest
-        // opted in. Legacy/null configurations add nothing.
-        $arrivalAccommodationAmount = 0.00;
-        if ($selectedPackage
-            && $selectedPackage->arrival_accommodation_mode === 'separate'
-            && $request->boolean('arrival_accommodation')) {
-            $arrivalAccommodationAmount = Currency::convert(
-                (float) ($selectedPackage->arrival_accommodation_price ?? 0),
-                $booking->currency,
-            );
+        // Airport transfer: priced only when the package offers it as an
+        // optional add-on; included transfers cost nothing extra.
+        $transferQuote = $this->pricing->quoteTransfer(
+            $selectedPackage,
+            (bool) $request->boolean('airport_transfer'),
+            $totalGuests,
+        );
+
+        if ($transferQuote['errors'] !== []) {
+            return back()->withInput()->withErrors($transferQuote['errors']);
         }
+
+        $transferAmount = Currency::convert((float) $transferQuote['amount'], $booking->currency);
+        $booking->airport_transfer_label = $transferQuote['requested'] || $transferQuote['included']
+            ? $transferQuote['label']
+            : null;
+        $booking->airport_transfer_amount = $transferAmount;
+
+        // Pre-tour arrival nights. Arriving on the tour's Day 1 is always
+        // supported (nights = 0, no charge). Nights are derived from the
+        // travel date, so an early arrival never forces a "Day 0".
+        $arrivalNights = max(0, (int) ($validated['arrival_nights'] ?? 0));
+        $arrivalDateRaw = $validated['arrival_date'] ?? null;
+        $arrivalDate = $arrivalDateRaw ? \Illuminate\Support\Carbon::parse($arrivalDateRaw)->startOfDay() : null;
+        $travelDate = $booking->travel_date;
+
+        if ($arrivalDate) {
+            if ($travelDate && $arrivalDate->gt($travelDate)) {
+                return back()->withInput()->withErrors([
+                    'arrival_date' => __('The arrival date cannot be after the tour start date.'),
+                ]);
+            }
+
+            if ($travelDate) {
+                $arrivalNights = max(0, (int) $travelDate->copy()->startOfDay()->diffInDays($arrivalDate));
+            }
+        }
+
+        // Legacy compatibility: the historical single-night checkbox.
+        if ($arrivalNights === 0 && $arrivalDate === null && $request->boolean('arrival_accommodation')) {
+            $arrivalNights = 1;
+        }
+
+        $roomCountForArrival = $roomAllocationUsed
+            ? max(1, (int) collect($roomSelectionLines)->sum('room_count'))
+            : 1;
+
+        $arrivalQuote = $this->pricing->quoteArrivalAccommodation(
+            $selectedPackage,
+            $arrivalNights,
+            $totalGuests,
+            $roomCountForArrival,
+        );
+
+        if ($arrivalQuote['errors'] !== []) {
+            return back()->withInput()->withErrors($arrivalQuote['errors']);
+        }
+
+        $arrivalAccommodationAmount = Currency::convert((float) $arrivalQuote['amount'], $booking->currency);
+        $booking->arrival_date = $arrivalDate?->toDateString();
+        $booking->arrival_nights = (int) $arrivalQuote['nights'];
+        $booking->arrival_accommodation_label = $arrivalQuote['amount'] > 0 ? $arrivalQuote['label'] : null;
         $booking->arrival_accommodation_amount = $arrivalAccommodationAmount;
 
         // Snapshot the policy that was in force at the time of booking. The
@@ -606,13 +924,27 @@ class BookingController extends Controller
         ), 2);
         $roomSupplementCharged = Currency::convert($roomSupplement, $booking->currency);
         $booking->room_supplement_amount = $roomSupplementCharged;
-        $totalPrice = round($travelerTotal + $roomSupplementCharged + $extrasTotal + $arrivalAccommodationAmount, 2);
+
+        $convertedRoomLines = array_map(function (array $line) use ($booking) {
+            return [
+                'room_type_id' => $line['room_type_id'],
+                'room_type_name' => $line['room_type_name'],
+                'room_count' => $line['room_count'],
+                'adults' => $line['adults'],
+                'children' => $line['children'],
+                'supplement_basis' => $line['supplement_basis'],
+                'supplement_total' => Currency::convert((float) $line['supplement_total'], $booking->currency),
+            ];
+        }, $roomSelectionLines);
+        $booking->room_selections = $convertedRoomLines !== [] ? $convertedRoomLines : null;
+
+        $totalPrice = round($travelerTotal + $roomSupplementCharged + $extrasTotal + $arrivalAccommodationAmount + $transferAmount, 2);
         $booking->total_price = $totalPrice;
 
         $booking->pricing_breakdown = [
             'currency' => $booking->currency,
-            'adult_unit_price' => Currency::convert((float) $travellerPricing['adult_unit_price'], $booking->currency),
-            'adult_count' => (int) $travellerPricing['adult_count'],
+            'adult_unit_price' => Currency::convert((float) $pricingSnapshot['adult_unit_price'], $booking->currency),
+            'adult_count' => (int) $pricingSnapshot['adult_count'],
             'adult_subtotal' => (float) $booking->adult_subtotal,
             'children' => array_map(function (array $line) use ($booking) {
                 return [
@@ -620,19 +952,24 @@ class BookingController extends Controller
                     'price' => Currency::convert((float) $line['price'], $booking->currency),
                     'paying' => (bool) $line['paying'],
                 ];
-            }, $travellerPricing['children']),
+            }, $pricingSnapshot['children']),
             'child_subtotal' => (float) $booking->child_subtotal,
-            'paying_children' => (int) $travellerPricing['paying_children'],
-            'free_children' => (int) $travellerPricing['free_children'],
-            'paying_travelers' => (int) $travellerPricing['paying_travelers'],
-            'group_discount_enabled' => (bool) $travellerPricing['group_discount_enabled'],
-            'group_discount_percentage' => (float) $travellerPricing['group_discount_percentage'],
+            'paying_children' => (int) $pricingSnapshot['paying_children'],
+            'free_children' => (int) $pricingSnapshot['free_children'],
+            'paying_travelers' => (int) $pricingSnapshot['paying_travelers'],
+            'group_discount_enabled' => (bool) $pricingSnapshot['group_discount_enabled'],
+            'group_discount_percentage' => (float) $booking->group_discount_percentage,
             'group_discount_amount' => (float) $booking->group_discount_amount,
-            'group_discount_combines_children' => (bool) $travellerPricing['group_discount_combines_children'],
+            'group_discount_combines_children' => (bool) $pricingSnapshot['group_discount_combines_children'],
             'traveler_total' => $travelerTotal,
             'room_supplement' => $roomSupplementCharged,
+            'room_selections' => $convertedRoomLines,
             'extras_total' => $extrasTotal,
             'arrival_accommodation' => $arrivalAccommodationAmount,
+            'arrival_nights' => (int) $arrivalQuote['nights'],
+            'arrival_date' => $booking->arrival_date,
+            'airport_transfer' => $transferAmount,
+            'airport_transfer_label' => $booking->airport_transfer_label,
             'total' => $totalPrice,
             'calculated_at' => now()->toIso8601String(),
         ];

@@ -532,6 +532,275 @@ class TravelerPricingService
     }
 
     /**
+     * Price the guest's room allocation for an accommodation package.
+     *
+     * Each line is trusted server configuration enriched by the caller:
+     * room_type_id, room_type_name, room_count, adults, children,
+     * supplement_price, supplement_basis, child_sharing_allowed,
+     * child_supplement_price, max_occupancy.
+     *
+     * Allocation is required to cover every traveller when the package
+     * defines room options: the room step is part of the product, not an
+     * optional preference. The legacy single room_type_id path stays flat
+     * (per_booking) so historical bookings are unchanged.
+     *
+     * @param  array<int, array<string, mixed>>  $selections
+     * @return array{lines: array<int, array<string, mixed>>, total: float, allocated_adults: int, allocated_children: int, errors: array<string, string>}
+     */
+    public function quoteRooms(array $selections, int $adults, int $children, ?string $childRoomSharingRule = null): array
+    {
+        $adults = max(0, $adults);
+        $children = max(0, $children);
+        $lines = [];
+        $total = 0.0;
+        $allocatedAdults = 0;
+        $allocatedChildren = 0;
+        $errors = [];
+
+        foreach ($selections as $selection) {
+            if (! is_array($selection)) {
+                continue;
+            }
+
+            $roomTypeId = (int) ($selection['room_type_id'] ?? 0);
+            $roomCount = max(0, (int) ($selection['room_count'] ?? 0));
+            $lineAdults = max(0, (int) ($selection['adults'] ?? 0));
+            $lineChildren = max(0, (int) ($selection['children'] ?? 0));
+
+            if ($roomTypeId <= 0 || $roomCount <= 0) {
+                continue;
+            }
+
+            if ($lineAdults + $lineChildren <= 0) {
+                $errors['room_selections.'.$roomTypeId] = __('Allocate at least one traveller to each selected room type.');
+                continue;
+            }
+
+            $supplement = max(0, round((float) ($selection['supplement_price'] ?? 0), 2));
+            $basis = in_array((string) ($selection['supplement_basis'] ?? 'per_person'), ['per_person', 'per_room', 'per_booking'], true)
+                ? (string) $selection['supplement_basis']
+                : 'per_person';
+            $childSupplement = max(0, round((float) ($selection['child_supplement_price'] ?? 0), 2));
+            $childSharing = $selection['child_sharing_allowed'] ?? null;
+            $maxOccupancy = isset($selection['max_occupancy']) && is_numeric($selection['max_occupancy'])
+                ? (int) $selection['max_occupancy']
+                : null;
+
+            if ($lineChildren > 0 && $childSharing === false) {
+                $errors['room_selections.'.$roomTypeId] = __('Children cannot stay in this room type. Allocate them to another room.');
+                continue;
+            }
+
+            if ($lineChildren > 0 && $childSharing === null && $childRoomSharingRule === 'separate_room') {
+                $errors['room_selections.'.$roomTypeId] = __('Children require their own room for this package. Allocate them without adults.');
+                continue;
+            }
+
+            if ($maxOccupancy !== null && $maxOccupancy > 0 && ($lineAdults + $lineChildren) > ($maxOccupancy * $roomCount)) {
+                $errors['room_selections.'.$roomTypeId] = __(
+                    'This room type accommodates :max guests. Reduce the allocation or add more rooms.',
+                    ['max' => $maxOccupancy * $roomCount],
+                );
+                continue;
+            }
+
+            $lineTotal = match ($basis) {
+                'per_room' => round($supplement * $roomCount, 2),
+                'per_booking' => round($supplement, 2),
+                default => round(($lineAdults * $supplement) + ($lineChildren * $childSupplement), 2),
+            };
+
+            $total = round($total + $lineTotal, 2);
+            $allocatedAdults += $lineAdults;
+            $allocatedChildren += $lineChildren;
+
+            $lines[] = [
+                'room_type_id' => $roomTypeId,
+                'room_type_name' => trim((string) ($selection['room_type_name'] ?? $roomTypeId)),
+                'room_count' => $roomCount,
+                'adults' => $lineAdults,
+                'children' => $lineChildren,
+                'supplement_price' => $supplement,
+                'supplement_basis' => $basis,
+                'supplement_total' => $lineTotal,
+            ];
+        }
+
+        if ($allocatedAdults !== $adults) {
+            $errors['room_selections'] = __('Allocate every adult traveller to a room. :remaining still need a room.', [
+                'remaining' => max(0, $adults - $allocatedAdults),
+            ]);
+        }
+
+        if ($allocatedChildren !== $children) {
+            $errors['room_selections'] = __('Allocate every child traveller to a room. :remaining still need a room.', [
+                'remaining' => max(0, $children - $allocatedChildren),
+            ]);
+        }
+
+        return [
+            'lines' => $lines,
+            'total' => round($total, 2),
+            'allocated_adults' => $allocatedAdults,
+            'allocated_children' => $allocatedChildren,
+            'errors' => $errors,
+        ];
+    }
+
+    /**
+     * Price the optional airport transfer. Modes mirror the package's
+     * transfer_mode: included (free note), optional (chargeable add-on) or
+     * not_included (cannot be requested).
+     *
+     * @return array{label: ?string, mode: ?string, requested: bool, included: bool, unit: string, price: float, amount: float, errors: array<string, string>}
+     */
+    public function quoteTransfer(?object $package, bool $requested, int $guests): array
+    {
+        $package ??= new class
+        {
+            public $transfer_mode = null;
+
+            public $transfer_label = null;
+
+            public $transfer_price = 0;
+
+            public $transfer_price_unit = 'per_group';
+        };
+
+        $mode = in_array((string) $package->transfer_mode, ['included', 'optional', 'not_included'], true)
+            ? (string) $package->transfer_mode
+            : null;
+        $label = trim((string) $package->transfer_label) !== '' ? $package->transfer_label : __('Airport transfer');
+        $price = max(0, round((float) $package->transfer_price, 2));
+        $unit = (string) $package->transfer_price_unit === 'per_person' ? 'per_person' : 'per_group';
+        $errors = [];
+
+        if ($mode === null || $mode === 'not_included') {
+            if ($requested) {
+                $errors['airport_transfer'] = __('Airport transfer is not available for this package.');
+            }
+
+            return [
+                'label' => $label,
+                'mode' => $mode,
+                'requested' => false,
+                'included' => false,
+                'unit' => $unit,
+                'price' => $price,
+                'amount' => 0.0,
+                'errors' => $errors,
+            ];
+        }
+
+        if ($mode === 'included') {
+            return [
+                'label' => $label,
+                'mode' => $mode,
+                'requested' => true,
+                'included' => true,
+                'unit' => $unit,
+                'price' => $price,
+                'amount' => 0.0,
+                'errors' => $errors,
+            ];
+        }
+
+        // mode === 'optional'
+        if ($requested && $price <= 0) {
+            $errors['airport_transfer'] = __('The airport transfer price has not been configured. Please contact the administrator.');
+        }
+
+        $amount = $requested && $price > 0
+            ? round($unit === 'per_person' ? $price * max(1, $guests) : $price, 2)
+            : 0.0;
+
+        return [
+            'label' => $label,
+            'mode' => $mode,
+            'requested' => $requested,
+            'included' => false,
+            'unit' => $unit,
+            'price' => $price,
+            'amount' => $amount,
+            'errors' => $errors,
+        ];
+    }
+
+    /**
+     * Price pre-tour arrival accommodation nights.
+     *
+     * Arrival on the tour's Day 1 is always supported: nights = 0 costs
+     * nothing. Guests may only book pre-tour nights when the package mode is
+     * 'included' (free note) or 'separate' (chargeable). The unit is per
+     * night or per stay and the basis per booking (historical flat add), per
+     * room or per person - all owner-configurable.
+     *
+     * @return array{label: ?string, mode: ?string, nights: int, price: float, unit: string, basis: string, amount: float, errors: array<string, string>}
+     */
+    public function quoteArrivalAccommodation(?object $package, int $nights, int $guests, int $rooms): array
+    {
+        $package ??= new class
+        {
+            public $arrival_accommodation_mode = null;
+
+            public $arrival_accommodation_label = null;
+
+            public $arrival_accommodation_price = 0;
+
+            public $arrival_accommodation_price_unit = 'night';
+
+            public $arrival_accommodation_basis = 'per_booking';
+        };
+
+        $mode = in_array((string) $package->arrival_accommodation_mode, ['included', 'separate', 'not_included'], true)
+            ? (string) $package->arrival_accommodation_mode
+            : null;
+        $label = trim((string) $package->arrival_accommodation_label) !== ''
+            ? $package->arrival_accommodation_label
+            : __('Arrival night accommodation');
+        $price = max(0, round((float) $package->arrival_accommodation_price, 2));
+        $unit = (string) $package->arrival_accommodation_price_unit === 'stay' ? 'stay' : 'night';
+        $basis = in_array((string) $package->arrival_accommodation_basis, ['per_booking', 'per_room', 'per_person'], true)
+            ? (string) $package->arrival_accommodation_basis
+            : 'per_booking';
+        $nights = max(0, min(14, $nights));
+        $errors = [];
+
+        $sellable = $mode === 'separate' || $mode === 'included';
+
+        if ($nights > 0 && ! $sellable) {
+            $errors['arrival_nights'] = __('Pre-tour nights are not available for this package.');
+        }
+
+        if ($mode === 'separate' && $nights > 0 && $price <= 0) {
+            $errors['arrival_nights'] = __('The pre-tour night price has not been configured. Please contact the administrator.');
+        }
+
+        $amount = 0.0;
+
+        if ($mode === 'separate' && $nights > 0 && $price > 0) {
+            $base = $unit === 'night' ? $price * $nights : $price;
+
+            $amount = round(match ($basis) {
+                'per_person' => $base * max(1, $guests),
+                'per_room' => $base * max(1, $rooms),
+                default => $base,
+            }, 2);
+        }
+
+        return [
+            'label' => $label,
+            'mode' => $mode,
+            'nights' => $nights,
+            'price' => $price,
+            'unit' => $unit,
+            'basis' => $basis,
+            'amount' => $amount,
+            'errors' => $errors,
+        ];
+    }
+
+    /**
      * @param  array<int, array{min_age: int, max_age: int, pricing_type: string, value: float}>  $brackets
      * @return array{min_age: int, max_age: int, pricing_type: string, value: float}|null
      */

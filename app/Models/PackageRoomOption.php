@@ -13,6 +13,8 @@ class PackageRoomOption extends Model
         'tour_package_id',
         'room_type_id',
         'supplement_price',
+        'supplement_basis',
+        'base_occupancy',
         'child_sharing_allowed',
         'child_supplement_price',
         'max_occupancy',
@@ -26,6 +28,7 @@ class PackageRoomOption extends Model
         'supplement_price' => 'decimal:2',
         'child_supplement_price' => 'decimal:2',
         'max_occupancy' => 'integer',
+        'base_occupancy' => 'integer',
     ];
 
     public function tourPackage()
