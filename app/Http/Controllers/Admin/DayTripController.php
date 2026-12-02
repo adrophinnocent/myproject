@@ -112,14 +112,14 @@ class DayTripController extends Controller
             'featured_image' => 'nullable|string',
         ]);
 
-        $validated['confirmation_mode'] = $validated['confirmation_mode'] ?? 'instant';
-        $validated['capacity_per_day'] = $validated['capacity_per_day'] ?? 20;
-        $validated['cutoff_hours'] = $validated['cutoff_hours'] ?? 12;
+        $validated['confirmation_mode'] = $request->input('confirmation_mode') ?? 'instant';
+        $validated['capacity_per_day'] = $request->input('capacity_per_day') ?? 20;
+        $validated['cutoff_hours'] = $request->input('cutoff_hours') ?? 12;
         $validated['tour_type_enum'] = 'day_trip';
         $validated['tour_type'] = 'day_trip';
         $validated['duration_days'] = 1;
-        $validated['slug'] = Str::slug($validated['slug'] ?: $validated['title']);
-        $validated['deposit_percent'] = $validated['deposit_percent'] ?? 30;
+        $validated['slug'] = Str::slug($request->input('slug') ?: $validated['title']);
+        $validated['deposit_percent'] = $request->input('deposit_percent') ?? 30;
 
         $tour = Tour::create($validated);
 
