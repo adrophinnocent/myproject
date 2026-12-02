@@ -21,9 +21,27 @@ class SeoHelper
      */
     public static function supportedLocales(): array
     {
-        $locales = config('app.supported_locales', ['en', 'de', 'fr', 'es', 'it', 'zh', 'nl']);
+        $locales = config('app.supported_locales', ['en', 'sw', 'de', 'fr', 'es', 'it', 'zh', 'ru', 'nl']);
 
-        return is_array($locales) ? array_values($locales) : ['en', 'de', 'fr', 'es', 'it', 'zh', 'nl'];
+        return is_array($locales) ? array_values($locales) : ['en', 'sw', 'de', 'fr', 'es', 'it', 'zh', 'ru', 'nl'];
+    }
+
+    /**
+     * Priority international languages with native display names and flags.
+     *
+     * @return array<string, array{name: string, native: string, flag: string, active: bool}>
+     */
+    public static function nativeLocales(): array
+    {
+        return [
+            'en' => ['name' => 'English', 'native' => 'English', 'flag' => '🇬🇧', 'active' => true],
+            'de' => ['name' => 'German', 'native' => 'Deutsch', 'flag' => '🇩🇪', 'active' => true],
+            'fr' => ['name' => 'French', 'native' => 'Français', 'flag' => '🇫🇷', 'active' => true],
+            'es' => ['name' => 'Spanish', 'native' => 'Español', 'flag' => '🇪🇸', 'active' => true],
+            'it' => ['name' => 'Italian', 'native' => 'Italiano', 'flag' => '🇮🇹', 'active' => true],
+            'zh' => ['name' => 'Simplified Chinese', 'native' => '简体中文', 'flag' => '🇨🇳', 'active' => true],
+            'ru' => ['name' => 'Russian', 'native' => 'Русский', 'flag' => '🇷🇺', 'active' => true],
+        ];
     }
 
     public static function defaultLocale(): string

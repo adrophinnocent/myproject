@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "hostinger": {
+        "type": "remote",
+        "url": "https://mcp.hostinger.com"
+      }
+    }
+  }
+}

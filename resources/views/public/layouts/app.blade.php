@@ -763,10 +763,59 @@
     window.addEventListener('scroll', updateNavbar, { passive: true });
     updateNavbar();
 
-    // Event Tracking Helpers
-    function trackWhatsAppClick(tour) {
-        if (typeof gtag !== 'undefined') gtag('event', 'whatsapp_click', { 'tour_name': tour });
-        if (typeof fbq !== 'undefined') fbq('track', 'Contact', { 'method': 'whatsapp' });
+    // Global Conversion & Analytics Event Tracking Helpers
+    function trackWhatsAppClick(tourName) {
+        if (typeof gtag !== 'undefined') {
+            gtag('event', 'whatsapp_click', {
+                'event_category': 'engagement',
+                'event_label': tourName || 'General Inquiry'
+            });
+        }
+        if (typeof fbq !== 'undefined') {
+            fbq('track', 'Contact', { 'method': 'whatsapp', 'content_name': tourName || 'General' });
+        }
+    }
+
+    function trackContactSubmission(formType) {
+        if (typeof gtag !== 'undefined') {
+            gtag('event', 'generate_lead', {
+                'event_category': 'lead',
+                'event_label': formType || 'Contact Form'
+            });
+        }
+        if (typeof fbq !== 'undefined') {
+            fbq('track', 'Lead', { 'content_name': formType || 'Contact' });
+        }
+    }
+
+    function trackCustomSafariInquiry() {
+        if (typeof gtag !== 'undefined') {
+            gtag('event', 'generate_lead', {
+                'event_category': 'custom_safari_request',
+                'event_label': 'Custom Safari Planner'
+            });
+        }
+        if (typeof fbq !== 'undefined') {
+            fbq('track', 'Lead', { 'content_name': 'Custom Safari' });
+        }
+    }
+
+    function trackBookingStep(stepName, tourTitle, amount) {
+        if (typeof gtag !== 'undefined') {
+            gtag('event', stepName === 'purchase' ? 'purchase' : 'begin_checkout', {
+                'event_category': 'ecommerce',
+                'event_label': tourTitle,
+                'value': amount || 0,
+                'currency': 'USD'
+            });
+        }
+        if (typeof fbq !== 'undefined') {
+            fbq('track', stepName === 'purchase' ? 'Purchase' : 'InitiateCheckout', {
+                'content_name': tourTitle,
+                'value': amount || 0,
+                'currency': 'USD'
+            });
+        }
     }
     </script>
 

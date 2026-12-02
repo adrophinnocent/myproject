@@ -77,7 +77,7 @@
                      x-transition:enter-end="opacity-100 scale-100"
                      class="absolute right-0 top-full mt-1.5 w-40 bg-[#0a0703] border border-gold-500/30 rounded-xl shadow-2xl z-[100] overflow-hidden max-h-60 overflow-y-auto">
                     <p class="px-4 py-2 text-[10px] leading-tight text-gray-400 border-b border-white/10">{{ __('Interface language - tour content in English') }}</p>
-                    @foreach(['en'=>'🇬🇧 English','de'=>'🇩🇪 Deutsch','fr'=>'🇫🇷 Français','es'=>'🇪🇸 Español','it'=>'🇮🇹 Italiano','zh'=>'🇨🇳 中文','nl'=>'🇳🇱 Nederlands'] as $code=>$label)
+                    @foreach(['en'=>'🇬🇧 English','de'=>'🇩🇪 Deutsch','fr'=>'🇫🇷 Français','es'=>'🇪🇸 Español','it'=>'🇮🇹 Italiano','zh'=>'🇨🇳 简体中文','ru'=>'🇷🇺 Русский','nl'=>'🇳🇱 Nederlands'] as $code=>$label)
                     <a href="{{ route('lang.switch', ['locale' => $code, 'redirect' => request()->getPathInfo()]) }}" class="flex items-center min-h-[44px] px-4 py-2 text-xs text-gray-300 hover:text-gold-400 hover:bg-white/10 transition-colors {{ app()->getLocale() === $code ? 'text-gold-400 bg-white/10 font-bold' : '' }}">{{ $label }}</a>
                     @endforeach
                 </div>
@@ -246,7 +246,7 @@
                             </button>
                             <div x-show="open" @click.outside="open = false" class="mt-1 bg-[#120d06] border border-gold-500/30 rounded-xl overflow-hidden shadow-2xl space-y-1 p-1 max-h-48 overflow-y-auto z-50">
                                 <p class="px-3 py-2 text-[10px] leading-tight text-gray-400 border-b border-white/10">{{ __('Interface language - tour content in English') }}</p>
-                                @foreach(['en'=>'🇬🇧 English','de'=>'🇩🇪 Deutsch','fr'=>'🇫🇷 Français','es'=>'🇪🇸 Español','it'=>'🇮🇹 Italiano','zh'=>'🇨🇳 中文','nl'=>'🇳🇱 Nederlands'] as $code=>$label)
+                                @foreach(['en'=>'🇬🇧 English','de'=>'🇩🇪 Deutsch','fr'=>'🇫🇷 Français','es'=>'🇪🇸 Español','it'=>'🇮🇹 Italiano','zh'=>'🇨🇳 简体中文','ru'=>'🇷🇺 Русский','nl'=>'🇳🇱 Nederlands'] as $code=>$label)
                                 <a href="{{ route('lang.switch', ['locale' => $code, 'redirect' => request()->getPathInfo()]) }}" class="flex items-center min-h-[44px] px-3 py-2 text-xs text-gray-300 hover:text-gold-400 hover:bg-white/10 rounded-lg {{ app()->getLocale() === $code ? 'text-gold-400 bg-white/10 font-bold' : '' }}">{{ $label }}</a>
                                 @endforeach
                             </div>
