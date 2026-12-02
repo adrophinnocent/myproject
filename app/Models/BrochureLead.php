@@ -10,10 +10,15 @@ class BrochureLead extends Model
     use HasFactory;
 
     public const STATUS_NEW = 'new';
+
     public const STATUS_CONTACTED = 'contacted';
+
     public const STATUS_INTERESTED = 'interested';
+
     public const STATUS_QUOTATION_SENT = 'quotation_sent';
+
     public const STATUS_BOOKED = 'booked';
+
     public const STATUS_NOT_INTERESTED = 'not_interested';
 
     public static array $statuses = [
@@ -29,6 +34,7 @@ class BrochureLead extends Model
         'email',
         'name',
         'phone',
+        'country',
         'preferred_language',
         'marketing_consent',
         'marketing_consent_at',
@@ -64,12 +70,14 @@ class BrochureLead extends Model
     public function getLatestPackageTitleAttribute(): string
     {
         $latest = $this->downloads->first();
+
         return $latest ? $latest->package_title : 'N/A';
     }
 
     public function getLatestLanguageAttribute(): string
     {
         $latest = $this->downloads->first();
+
         return $latest ? strtoupper($latest->language) : strtoupper($this->preferred_language ?? 'EN');
     }
 }

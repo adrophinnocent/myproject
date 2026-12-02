@@ -339,7 +339,7 @@
         <div x-show="activeTab === 'extras'" class="bg-white rounded-2xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-4" x-data="{
             extras: @js($tour->extraAddons->toArray()),
             addExtra() {
-                this.extras.push({ name: '', price: 15, price_type: 'per_person', max_qty: 10, is_active: true });
+                this.extras.push({ name: '', price: 15, price_type: 'per_person', child_pricing_mode: 'inherit', child_price: 0, max_qty: 10, is_active: true });
             },
             removeExtra(idx) {
                 this.extras.splice(idx, 1);
@@ -352,16 +352,30 @@
 
             <div class="space-y-3">
                 <template x-for="(ext, idx) in extras" :key="idx">
-                    <div class="p-3.5 bg-stone-50 border border-stone-200 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-3 text-xs items-center">
+                    <div class="p-3.5 bg-stone-50 border border-stone-200 rounded-2xl grid grid-cols-1 md:grid-cols-6 gap-3 text-xs items-end">
                         <div class="md:col-span-2">
                             <label class="block text-[10px] text-stone-500 font-bold uppercase">Jina la Extra *</label>
                             <input type="text" :name="'extras_list['+idx+'][name]'" x-model="ext.name" placeholder="e.g. Traditional Lunch Upgrade" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-bold">
                         </div>
                         <div>
-                            <label class="block text-[10px] text-stone-500 font-bold uppercase">Bei (USD) *</label>
-                            <input type="number" step="0.01" :name="'extras_list['+idx+'][price]'" x-model="ext.price" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-black text-amber-800">
+                            <label class="block text-[10px] text-stone-500 font-bold uppercase">Bei ya Mtu Mkubwa (USD) *</label>
+                            <input type="number" min="0" step="0.01" :name="'extras_list['+idx+'][price]'" x-model="ext.price" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-black text-amber-800">
                         </div>
-                        <div class="flex items-center gap-2 pt-4">
+                        <div>
+                            <label class="block text-[10px] text-stone-500 font-bold uppercase">Watoto</label>
+                            <select :name="'extras_list['+idx+'][child_pricing_mode]'" x-model="ext.child_pricing_mode" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-bold text-xs">
+                                <option value="inherit">Sawa na mtu mkubwa</option>
+                                <option value="full">Bei kamili ya mtu mkubwa</option>
+                                <option value="fixed">Bei maalum ya mtoto</option>
+                                <option value="percentage">Asilimia ya bei ya mtu mkubwa</option>
+                                <option value="free">Bure kwa watoto</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-stone-500 font-bold uppercase">Bei / Asilimia ya Mtoto</label>
+                            <input type="number" min="0" step="0.01" :name="'extras_list['+idx+'][child_price]'" x-model="ext.child_price" placeholder="0.00" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-bold">
+                        </div>
+                        <div class="flex items-center gap-2">
                             <select :name="'extras_list['+idx+'][price_type]'" x-model="ext.price_type" class="bg-white border border-stone-300 rounded-lg p-2 font-bold text-xs">
                                 <option value="per_person">Per Person</option>
                                 <option value="per_booking">Per Booking</option>
@@ -401,6 +415,10 @@
             <div>
                 <label class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Sera ya Kughairi (Cancellation Policy) *</label>
                 <textarea name="cancellation_policy" rows="4" required class="w-full bg-stone-50 border border-stone-300 rounded-xl p-3 text-xs font-medium outline-none">{{ old('cancellation_policy', $tour->cancellation_policy) }}</textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Sera ya Marejesho (Refund Policy)</label>
+                <textarea name="refund_policy" rows="3" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-3 text-xs font-medium outline-none" placeholder="Acha wazi hadi maandishi rasmi yatakapotolewa.">{{ old('refund_policy', $tour->refund_policy) }}</textarea>
             </div>
             <div>
                 <label class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Sera ya Hali ya Hewa (Weather Policy)</label>

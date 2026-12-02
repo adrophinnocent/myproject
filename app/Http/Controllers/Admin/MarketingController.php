@@ -30,6 +30,8 @@ class MarketingController extends Controller
             'whatsapp_marketing_msg' => 'nullable|string',
             'recaptcha_site_key' => 'nullable|string|max:100',
             'recaptcha_secret_key' => 'nullable|string|max:100',
+            'turnstile_site_key' => 'nullable|string|max:100',
+            'turnstile_secret_key' => 'nullable|string|max:100',
         ]);
 
         foreach ($request->except(['_token', '_method', 'og_image']) as $key => $value) {

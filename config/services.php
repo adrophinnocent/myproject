@@ -41,6 +41,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Visitor challenges
+    |--------------------------------------------------------------------------
+    |
+    | Optional deployment-level fallbacks. The admin marketing screen stores
+    | the same keys in the database and takes precedence, so keys can be
+    | rotated without a redeploy. Never commit real secrets to this file.
+    |
+    */
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret_key' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY'),
+        'secret_key' => env('RECAPTCHA_SECRET_KEY'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Card payments (hosted checkout)
     |--------------------------------------------------------------------------
     |

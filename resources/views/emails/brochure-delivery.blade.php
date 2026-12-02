@@ -38,6 +38,10 @@
                     <h2 class="package-title">{{ $packageTitle }}</h2>
                     <p style="font-size: 13px; color: #57534e; margin-bottom: 16px;">Unaweza pia kutazama maelezo kamili ya safari hii pamoja na picha na bei kwenye tovuti yetu:</p>
                     <a href="{{ $packageUrl }}" class="btn-gold">Tazama Safari Kwenye Tovuti</a>
+                    @if(! empty($downloadUrl))
+                        <p style="font-size: 12px; color: #57534e; margin: 16px 0 0;">Kiungo cha kupakua broshua kinaisha baada ya saa 24:</p>
+                        <a href="{{ $downloadUrl }}" class="btn-gold">Pakua Broshua (PDF)</a>
+                    @endif
                 </div>
 
                 <p>Je, ungependa kupanga safari au una maswali? Wataalamu wetu wa safari wapo tayari kukusaidia:</p>
@@ -56,6 +60,10 @@
                     <h2 class="package-title">{{ $packageTitle }}</h2>
                     <p style="font-size: 13px; color: #57534e; margin-bottom: 16px;">You can also explore full day-by-day details, lodging options, and photos directly on our site:</p>
                     <a href="{{ $packageUrl }}" class="btn-gold">View Package Online</a>
+                    @if(! empty($downloadUrl))
+                        <p style="font-size: 12px; color: #57534e; margin: 16px 0 0;">This download link expires in 24 hours:</p>
+                        <a href="{{ $downloadUrl }}" class="btn-gold">Download Brochure (PDF)</a>
+                    @endif
                 </div>
 
                 <p>Have questions or ready to customize your itinerary? Our local safari specialists are standing by to assist you:</p>

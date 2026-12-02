@@ -59,11 +59,22 @@
                         </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">reCaptcha Site Key (v3)</label>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Cloudflare Turnstile Site Key (preferred)</label>
+                                <input type="text" name="turnstile_site_key" value="{{ \App\Models\Setting::get('turnstile_site_key') }}" class="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500/20" placeholder="0x4AAAAAAA...">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Cloudflare Turnstile Secret Key</label>
+                                <input type="password" name="turnstile_secret_key" value="{{ \App\Models\Setting::get('turnstile_secret_key') }}" class="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500/20">
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 -mt-2">Turnstile is used first when both keys are present. If it is not configured, the existing reCAPTCHA v3 keys below are used as a fallback. Never paste keys into source code or commit them.</p>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">reCaptcha Site Key (v3 fallback)</label>
                                 <input type="text" name="recaptcha_site_key" value="{{ \App\Models\Setting::get('recaptcha_site_key') }}" class="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500/20">
                             </div>
                             <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">reCaptcha Secret Key (v3)</label>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">reCaptcha Secret Key (v3 fallback)</label>
                                 <input type="password" name="recaptcha_secret_key" value="{{ \App\Models\Setting::get('recaptcha_secret_key') }}" class="w-full border border-gray-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500/20">
                             </div>
                         </div>

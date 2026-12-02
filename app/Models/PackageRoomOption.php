@@ -13,12 +13,19 @@ class PackageRoomOption extends Model
         'tour_package_id',
         'room_type_id',
         'supplement_price',
+        'child_sharing_allowed',
+        'child_supplement_price',
+        'max_occupancy',
+        'occupancy_notes',
         'is_available',
     ];
 
     protected $casts = [
         'is_available' => 'boolean',
+        'child_sharing_allowed' => 'boolean',
         'supplement_price' => 'decimal:2',
+        'child_supplement_price' => 'decimal:2',
+        'max_occupancy' => 'integer',
     ];
 
     public function tourPackage()

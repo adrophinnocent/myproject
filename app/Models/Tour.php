@@ -8,6 +8,7 @@ use App\Traits\Translatable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class Tour extends Model
@@ -42,7 +43,7 @@ class Tour extends Model
         'location_name', 'latitude', 'longitude', 'pickup_locations', 'extras', 'accommodation_options',
         'tour_type_enum', 'duration_type', 'start_time', 'end_time', 'return_location',
         'pricing_mode', 'infant_price', 'resident_price', 'group_price', 'net_cost',
-        'capacity_per_day', 'cutoff_hours', 'confirmation_mode', 'cancellation_policy', 'weather_policy',
+        'capacity_per_day', 'cutoff_hours', 'confirmation_mode', 'cancellation_policy', 'refund_policy', 'weather_policy',
         'child_age_brackets',
     ];
 
@@ -123,6 +124,11 @@ class Tour extends Model
         return $this->hasMany(TourItineraryStop::class)->orderBy('sort_order');
     }
 
+    public function routeStops()
+    {
+        return $this->hasMany(TourRouteStop::class)->orderBy('sort_order');
+    }
+
     public function inclusionItems()
     {
         return $this->hasMany(TourInclusion::class)->orderBy('sort_order');
@@ -152,15 +158,16 @@ class Tour extends Model
     public function scopeDayTrips($q)
     {
         return $q->where(function ($query) {
-            if (\Illuminate\Support\Facades\Schema::hasColumn('tours', 'tour_type_enum')) {
+            if (Schema::hasColumn('tours', 'tour_type_enum')) {
                 $query->where('tour_type_enum', 'day_trip')
-                      ->orWhere('tour_type', 'day_trip');
+                    ->orWhere('tour_type', 'day_trip');
             } else {
                 $query->where('tour_type', 'day_trip')
-                      ->orWhere('duration_days', 1);
+                    ->orWhere('duration_days', 1);
             }
         });
     }
+
     public function scopePublished($q)
     {
         return $q->where('is_published', true);

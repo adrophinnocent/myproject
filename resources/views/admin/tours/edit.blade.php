@@ -62,6 +62,7 @@
                 <button type="button" onclick="showTab('duration')" id="tab-duration" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Duration</button>
                 <button type="button" onclick="showTab('experience')" id="tab-experience" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Experience</button>
                 <button type="button" onclick="showTab('itinerary')" id="tab-itinerary" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Itinerary</button>
+                <button type="button" onclick="showTab('route-map')" id="tab-route-map" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Route Map</button>
                 <button type="button" onclick="showTab('inclusions')" id="tab-inclusions" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Inclusions/Exclusions</button>
                 <button type="button" onclick="showTab('extras')" id="tab-extras" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Optional Extras</button>
                 <button type="button" onclick="showTab('accommodations')" id="tab-accommodations" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-amber-600 hover:text-amber-700 hover:border-gray-300">🏨 Accommodation Tiers</button>
@@ -144,6 +145,45 @@
                     <label class="block text-sm font-medium text-gray-700 mb-1">Public Price Note</label>
                     <input type="text" name="price_note" value="{{ old('price_note', $tour->price_note) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                     <p class="mt-1 text-[11px] text-gray-400">Shown publicly under the price. Leave empty only if you want the site default.</p>
+                </div>
+
+                <div class="md:col-span-2 rounded-2xl border border-gray-200 bg-gray-50 p-5 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-800">Child age brackets (optional)</label>
+                            <p class="mt-1 text-[11px] text-gray-500">Used when no accommodation package is selected. Leave empty to keep the single child price above. Paid children count toward group size; a 0% bracket is free and does not.</p>
+                        </div>
+                        <button type="button" onclick="addChildBracket()" class="shrink-0 px-3 py-2 rounded-lg bg-[#D4AF37] text-white text-xs font-bold">+ Add bracket</button>
+                    </div>
+
+                    <div id="child-brackets-container" class="space-y-2">
+                        @foreach((array) old('child_age_brackets', $tour->child_age_brackets ?? []) as $bracket)
+                            <div class="grid grid-cols-2 md:grid-cols-12 gap-2 items-end">
+                                <div class="md:col-span-2">
+                                    <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Min age</label>
+                                    <input type="number" min="0" max="17" step="1" name="child_age_brackets[{{ $loop->index }}][min_age]" value="{{ $bracket['min_age'] ?? '' }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Max age</label>
+                                    <input type="number" min="0" max="17" step="1" name="child_age_brackets[{{ $loop->index }}][max_age]" value="{{ $bracket['max_age'] ?? '' }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                                </div>
+                                <div class="md:col-span-3">
+                                    <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Pricing type</label>
+                                    <select name="child_age_brackets[{{ $loop->index }}][pricing_type]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                                        <option value="fixed" @selected(($bracket['pricing_type'] ?? 'fixed') === 'fixed')>Fixed amount</option>
+                                        <option value="percentage" @selected(($bracket['pricing_type'] ?? '') === 'percentage')>% of adult price</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-3">
+                                    <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Value</label>
+                                    <input type="number" min="0" step="0.01" name="child_age_brackets[{{ $loop->index }}][value]" value="{{ $bracket['value'] ?? '' }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <button type="button" onclick="this.closest('.grid').remove()" class="w-full px-3 py-2 rounded-lg bg-red-500 text-white text-xs font-bold">Remove</button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             </div>
         </div>
@@ -346,6 +386,69 @@
                     <textarea name="itinerary_raw" rows="20" class="w-full font-mono text-xs bg-gray-900 text-green-400 p-6 rounded-2xl focus:outline-none border-none shadow-2xl" placeholder="Paste the full JSON object here...">{{ json_encode(['itinerary' => $tour->itinerary, 'inclusions' => $tour->inclusions, 'exclusions' => $tour->exclusions, 'faqs' => $tour->faqs], JSON_PRETTY_PRINT) }}</textarea>
                 </div>
             </div>
+        </div>
+        <div id="content-route-map" class="tab-content hidden">
+            <div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                <h3 class="text-base font-bold text-gray-900">Route stops &amp; map pins</h3>
+                <p class="mt-1 text-xs text-gray-600">Add only places you have verified. A stop appears on the public Leaflet map only when both latitude and longitude are filled in. Leave the coordinates blank and the stop remains an itinerary note.</p>
+                <p class="mt-2 text-[11px] font-semibold text-amber-800">Never paste guessed coordinates. You can copy verified coordinates from OpenStreetMap.</p>
+            </div>
+
+            <div class="flex items-center justify-between mb-3">
+                <h4 class="text-sm font-bold text-gray-800">Stops</h4>
+                <button type="button" onclick="addRouteStop()" class="px-3 py-2 rounded-lg bg-[#D4AF37] text-white text-xs font-bold">+ Add stop</button>
+            </div>
+
+            <div id="route-stops-container" class="space-y-3">
+                @foreach($tour->routeStops as $index => $stop)
+                    <div class="rounded-2xl border border-gray-200 bg-gray-50 p-4 space-y-3">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                            <div class="md:col-span-4">
+                                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Title *</label>
+                                <input type="text" name="route_stops[{{ $index }}][title]" value="{{ $stop->title }}" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Day</label>
+                                <input type="number" min="0" max="365" name="route_stops[{{ $index }}][day_number]" value="{{ $stop->day_number }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Type</label>
+                                <select name="route_stops[{{ $index }}][stop_type]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                                    @foreach(\App\Models\TourRouteStop::STOP_TYPES as $value => $label)
+                                        <option value="{{ $value }}" @selected($stop->stop_type === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Latitude</label>
+                                <input type="number" step="0.0000001" min="-90" max="90" name="route_stops[{{ $index }}][latitude]" value="{{ $stop->latitude }}" placeholder="Verified only" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Longitude</label>
+                                <input type="number" step="0.0000001" min="-180" max="180" name="route_stops[{{ $index }}][longitude]" value="{{ $stop->longitude }}" placeholder="Verified only" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                            <div class="md:col-span-9">
+                                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Description</label>
+                                <input type="text" name="route_stops[{{ $index }}][description]" value="{{ $stop->description }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                                    <input type="hidden" name="route_stops[{{ $index }}][is_visible]" value="0">
+                                    <input type="checkbox" name="route_stops[{{ $index }}][is_visible]" value="1" @checked($stop->is_visible) class="w-4 h-4 rounded border-gray-300 text-amber-600">
+                                    Visible
+                                </label>
+                            </div>
+                            <div class="md:col-span-1">
+                                <button type="button" onclick="this.closest('.rounded-2xl').remove()" class="w-full px-3 py-2 rounded-lg bg-red-500 text-white text-xs font-bold">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <p class="mt-3 text-[11px] text-gray-500">The public map is generated from visible stops with coordinates. The route line follows the saved stop order.</p>
         </div>
         <div id="content-inclusions" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
@@ -1125,6 +1228,101 @@ function addHighlight() {
     container.appendChild(div);
 }
 
+let routeStopCount = {{ $tour->routeStops->count() }};
+
+function addRouteStop() {
+    const container = document.getElementById('route-stops-container');
+    if (!container) return;
+
+    const index = routeStopCount++;
+    const div = document.createElement('div');
+    div.className = 'rounded-2xl border border-gray-200 bg-gray-50 p-4 space-y-3';
+    div.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-4">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Title *</label>
+                <input type="text" name="route_stops[${index}][title]" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Day</label>
+                <input type="number" min="0" max="365" name="route_stops[${index}][day_number]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Type</label>
+                <select name="route_stops[${index}][stop_type]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                    <option value="start">Start</option>
+                    <option value="stop" selected>Stop</option>
+                    <option value="park">Park / Gate</option>
+                    <option value="accommodation">Accommodation</option>
+                    <option value="activity">Activity</option>
+                    <option value="end">End</option>
+                </select>
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Latitude</label>
+                <input type="number" step="0.0000001" min="-90" max="90" name="route_stops[${index}][latitude]" placeholder="Verified only" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Longitude</label>
+                <input type="number" step="0.0000001" min="-180" max="180" name="route_stops[${index}][longitude]" placeholder="Verified only" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-9">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Description</label>
+                <input type="text" name="route_stops[${index}][description]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div class="md:col-span-2">
+                <label class="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                    <input type="hidden" name="route_stops[${index}][is_visible]" value="0">
+                    <input type="checkbox" name="route_stops[${index}][is_visible]" value="1" checked class="w-4 h-4 rounded border-gray-300 text-amber-600">
+                    Visible
+                </label>
+            </div>
+            <div class="md:col-span-1">
+                <button type="button" onclick="this.closest('.rounded-2xl').remove()" class="w-full px-3 py-2 rounded-lg bg-red-500 text-white text-xs font-bold">Remove</button>
+            </div>
+        </div>
+    `;
+    container.appendChild(div);
+}
+
+let childBracketCount = {{ count((array) old('child_age_brackets', $tour->child_age_brackets ?? [])) }};
+
+function addChildBracket() {
+    const container = document.getElementById('child-brackets-container');
+    if (!container) return;
+
+    const index = childBracketCount++;
+    const div = document.createElement('div');
+    div.className = 'grid grid-cols-2 md:grid-cols-12 gap-2 items-end';
+    div.innerHTML = `
+        <div class="md:col-span-2">
+            <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Min age</label>
+            <input type="number" min="0" max="17" step="1" name="child_age_brackets[${index}][min_age]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+        </div>
+        <div class="md:col-span-2">
+            <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Max age</label>
+            <input type="number" min="0" max="17" step="1" name="child_age_brackets[${index}][max_age]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+        </div>
+        <div class="md:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Pricing type</label>
+            <select name="child_age_brackets[${index}][pricing_type]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                <option value="fixed">Fixed amount</option>
+                <option value="percentage">% of adult price</option>
+            </select>
+        </div>
+        <div class="md:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Value</label>
+            <input type="number" min="0" step="0.01" name="child_age_brackets[${index}][value]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+        </div>
+        <div class="md:col-span-2">
+            <button type="button" onclick="this.closest('.grid').remove()" class="w-full px-3 py-2 rounded-lg bg-red-500 text-white text-xs font-bold">Remove</button>
+        </div>
+    `;
+    container.appendChild(div);
+}
+
 function addLanguage() {
     const container = document.getElementById('languages-container');
     const div = document.createElement('div');
@@ -1294,29 +1492,58 @@ function addTourExtra(data = null) {
     const price = data ? (data.price || '') : '';
     const priceType = data ? (data.price_type || 'per_person') : 'per_person';
     const desc = data ? (data.description || '') : '';
+    const childMode = data ? (data.child_pricing_mode || 'inherit') : 'inherit';
+    const childPrice = data ? (data.child_price || '') : '';
+    const childModeOptions = [
+        ['inherit', 'Same as adult (legacy)'],
+        ['full', 'Full adult price'],
+        ['fixed', 'Fixed child price'],
+        ['percentage', 'Percentage of adult price'],
+        ['free', 'Free for children'],
+    ].map(([value, label]) => `<option value="${value}" ${childMode === value ? 'selected' : ''}>${label}</option>`).join('');
 
     const html = `
-        <div class="p-4 border border-gray-200 rounded-xl bg-gray-50 flex flex-col md:flex-row md:items-center gap-4 relative shadow-2xs">
-            <div class="flex-1">
-                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Extra Name *</label>
-                <input type="text" name="extras[${extraCount}][name]" value="${name}" placeholder="e.g. Hot Air Balloon Safari" required class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-amber-500">
+        <div class="p-4 border border-gray-200 rounded-xl bg-gray-50 space-y-3 relative shadow-2xs">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:items-end">
+                <div class="md:col-span-3">
+                    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Extra Name *</label>
+                    <input type="text" name="extras[${extraCount}][name]" value="${name}" placeholder="e.g. Hot Air Balloon Safari" required class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-amber-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Adult price ($) *</label>
+                    <input type="number" min="0" step="0.01" name="extras[${extraCount}][price]" value="${price}" placeholder="e.g. 450" required class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-amber-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Pricing unit</label>
+                    <select name="extras[${extraCount}][price_type]" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none">
+                        <option value="per_person" ${priceType === 'per_person' ? 'selected' : ''}>Per person ($/guest)</option>
+                        <option value="per_group" ${priceType === 'per_group' ? 'selected' : ''}>Per group / fixed ($ total)</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Child pricing</label>
+                    <select name="extras[${extraCount}][child_pricing_mode]" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none">
+                        ${childModeOptions}
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Child price / %</label>
+                    <input type="number" min="0" step="0.01" name="extras[${extraCount}][child_price]" value="${childPrice}" placeholder="0.00" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-amber-500">
+                </div>
+                <div class="md:col-span-1">
+                    <button type="button" onclick="this.closest('.p-4').remove()" class="text-rose-600 hover:text-rose-800 font-bold text-xs w-full md:text-right">Remove</button>
+                </div>
             </div>
-            <div class="w-full md:w-36">
-                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Price ($) *</label>
-                <input type="number" step="0.01" name="extras[${extraCount}][price]" value="${price}" placeholder="e.g. 450" required class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-amber-500">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-8">
+                    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Short description</label>
+                    <input type="text" name="extras[${extraCount}][description]" value="${desc}" placeholder="e.g. Sunrise flight over Serengeti with champagne breakfast" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-amber-500">
+                </div>
+                <div class="md:col-span-4">
+                    <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Duration / inclusions (optional)</label>
+                    <input type="text" name="extras[${extraCount}][duration]" value="${data && data.duration ? data.duration : ''}" placeholder="e.g. 2 hours" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-amber-500">
+                </div>
             </div>
-            <div class="w-full md:w-44">
-                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Pricing Unit</label>
-                <select name="extras[${extraCount}][price_type]" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none">
-                    <option value="per_person" ${priceType === 'per_person' ? 'selected' : ''}>Per Person ($/guest)</option>
-                    <option value="per_group" ${priceType === 'per_group' ? 'selected' : ''}>Per Group / Fixed ($ total)</option>
-                </select>
-            </div>
-            <div class="flex-1">
-                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Short Description</label>
-                <input type="text" name="extras[${extraCount}][description]" value="${desc}" placeholder="e.g. Sunrise flight over Serengeti with champagne breakfast" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-amber-500">
-            </div>
-            <button type="button" onclick="this.closest('.p-4').remove()" class="text-rose-600 hover:text-rose-800 font-bold text-xs shrink-0 self-end md:self-center">Remove</button>
         </div>
     `;
 

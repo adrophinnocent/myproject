@@ -80,6 +80,7 @@ class BookingController extends Controller
             if (is_array($extra)) {
                 $extra['id'] = 'ext_'.$eIdx;
                 $extra['price'] = Currency::convert((float) ($extra['price'] ?? 0), $currency);
+                $extra = $this->normaliseExtraForDisplay($extra, $currency);
                 $extras[] = $extra;
             } elseif (is_string($extra) && trim($extra) !== '') {
                 // Legacy extras stored as plain names.
@@ -88,6 +89,8 @@ class BookingController extends Controller
                     'name' => trim($extra),
                     'price' => 0,
                     'price_type' => 'per_person',
+                    'child_pricing_mode' => 'inherit',
+                    'child_price' => 0,
                 ];
             }
         }
@@ -120,6 +123,10 @@ class BookingController extends Controller
             $rawAdult = (float) ($pkg->selling_price ?: $pkg->adult_price ?: 0);
             $adultDisplay = $tierAdultPrice ?? Currency::convert($rawAdult, $currency);
 
+            $arrivalMode = in_array($pkg->arrival_accommodation_mode, ['included', 'separate', 'not_included'], true)
+                ? $pkg->arrival_accommodation_mode
+                : null;
+
             return [
                 'id' => $pkg->id,
                 'adult_price' => $adultDisplay,
@@ -127,6 +134,11 @@ class BookingController extends Controller
                 'room_supplements' => $pkg->roomOptions->mapWithKeys(function ($option) use ($currency) {
                     return [$option->room_type_id => Currency::convert((float) $option->supplement_price, $currency)];
                 })->all(),
+                'arrival_accommodation' => [
+                    'mode' => $arrivalMode,
+                    'label' => $pkg->arrival_accommodation_label ?: __('Arrival night accommodation'),
+                    'price' => Currency::convert((float) ($pkg->arrival_accommodation_price ?? 0), $currency),
+                ],
             ];
         })->values()->all();
 
@@ -170,6 +182,7 @@ class BookingController extends Controller
             $rawAdultPrice,
             $estimateAdults,
             $estimateChildAges,
+            $selectedPackageModel ? null : $tour,
         );
         $initialPricingError = $initialPricing['errors'] !== [] ? reset($initialPricing['errors']) : null;
 
@@ -195,7 +208,7 @@ class BookingController extends Controller
 
         // If no package is selected yet, the calculator uses the tour's global
         // rules until the visitor chooses a package.
-        $fallbackPricing = $this->pricing->frontendConfig(null, $currency, $estimateAdultPrice);
+        $fallbackPricing = $this->pricing->frontendConfig(null, $currency, $estimateAdultPrice, $tour);
 
         // Preselect the guest's last choice or a configured default so the
         // pickup summary is visible before Alpine initialises.
@@ -283,6 +296,7 @@ class BookingController extends Controller
             'selected_extras_qty' => 'nullable|array',
             'selected_extras_qty.*' => 'nullable|integer|min:0|max:50',
             'selected_extras' => 'nullable|array',
+            'arrival_accommodation' => 'nullable|boolean',
         ]);
 
         $childAges = array_values(array_filter(
@@ -455,7 +469,13 @@ class BookingController extends Controller
 
         // Recalculate from trusted server data. Client-supplied totals are
         // ignored, and children are never priced unless real brackets exist.
-        $travellerPricing = $this->pricing->quote($selectedPackage, $adultPrice, $adults, $childAges);
+        $travellerPricing = $this->pricing->quote(
+            $selectedPackage,
+            $adultPrice,
+            $adults,
+            $childAges,
+            $selectedPackage ? null : $tour,
+        );
 
         if ($travellerPricing['errors'] !== []) {
             return back()->withInput()->withErrors($travellerPricing['errors']);
@@ -466,13 +486,17 @@ class BookingController extends Controller
         $booking->group_discount_percentage = (float) $travellerPricing['group_discount_percentage'];
         $booking->group_discount_amount = Currency::convert((float) $travellerPricing['group_discount_amount'], $booking->currency);
 
-        // Process selected optional extras (Supports Qty Map & List)
+        // Process selected optional extras (Supports Qty Map & List). The
+        // central pricing service applies the configured adult/child unit
+        // prices; the browser never supplies a price or a line total.
         $selectedExtras = [];
         $extrasTotal = 0.00;
 
         $tourExtras = array_values((array) ($tour->extras ?? []));
-        $extrasQtyMap = $request->input('selected_extras_qty', []);
+        $extrasQtyMap = (array) $request->input('selected_extras_qty', []);
         $extrasList = (array) $request->input('selected_extras', []);
+        $extraDefinitions = [];
+        $extraQuantities = [];
 
         foreach ($tourExtras as $eIdx => $tExtra) {
             if (! is_array($tExtra)) {
@@ -484,8 +508,8 @@ class BookingController extends Controller
             }
 
             $extId = 'ext_'.$eIdx;
-
             $qty = 0;
+
             if (isset($extrasQtyMap[$extId]) && (int) $extrasQtyMap[$extId] > 0) {
                 $qty = (int) $extrasQtyMap[$extId];
             } elseif (isset($extrasQtyMap[$name]) && (int) $extrasQtyMap[$name] > 0) {
@@ -494,33 +518,82 @@ class BookingController extends Controller
                 $qty = $totalGuests;
             }
 
-            $priceType = $tExtra['price_type'] ?? 'per_person';
+            $priceType = in_array($tExtra['price_type'] ?? '', ['per_group', 'per_booking'], true)
+                ? 'per_group'
+                : 'per_person';
+
             // Never charge for more travellers than the booking actually has.
             $qty = ($priceType === 'per_group') ? 1 : min($qty, $totalGuests);
 
-            if ($qty > 0) {
-                $price = (float) ($tExtra['price'] ?? 0);
-                $desc = $tExtra['description'] ?? '';
-
-                // Extras are priced in USD; charge in the booking currency.
-                $convertedPrice = Currency::convert($price, $booking->currency);
-                $itemTotal = ($priceType === 'per_group') ? $convertedPrice : ($convertedPrice * $qty);
-                $extrasTotal += $itemTotal;
-
-                $selectedExtras[] = [
-                    'id' => $extId,
-                    'name' => $name,
-                    'price' => $convertedPrice,
-                    'price_type' => $priceType,
-                    'quantity' => $qty,
-                    'description' => $desc,
-                    'item_total' => $itemTotal,
-                ];
+            if ($qty <= 0) {
+                continue;
             }
+
+            $extraDefinitions[] = [
+                'id' => $extId,
+                'name' => $name,
+                'description' => $tExtra['description'] ?? '',
+                'price' => (float) ($tExtra['price'] ?? 0),
+                'price_type' => $priceType,
+                'child_pricing_mode' => $tExtra['child_pricing_mode'] ?? 'inherit',
+                'child_price' => $tExtra['child_price'] ?? 0,
+                'max_qty' => $tExtra['max_qty'] ?? 50,
+            ];
+            $extraQuantities[$extId] = $qty;
         }
 
+        $extraPricing = $this->pricing->priceExtras(
+            $extraDefinitions,
+            $extraQuantities,
+            $adults,
+            $children,
+        );
+
+        foreach ($extraPricing['lines'] as $line) {
+            $convertedAdult = Currency::convert((float) $line['price'], $booking->currency);
+            $convertedChild = Currency::convert((float) $line['child_price'], $booking->currency);
+            $itemTotal = Currency::convert((float) $line['line_total'], $booking->currency);
+
+            $extrasTotal += $itemTotal;
+
+            $selectedExtras[] = [
+                'id' => $line['id'],
+                'name' => $line['name'],
+                'price' => $convertedAdult,
+                'child_price' => $convertedChild,
+                'price_type' => $line['price_type'],
+                'quantity' => $line['quantity'],
+                'adult_units' => $line['adult_units'],
+                'child_units' => $line['child_units'],
+                'description' => $line['description'],
+                'item_total' => $itemTotal,
+            ];
+        }
+
+        $extrasTotal = round($extrasTotal, 2);
         $booking->selected_extras = $selectedExtras;
         $booking->extras_total = $extrasTotal;
+
+        // Arrival-night accommodation is only charged when the package is
+        // explicitly configured as a separately priced item and the guest
+        // opted in. Legacy/null configurations add nothing.
+        $arrivalAccommodationAmount = 0.00;
+        if ($selectedPackage
+            && $selectedPackage->arrival_accommodation_mode === 'separate'
+            && $request->boolean('arrival_accommodation')) {
+            $arrivalAccommodationAmount = Currency::convert(
+                (float) ($selectedPackage->arrival_accommodation_price ?? 0),
+                $booking->currency,
+            );
+        }
+        $booking->arrival_accommodation_amount = $arrivalAccommodationAmount;
+
+        // Snapshot the policy that was in force at the time of booking. The
+        // text itself is never generated or invented by the application.
+        $booking->cancellation_policy_snapshot = $selectedPackage?->cancellation_policy
+            ?: ($tour->cancellation_policy ?? null);
+        $booking->refund_policy_snapshot = $selectedPackage?->refund_policy
+            ?: ($tour->refund_policy ?? null);
 
         // Build the traveller total from the same converted components that are
         // shown on the confirmation page, so the summary always adds up exactly
@@ -533,7 +606,7 @@ class BookingController extends Controller
         ), 2);
         $roomSupplementCharged = Currency::convert($roomSupplement, $booking->currency);
         $booking->room_supplement_amount = $roomSupplementCharged;
-        $totalPrice = round($travelerTotal + $roomSupplementCharged + $extrasTotal, 2);
+        $totalPrice = round($travelerTotal + $roomSupplementCharged + $extrasTotal + $arrivalAccommodationAmount, 2);
         $booking->total_price = $totalPrice;
 
         $booking->pricing_breakdown = [
@@ -559,6 +632,7 @@ class BookingController extends Controller
             'traveler_total' => $travelerTotal,
             'room_supplement' => $roomSupplementCharged,
             'extras_total' => $extrasTotal,
+            'arrival_accommodation' => $arrivalAccommodationAmount,
             'total' => $totalPrice,
             'calculated_at' => now()->toIso8601String(),
         ];
@@ -757,6 +831,34 @@ class BookingController extends Controller
      * a tour-level override, then the site setting, then the public policy
      * constant. The value is always clamped to 1..100.
      */
+    /**
+     * Expose the trusted child-pricing configuration to the Alpine summary.
+     * Fixed amounts are converted to the visitor's currency; percentages stay
+     * as percentages and are interpreted against the displayed adult price.
+     *
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function normaliseExtraForDisplay(array $extra, string $currency): array
+    {
+        $mode = strtolower((string) ($extra['child_pricing_mode'] ?? 'inherit'));
+
+        if (! in_array($mode, ['inherit', 'full', 'fixed', 'percentage', 'free'], true)) {
+            $mode = 'inherit';
+        }
+
+        $childPrice = (float) ($extra['child_price'] ?? 0);
+
+        $extra['child_pricing_mode'] = $mode;
+        $extra['child_price'] = match ($mode) {
+            'fixed' => Currency::convert($childPrice, $currency),
+            'percentage' => min(100, max(0, $childPrice)),
+            default => 0,
+        };
+
+        return $extra;
+    }
+
     private function resolveDepositPercentage($tour): float
     {
         $sources = [

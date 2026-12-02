@@ -6,11 +6,14 @@ use App\Mail\BrochureDeliveryMail;
 use App\Models\Booking;
 use App\Models\BrochureLead;
 use App\Models\BrochureLeadDownload;
+use App\Models\Setting;
 use App\Models\Tour;
 use App\Models\TripPlan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class BrochureLeadManagementTest extends TestCase
@@ -32,26 +35,40 @@ class BrochureLeadManagementTest extends TestCase
         ]);
     }
 
-    /** Test Scenario 1, 2, 3 & 9: Visitor submits name & email, gets direct download + email, marketing consent is not assumed */
-    public function test_visitor_submits_brochure_lead_and_receives_brochure_without_forced_marketing_consent()
+    private function validPayload(array $overrides = []): array
     {
-        Mail::fake();
-
-        $response = $this->postJson(route('tours.brochure-lead', $this->tour->slug), [
+        return array_merge([
             'name' => 'John Doe',
             'email' => 'johndoe@example.com',
             'language' => 'en',
             'marketing_consent' => false,
-        ]);
+        ], $overrides);
+    }
+
+    public function test_visitor_submits_brochure_lead_and_receives_signed_download_and_email(): void
+    {
+        Mail::fake();
+
+        $response = $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload([
+            'phone' => '+255 700 000 000',
+            'country' => 'Tanzania',
+        ]));
 
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
-            ]);
+            ])
+            ->assertJsonStructure(['success', 'message', 'download_url', 'email_sent']);
+
+        $downloadUrl = $response->json('download_url');
+        $this->assertStringContainsString('signature=', $downloadUrl);
+        $this->assertStringContainsString('expires=', $downloadUrl);
 
         $this->assertDatabaseHas('brochure_leads', [
             'email' => 'johndoe@example.com',
             'name' => 'John Doe',
+            'phone' => '+255 700 000 000',
+            'country' => 'Tanzania',
             'marketing_consent' => false,
             'status' => BrochureLead::STATUS_NEW,
             'download_count' => 1,
@@ -63,14 +80,109 @@ class BrochureLeadManagementTest extends TestCase
             'email_sent' => true,
         ]);
 
-        Mail::assertSent(BrochureDeliveryMail::class, function ($mail) {
-            return $mail->hasTo('johndoe@example.com') && $mail->packageTitle === 'Serengeti Migration Safari';
+        Mail::assertSent(BrochureDeliveryMail::class, function ($mail) use ($downloadUrl) {
+            return $mail->hasTo('johndoe@example.com')
+                && $mail->packageTitle === 'Serengeti Migration Safari'
+                && $mail->downloadUrl === $downloadUrl;
         });
+
+        // The signed URL actually serves the PDF.
+        $this->get($downloadUrl)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 
-    /** Test Scenario 4: Existing quotation customer downloads without re-entering email */
-    public function test_existing_quotation_customer_downloads_directly()
+    public function test_direct_download_without_a_valid_signature_is_forbidden(): void
     {
+        $lead = BrochureLead::create([
+            'name' => 'No Signature',
+            'email' => 'nosig@example.com',
+            'preferred_language' => 'en',
+            'download_count' => 1,
+        ]);
+
+        BrochureLeadDownload::create([
+            'brochure_lead_id' => $lead->id,
+            'package_title' => $this->tour->title,
+            'package_slug' => $this->tour->slug,
+            'language' => 'en',
+            'email_sent' => true,
+        ]);
+
+        $this->get(route('tours.download-pdf', ['slug' => $this->tour->slug]))
+            ->assertForbidden();
+
+        $this->get(route('tours.download-pdf', [
+            'slug' => $this->tour->slug,
+            'lead' => $lead->id,
+            'brochure_lang' => 'en',
+        ]))->assertForbidden();
+    }
+
+    public function test_expired_signed_download_url_is_rejected(): void
+    {
+        $lead = BrochureLead::create([
+            'name' => 'Expired Link',
+            'email' => 'expired@example.com',
+            'preferred_language' => 'en',
+            'download_count' => 1,
+        ]);
+
+        BrochureLeadDownload::create([
+            'brochure_lead_id' => $lead->id,
+            'package_title' => $this->tour->title,
+            'package_slug' => $this->tour->slug,
+            'language' => 'en',
+            'email_sent' => true,
+        ]);
+
+        $expiredUrl = URL::temporarySignedRoute('tours.download-pdf', now()->subMinute(), [
+            'slug' => $this->tour->slug,
+            'lead' => $lead->id,
+            'brochure_lang' => 'en',
+        ]);
+
+        $this->get($expiredUrl)->assertForbidden();
+    }
+
+    public function test_signed_link_cannot_be_replayed_for_another_package(): void
+    {
+        $secondTour = Tour::create([
+            'title' => 'Kilimanjaro Summit Expedition',
+            'slug' => 'kilimanjaro-summit-expedition',
+            'price' => 2200,
+            'duration_days' => 7,
+            'is_published' => true,
+        ]);
+
+        $lead = BrochureLead::create([
+            'name' => 'Wrong Package',
+            'email' => 'wrong@example.com',
+            'preferred_language' => 'en',
+            'download_count' => 1,
+        ]);
+
+        BrochureLeadDownload::create([
+            'brochure_lead_id' => $lead->id,
+            'package_title' => $secondTour->title,
+            'package_slug' => $secondTour->slug,
+            'language' => 'en',
+            'email_sent' => true,
+        ]);
+
+        $urlForOtherTour = URL::temporarySignedRoute('tours.download-pdf', now()->addHour(), [
+            'slug' => $this->tour->slug,
+            'lead' => $lead->id,
+            'brochure_lang' => 'en',
+        ]);
+
+        $this->get($urlForOtherTour)->assertForbidden();
+    }
+
+    public function test_existing_quotation_customer_is_linked_when_requesting_a_brochure(): void
+    {
+        Mail::fake();
+
         $tripPlan = TripPlan::create([
             'name' => 'Alice Quote',
             'email' => 'alice@example.com',
@@ -79,9 +191,10 @@ class BrochureLeadManagementTest extends TestCase
             'adults' => 2,
         ]);
 
-        $response = $this->withSession(['quote_token' => 'quote-token-12345'])
-            ->get(route('tours.download-pdf', ['slug' => $this->tour->slug]));
-        $response->assertStatus(200);
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload([
+            'name' => 'Alice Quote',
+            'email' => 'alice@example.com',
+        ]))->assertOk();
 
         $this->assertDatabaseHas('brochure_leads', [
             'email' => 'alice@example.com',
@@ -90,9 +203,10 @@ class BrochureLeadManagementTest extends TestCase
         ]);
     }
 
-    /** Test Scenario 5: Existing booking customer downloads directly using registered email */
-    public function test_existing_booking_customer_downloads_using_registered_email()
+    public function test_existing_booking_customer_is_linked_when_requesting_a_brochure(): void
     {
+        Mail::fake();
+
         $booking = Booking::create([
             'booking_reference' => 'TS-TEST-888',
             'token' => 'token-booking-888',
@@ -107,9 +221,10 @@ class BrochureLeadManagementTest extends TestCase
             'status' => Booking::STATUS_CONFIRMED,
         ]);
 
-        $response = $this->withSession(['booking_token' => 'token-booking-888'])
-            ->get(route('tours.download-pdf', ['slug' => $this->tour->slug]));
-        $response->assertStatus(200);
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload([
+            'name' => 'Bob Traveler',
+            'email' => 'bob@example.com',
+        ]))->assertOk();
 
         $this->assertDatabaseHas('brochure_leads', [
             'email' => 'bob@example.com',
@@ -118,8 +233,7 @@ class BrochureLeadManagementTest extends TestCase
         ]);
     }
 
-    /** Test Scenario 6: Visitor requests multiple package brochures with same email (retains history, no duplicate lead record) */
-    public function test_multiple_package_requests_with_same_email_retains_history_and_avoids_duplicate_lead_record()
+    public function test_multiple_package_requests_with_same_email_retains_history_and_avoids_duplicate_lead_record(): void
     {
         Mail::fake();
 
@@ -131,21 +245,17 @@ class BrochureLeadManagementTest extends TestCase
             'is_published' => true,
         ]);
 
-        // First download
-        $this->postJson(route('tours.brochure-lead', $this->tour->slug), [
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload([
             'name' => 'Charlie Smith',
             'email' => 'charlie@example.com',
-            'language' => 'en',
-        ]);
+        ]))->assertOk();
 
-        // Second download for different package
-        $this->postJson(route('tours.brochure-lead', $secondTour->slug), [
+        $this->postJson(route('tours.brochure-lead', $secondTour->slug), $this->validPayload([
             'name' => 'Charlie Smith',
             'email' => 'charlie@example.com',
             'language' => 'sw',
-        ]);
+        ]))->assertOk();
 
-        // Ensure ONLY ONE BrochureLead record exists
         $this->assertEquals(1, BrochureLead::where('email', 'charlie@example.com')->count());
 
         $lead = BrochureLead::where('email', 'charlie@example.com')->first();
@@ -164,22 +274,19 @@ class BrochureLeadManagementTest extends TestCase
         ]);
     }
 
-    /** Test Scenario 7: Brochure lead subsequently makes a booking and records are linked */
-    public function test_brochure_lead_subsequently_books_and_records_are_linked()
+    public function test_brochure_lead_subsequently_books_and_records_are_linked(): void
     {
         Mail::fake();
 
-        // 1. Create initial brochure lead
-        $this->postJson(route('tours.brochure-lead', $this->tour->slug), [
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload([
             'name' => 'David Miller',
             'email' => 'david@example.com',
-        ]);
+        ]))->assertOk();
 
         $lead = BrochureLead::where('email', 'david@example.com')->first();
         $this->assertEquals(BrochureLead::STATUS_NEW, $lead->status);
         $this->assertNull($lead->booking_id);
 
-        // 2. Lead subsequently makes a booking
         $booking = Booking::create([
             'booking_reference' => 'TS-DAVID-100',
             'booking_token' => 'token-david-100',
@@ -194,7 +301,6 @@ class BrochureLeadManagementTest extends TestCase
             'status' => Booking::STATUS_PENDING,
         ]);
 
-        // Link logic
         $lead->refresh();
         $lead->update([
             'booking_id' => $booking->id,
@@ -205,19 +311,17 @@ class BrochureLeadManagementTest extends TestCase
         $this->assertEquals(BrochureLead::STATUS_BOOKED, $lead->status);
     }
 
-    /** Test Scenario 8: Email delivery failure does not delete lead */
-    public function test_email_delivery_failure_retains_lead_record()
+    public function test_email_delivery_failure_retains_lead_record(): void
     {
         Mail::shouldReceive('to')->andThrow(new \Exception('SMTP Connection Error'));
 
-        $response = $this->postJson(route('tours.brochure-lead', $this->tour->slug), [
+        $response = $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload([
             'name' => 'Eva Green',
             'email' => 'eva@example.com',
-        ]);
+        ]));
 
         $response->assertStatus(200);
 
-        // Ensure lead is STILL created in database!
         $this->assertDatabaseHas('brochure_leads', [
             'email' => 'eva@example.com',
             'name' => 'Eva Green',
@@ -229,8 +333,71 @@ class BrochureLeadManagementTest extends TestCase
         ]);
     }
 
-    /** Test Scenario 10: Staff can manage leads from admin dashboard */
-    public function test_admin_staff_can_view_and_manage_brochure_leads()
+    public function test_language_is_required_and_validated(): void
+    {
+        Mail::fake();
+
+        $payload = $this->validPayload();
+        unset($payload['language']);
+
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['language']);
+
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload(['language' => 'fr']))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['language']);
+
+        $this->assertSame(0, BrochureLead::count());
+    }
+
+    public function test_honeypot_submission_is_silently_rejected_without_creating_a_lead(): void
+    {
+        Mail::fake();
+
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload([
+            'email' => 'bot@example.com',
+            'website' => 'https://spam.example',
+        ]))
+            ->assertOk()
+            ->assertJson(['success' => true])
+            ->assertJsonMissingPath('download_url');
+
+        $this->assertSame(0, BrochureLead::count());
+        Mail::assertNothingSent();
+    }
+
+    public function test_turnstile_challenge_is_enforced_when_configured(): void
+    {
+        Mail::fake();
+
+        Setting::set('turnstile_site_key', 'test-site-key');
+        Setting::set('turnstile_secret_key', 'test-secret-key');
+
+        Http::fake([
+            'challenges.cloudflare.com/*' => Http::response(['success' => true]),
+        ]);
+
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload())
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['captcha']);
+
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload([
+            'cf-turnstile-response' => 'valid-token',
+        ]))->assertOk();
+
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), 'challenges.cloudflare.com/turnstile/v0/siteverify')
+                && $request['secret'] === 'test-secret-key'
+                && $request['response'] === 'valid-token';
+        });
+
+        $this->assertDatabaseHas('brochure_leads', [
+            'email' => 'johndoe@example.com',
+        ]);
+    }
+
+    public function test_admin_staff_can_view_and_manage_brochure_leads(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
 
@@ -250,13 +417,11 @@ class BrochureLeadManagementTest extends TestCase
             'email_sent' => true,
         ]);
 
-        // Admin index list
         $response = $this->actingAs($admin)->get(route('admin.brochure-leads.index'));
         $response->assertStatus(200)
             ->assertSee('Frank Staff')
             ->assertSee('frank@example.com');
 
-        // Admin update status
         $statusResponse = $this->actingAs($admin)->patch(route('admin.brochure-leads.update-status', $lead), [
             'status' => BrochureLead::STATUS_CONTACTED,
         ]);
@@ -267,7 +432,6 @@ class BrochureLeadManagementTest extends TestCase
             'status' => BrochureLead::STATUS_CONTACTED,
         ]);
 
-        // Admin export CSV
         $exportResponse = $this->actingAs($admin)->get(route('admin.brochure-leads.export'));
         $exportResponse->assertStatus(200)
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');

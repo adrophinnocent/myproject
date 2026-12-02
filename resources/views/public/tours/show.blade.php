@@ -162,6 +162,22 @@
         'position' => count($breadcrumbSchema['itemListElement']) + 1,
         'name' => trim(strip_tags((string) $tour->getTranslation('title'))),
     ];
+
+    // Computed before the sections so both the visible map and its script can
+    // use exactly the same verified stops.
+    $mapStops = ($tour instanceof \App\Models\Tour && isset($tour->routeStops))
+        ? $tour->routeStops
+            ->where('is_visible', true)
+            ->filter(fn ($stop) => $stop->hasCoordinates())
+            ->values()
+        : collect();
+    $mapDays = $mapStops->pluck('day_number')->filter(fn ($day) => $day !== null)->unique()->sort()->values();
+
+    // Turnstile is preferred; the existing reCAPTCHA v3 keys are a fallback.
+    // Both are configured by the owner in Admin → Marketing, never in source.
+    $captchaService = app(\App\Services\CaptchaService::class);
+    $captchaProvider = $captchaService->provider();
+    $captchaSiteKey = $captchaService->siteKey();
 @endphp
 
 @section('schema')
@@ -475,7 +491,6 @@
          x-data="{
              tiers: @js($activeAccOptions),
              selectedTierId: '{{ $defaultSelectedId }}',
-             selectedExtrasMap: {},
              symbol: @js(\App\Helpers\Currency::symbol()),
              rate: {{ \App\Helpers\Currency::rate(\App\Helpers\Currency::current()) }},
              decimals: {{ in_array(\App\Helpers\Currency::current(), ['TZS', 'KES', 'UGX'], true) ? 0 : 2 }},
@@ -488,27 +503,11 @@
              get selectedTier() {
                  return (this.tiers || []).find(o => String(o.id) === String(this.selectedTierId)) || null;
              },
-             get extrasTotalUsd() {
-                 let sum = 0;
-                 Object.values(this.selectedExtrasMap || {}).forEach(p => sum += parseFloat(p || 0));
-                 return sum;
-             },
              get currentTotalUsd() {
-                 const base = this.selectedTier ? parseFloat(this.selectedTier.price || 0) : 0;
-                 return base + this.extrasTotalUsd;
+                 return this.selectedTier ? parseFloat(this.selectedTier.price || 0) : 0;
              },
              get bookHref() {
                  return '{{ route('booking.create', $tour->slug) }}?tier=' + encodeURIComponent(this.selectedTierId);
-             },
-             toggleExtra(id, priceUsd) {
-                 const key = String(id);
-                 if (this.selectedExtrasMap[key]) {
-                     delete this.selectedExtrasMap[key];
-                 } else {
-                     this.selectedExtrasMap[key] = priceUsd;
-                 }
-                 this.selectedExtrasMap = Object.assign({}, this.selectedExtrasMap);
-                 this.syncExternalUi();
              },
              init() {
                  if (!this.selectedTierId && this.tiers.length > 0) {
@@ -915,6 +914,35 @@
                 };
                 $dayNumber = fn (int $position): string => str_pad((string) $position, 2, '0', STR_PAD_LEFT);
             @endphp
+
+            @if($mapStops->isNotEmpty())
+            <div class="mb-10 bg-white border border-stone-200/80 rounded-3xl overflow-hidden shadow-sm">
+                <div class="p-5 md:p-6 border-b border-stone-200/70 flex flex-wrap items-start justify-between gap-4">
+                    <div class="flex items-start gap-3.5">
+                        <span class="w-11 h-11 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </span>
+                        <div>
+                            <h2 class="font-display text-xl md:text-2xl font-bold text-stone-900 leading-tight">{{ __('Route Map') }}</h2>
+                            <p class="text-xs text-stone-500 font-medium mt-0.5">{{ __('Verified stops on this itinerary. Use the day filters to follow the route.') }}</p>
+                        </div>
+                    </div>
+                    @if($mapDays->isNotEmpty())
+                        <div class="flex flex-wrap gap-1.5" id="tour-map-day-filters">
+                            <button type="button" data-day="all" class="tour-map-filter px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500 text-stone-950">{{ __('All days') }}</button>
+                            @foreach($mapDays as $day)
+                                <button type="button" data-day="{{ $day }}" class="tour-map-filter px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-amber-100">{{ __('Day') }} {{ $day }}</button>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+                <div id="tour-route-map" class="h-[420px] w-full" role="application" aria-label="{{ __('Interactive route map') }}"></div>
+                <div class="px-5 py-3 bg-stone-50/70 border-t border-stone-200/70 text-[11px] text-stone-500">
+                    {{ __('Map data © OpenStreetMap contributors. Stops without verified coordinates are shown in the itinerary only.') }}
+                </div>
+            </div>
+            @endif
+
             @if(!empty($itinerary) && count($itinerary) > 0)
             {{-- Route at a glance: a scannable, two-column day overview --}}
             <div class="mb-10 bg-white border border-stone-200/80 rounded-3xl overflow-hidden shadow-sm" x-data="{ open: true }">
@@ -1475,25 +1503,30 @@
                             <div class="space-y-1.5">
                                 @foreach($tour->extras as $eIdx => $ext)
                                     @php
-                                        $exId = 'ext_' . $eIdx;
                                         $exName = is_array($ext) ? ($ext['name'] ?? $ext['title'] ?? '') : $ext;
                                         $exPriceUsd = is_array($ext) ? (float)($ext['price'] ?? 0) : 0;
+                                        $exDesc = is_array($ext) ? ($ext['description'] ?? '') : '';
+                                        $exType = is_array($ext) ? ($ext['price_type'] ?? 'per_person') : 'per_person';
                                     @endphp
                                     @if($exName)
-                                        <label class="flex items-center justify-between p-2 rounded-lg border transition-all cursor-pointer select-none"
-                                               :class="selectedExtrasMap['{{ $exId }}'] ? 'bg-amber-100/80 border-amber-500 font-bold text-stone-900' : 'bg-white border-stone-200 hover:border-amber-300 text-stone-700'">
-                                            <div class="flex items-center gap-2 min-w-0 pr-1">
-                                                <input type="checkbox"
-                                                       @change="toggleExtra('{{ $exId }}', {{ $exPriceUsd }})"
-                                                       class="w-3.5 h-3.5 text-amber-600 rounded border-stone-300 focus:ring-amber-500 cursor-pointer">
-                                                <span class="text-[11px] leading-tight truncate">{{ $exName }}</span>
+                                        <div class="flex items-start justify-between gap-3 p-2 rounded-lg border border-stone-200 bg-white text-stone-700">
+                                            <div class="min-w-0">
+                                                <p class="text-[11px] font-bold leading-tight">{{ $exName }}</p>
+                                                @if($exDesc)
+                                                    <p class="text-[10px] text-stone-500 leading-snug mt-0.5">{{ \Illuminate\Support\Str::limit($exDesc, 90) }}</p>
+                                                @endif
                                             </div>
-                                            <span class="text-xs font-black text-amber-800 shrink-0">+<span x-text="tierLabel({{ $exPriceUsd }})"></span></span>
-                                        </label>
+                                            <div class="text-right shrink-0">
+                                                <span class="text-xs font-black text-amber-800">+<span x-text="tierLabel({{ $exPriceUsd }})"></span></span>
+                                                <span class="block text-[9px] font-bold uppercase tracking-wider text-stone-400">
+                                                    {{ $exType === 'per_group' || $exType === 'per_booking' ? __('per group') : __('per person') }}
+                                                </span>
+                                            </div>
+                                        </div>
                                     @endif
                                 @endforeach
                             </div>
-                            <p class="text-[9px] text-stone-400 mt-1 italic">Select optional extras to recalculate total price</p>
+                            <p class="text-[9px] text-stone-500 mt-1 italic">{{ __('Optional extras are selected in Step 1 of the booking form, where adult and child prices are confirmed.') }}</p>
                         </div>
                     @endif
 
@@ -1523,17 +1556,10 @@
                     <p class="font-bold text-stone-900 text-xs uppercase tracking-wider mb-2">{{ __('Plan your adventure:') }}</p>
 
                     @if(!empty($tour->itinerary))
-                        @if(session('booking_token') || session('quote_token'))
-                            <a href="{{ route('tours.download-pdf', $tour->slug) }}" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-800 text-xs font-bold transition-all">
-                                <span class="text-amber-600 text-base">📥</span>
-                                <span>{{ __('Download PDF Brochure') }}</span>
-                            </a>
-                        @else
-                            <button type="button" @click="$dispatch('open-brochure-modal')" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-800 text-xs font-bold transition-all">
-                                <span class="text-amber-600 text-base">📥</span>
-                                <span>{{ __('Download PDF Brochure') }}</span>
-                            </button>
-                        @endif
+                        <button type="button" @click="$dispatch('open-brochure-modal')" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-800 text-xs font-bold transition-all">
+                            <span class="text-amber-600 text-base">📥</span>
+                            <span>{{ __('Download PDF Brochure') }}</span>
+                        </button>
                     @endif
 
                     <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', \App\Models\Setting::get('site_whatsapp', '255795482197')) }}?text=I'm interested in: {{ urlencode($tour->title) }}"
@@ -1554,40 +1580,66 @@
 </div>
 
 {{-- Interactive Brochure Lead Capture Modal --}}
-<div id="brochure-modal" x-data="{
+<div id="brochure-modal" data-recaptcha-site-key="{{ $captchaProvider === 'recaptcha' ? $captchaSiteKey : '' }}" x-data="{
     open: false,
     name: '',
     email: '',
+    phone: '',
+    country: '',
+    website: '',
     language: '{{ app()->getLocale() === 'sw' ? 'sw' : 'en' }}',
     marketing_consent: false,
     loading: false,
     successMsg: '',
     errorMsg: '',
-    submitLead() {
-        if (!this.name || !this.email) {
-            this.errorMsg = '{{ __('Please provide both your name and email address.') }}';
+    captchaTokens() {
+        const turnstileInput = document.querySelector('[name=cf-turnstile-response]');
+        const turnstile = turnstileInput && turnstileInput.value ? turnstileInput.value : '';
+        const recaptchaSiteKey = this.$root.dataset.recaptchaSiteKey;
+
+        if (turnstile || !recaptchaSiteKey || typeof grecaptcha === 'undefined') {
+            return Promise.resolve({ turnstile, recaptcha: '' });
+        }
+
+        return new Promise((resolve) => {
+            grecaptcha.ready(() => {
+                grecaptcha.execute(recaptchaSiteKey, { action: 'brochure_lead' })
+                    .then((token) => resolve({ turnstile: '', recaptcha: token }))
+                    .catch(() => resolve({ turnstile: '', recaptcha: '' }));
+            });
+        });
+    },
+    async submitLead() {
+        if (!this.name || !this.email || !this.language) {
+            this.errorMsg = '{{ __('Please provide your name, email address and preferred language.') }}';
             return;
         }
         this.loading = true;
         this.errorMsg = '';
         this.successMsg = '';
 
-        fetch('{{ route('tours.brochure-lead', $tour->slug) }}', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-                name: this.name,
-                email: this.email,
-                language: this.language,
-                marketing_consent: this.marketing_consent
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
+        try {
+            const captcha = await this.captchaTokens();
+            const response = await fetch('{{ route('tours.brochure-lead', $tour->slug) }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: this.name,
+                    email: this.email,
+                    phone: this.phone,
+                    country: this.country,
+                    website: this.website,
+                    language: this.language,
+                    marketing_consent: this.marketing_consent,
+                    'cf-turnstile-response': captcha.turnstile,
+                    'g-recaptcha-response': captcha.recaptcha
+                })
+            });
+            const data = await response.json();
             this.loading = false;
             if (data.success) {
                 this.successMsg = data.message;
@@ -1599,11 +1651,10 @@
             } else {
                 this.errorMsg = data.message || '{{ __('Failed to process request.') }}';
             }
-        })
-        .catch(err => {
+        } catch (err) {
             this.loading = false;
             this.errorMsg = '{{ __('An error occurred. Please try again.') }}';
-        });
+        }
     }
 }"
 @open-brochure-modal.window="open = true"
@@ -1637,6 +1688,12 @@ aria-modal="true" role="dialog">
         </template>
 
         <form @submit.prevent="submitLead" class="space-y-4">
+            {{-- Honeypot: hidden from people, tempting to bots. --}}
+            <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+                <label for="brochure-website">{{ __('Website') }}</label>
+                <input id="brochure-website" type="text" x-model="website" tabindex="-1" autocomplete="off">
+            </div>
+
             <div>
                 <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Full Name') }} *</label>
                 <input type="text" x-model="name" required placeholder="{{ __('Your full name') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
@@ -1647,13 +1704,28 @@ aria-modal="true" role="dialog">
                 <input type="email" x-model="email" required placeholder="{{ __('your@email.com') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
             </div>
 
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Phone') }} <span class="font-medium normal-case text-stone-400">({{ __('optional') }})</span></label>
+                    <input type="tel" x-model="phone" autocomplete="tel" placeholder="+255 ..." class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Country') }} <span class="font-medium normal-case text-stone-400">({{ __('optional') }})</span></label>
+                    <input type="text" x-model="country" autocomplete="country-name" placeholder="{{ __('Your country') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+            </div>
+
             <div>
-                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Preferred Language') }}</label>
-                <select x-model="language" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
+                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Preferred Language') }} *</label>
+                <select x-model="language" required class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
                     <option value="en">English (Official Brochure)</option>
                     <option value="sw">Kiswahili (Broshua ya Kiswahili)</option>
                 </select>
             </div>
+
+            @if($captchaProvider === 'turnstile' && $captchaSiteKey)
+                <div class="cf-turnstile" data-sitekey="{{ $captchaSiteKey }}" data-theme="light"></div>
+            @endif
 
             <div class="pt-2 border-t border-stone-100">
                 <label class="flex items-start gap-2.5 cursor-pointer text-xs text-stone-600">
@@ -1690,7 +1762,110 @@ aria-modal="true" role="dialog">
 </div>
 @endsection
 
+@section('styles')
+@if($mapStops->isNotEmpty())
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+@endif
+@endsection
+
 @section('scripts')
+@if($captchaProvider === 'turnstile' && $captchaSiteKey)
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+@endif
+@if($mapStops->isNotEmpty())
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const stops = @js($mapStops->map(fn ($stop, $index) => [
+        'number' => $index + 1,
+        'title' => $stop->title,
+        'description' => $stop->description,
+        'day' => $stop->day_number,
+        'type' => $stop->stop_type,
+        'lat' => (float) $stop->latitude,
+        'lng' => (float) $stop->longitude,
+    ])->values());
+    const mapElement = document.getElementById('tour-route-map');
+
+    if (!mapElement || typeof L === 'undefined' || stops.length === 0) {
+        return;
+    }
+
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[character]));
+
+    const map = L.map(mapElement, { scrollWheelZoom: false });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let markers = [];
+    let routeLine = null;
+
+    const render = (day) => {
+        markers.forEach((marker) => map.removeLayer(marker));
+        markers = [];
+
+        if (routeLine) {
+            map.removeLayer(routeLine);
+            routeLine = null;
+        }
+
+        const visible = day === 'all'
+            ? stops
+            : stops.filter((stop) => String(stop.day) === String(day));
+
+        visible.forEach((stop) => {
+            const icon = L.divIcon({
+                className: '',
+                html: `<div style="width:30px;height:30px;border-radius:9999px;background:#D4AF37;color:#0c0a09;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;">${stop.number}</div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15],
+            });
+
+            const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(map);
+            const dayLabel = stop.day !== null ? `Day ${escapeHtml(stop.day)}` : 'Stop';
+            marker.bindPopup(
+                `<strong>${escapeHtml(stop.title)}</strong><br><span style="font-size:11px;color:#78716c;">${dayLabel}</span>`
+                + (stop.description ? `<br><span style="font-size:12px;">${escapeHtml(stop.description)}</span>` : '')
+            );
+            markers.push(marker);
+        });
+
+        if (visible.length > 1) {
+            routeLine = L.polyline(visible.map((stop) => [stop.lat, stop.lng]), {
+                color: '#D4AF37',
+                weight: 4,
+                opacity: 0.9,
+            }).addTo(map);
+        }
+
+        if (visible.length > 0) {
+            map.fitBounds(L.latLngBounds(visible.map((stop) => [stop.lat, stop.lng])), {
+                padding: [40, 40],
+                maxZoom: 12,
+            });
+        }
+    };
+
+    render('all');
+
+    document.querySelectorAll('.tour-map-filter').forEach((button) => {
+        button.addEventListener('click', () => {
+            document.querySelectorAll('.tour-map-filter').forEach((item) => {
+                item.classList.remove('bg-amber-500', 'text-stone-950');
+                item.classList.add('bg-stone-100', 'text-stone-600');
+            });
+            button.classList.remove('bg-stone-100', 'text-stone-600');
+            button.classList.add('bg-amber-500', 'text-stone-950');
+            render(button.dataset.day);
+        });
+    });
+});
+</script>
+@endif
 <script>
 function openLightbox(src) {
     const lb = document.getElementById('lightbox');

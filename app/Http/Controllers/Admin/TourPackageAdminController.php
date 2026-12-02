@@ -242,6 +242,10 @@ class TourPackageAdminController extends Controller
                 $copy->roomOptions()->create($option->only([
                     'room_type_id',
                     'supplement_price',
+                    'child_sharing_allowed',
+                    'child_supplement_price',
+                    'max_occupancy',
+                    'occupancy_notes',
                     'is_available',
                 ]));
             }
@@ -429,10 +433,16 @@ class TourPackageAdminController extends Controller
                 $data['group_discount_mode'] ?? null,
                 $package?->group_discount_enabled,
             ),
-            'group_discount_combines' => $this->tristate(
-                $data['group_discount_combines_mode'] ?? null,
-                $package?->group_discount_combines,
-            ),
+            // New packages default to the owner-approved rule: the discount
+            // applies to the adult subtotal plus paying children. Existing
+            // packages keep their stored/null value so legacy prices do not
+            // change until an administrator explicitly reviews them.
+            'group_discount_combines' => ($package === null && in_array($data['group_discount_combines_mode'] ?? 'inherit', ['inherit', ''], true))
+                ? true
+                : $this->tristate(
+                    $data['group_discount_combines_mode'] ?? null,
+                    $package?->group_discount_combines,
+                ),
             'group_discount_tiers' => array_key_exists('group_discount_tiers', $data)
                 ? $this->pricingRowsOrNull(
                     app(TravelerPricingService::class)->normalizeGroupTiers($data['group_discount_tiers'] ?? [])
@@ -452,6 +462,15 @@ class TourPackageAdminController extends Controller
                 ? $request->boolean('is_private')
                 : (bool) ($package?->is_private ?? true),
             'accommodation_summary' => $this->nullIfBlank($data['accommodation_summary'] ?? null),
+            'arrival_accommodation_mode' => in_array($data['arrival_accommodation_mode'] ?? null, ['included', 'separate', 'not_included'], true)
+                ? $data['arrival_accommodation_mode']
+                : null,
+            'arrival_accommodation_label' => $this->nullIfBlank($data['arrival_accommodation_label'] ?? null),
+            'arrival_accommodation_price' => $this->nullIfBlank($data['arrival_accommodation_price'] ?? null),
+            'room_sharing_policy' => $this->nullIfBlank($data['room_sharing_policy'] ?? null),
+            'child_room_sharing_rule' => in_array($data['child_room_sharing_rule'] ?? null, ['shares_with_adults', 'shares_with_children', 'separate_room', 'on_request'], true)
+                ? $data['child_room_sharing_rule']
+                : null,
             'highlights' => $this->listOrNull($data['highlights'] ?? null),
             'inclusions' => $this->listOrNull($data['inclusions'] ?? null),
             'exclusions' => $this->listOrNull($data['exclusions'] ?? null),
@@ -474,6 +493,7 @@ class TourPackageAdminController extends Controller
             'price_valid_until' => $this->nullIfBlank($data['price_valid_until'] ?? null),
             'booking_deadline_days' => $data['booking_deadline_days'] ?? null,
             'cancellation_policy' => $this->nullIfBlank($data['cancellation_policy'] ?? null),
+            'refund_policy' => $this->nullIfBlank($data['refund_policy'] ?? null),
             'payment_terms' => $this->nullIfBlank($data['payment_terms'] ?? null),
             'terms_conditions' => $this->nullIfBlank($data['terms_conditions'] ?? null),
             'internal_notes' => $this->nullIfBlank($data['internal_notes'] ?? null),
@@ -722,6 +742,12 @@ class TourPackageAdminController extends Controller
             $package->roomOptions()->create([
                 'room_type_id' => (int) $roomTypeId,
                 'supplement_price' => (float) ($option['supplement_price'] ?? 0),
+                'child_sharing_allowed' => array_key_exists('child_sharing_allowed', $option)
+                    ? $this->booleanValue($option['child_sharing_allowed'])
+                    : null,
+                'child_supplement_price' => $this->nullIfBlank($option['child_supplement_price'] ?? null),
+                'max_occupancy' => $this->nullIfBlank($option['max_occupancy'] ?? null),
+                'occupancy_notes' => $this->nullIfBlank($option['occupancy_notes'] ?? null),
                 'is_available' => true,
             ]);
         }

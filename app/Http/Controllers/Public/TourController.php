@@ -14,13 +14,14 @@ use App\Models\NewsletterSubscriber;
 use App\Models\Safari;
 use App\Models\Tour;
 use App\Models\TripPlan;
+use App\Services\CaptchaService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class TourController extends Controller
@@ -173,9 +174,15 @@ class TourController extends Controller
 
         $request->attributes->set('seo_tour_type', $preferredType);
 
-        $tour->load(['category', 'destination', 'images', 'translations', 'reviews' => function ($q) {
+        $relations = ['category', 'destination', 'images', 'translations', 'reviews' => function ($q) {
             $q->where('is_approved', true)->latest();
-        }]);
+        }];
+
+        if ($tour instanceof Tour && Schema::hasTable('tour_route_stops')) {
+            $relations[] = 'routeStops';
+        }
+
+        $tour->load($relations);
 
         // Tour's aggregate accessors now reuse the loaded reviews relation.
         // Safari's model is outside this change's scope, so preload the two
@@ -252,19 +259,53 @@ class TourController extends Controller
         $cleanSlug = str_replace('.html', '', $slug);
         $tour = $this->publishedTour($cleanSlug) ?? abort(404);
 
+        // Honeypot: real visitors never see or fill this field. Pretend the
+        // request succeeded so bots do not learn which field caught them, but
+        // never create a lead, send email, or return a download link.
+        if (filled($request->input('website'))) {
+            Log::info('Brochure honeypot triggered', ['ip' => $request->ip()]);
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => __('Thank you. Your brochure request has been received.'),
+                ]);
+            }
+
+            return redirect()->route('tours.show', [
+                'type' => $this->tourType($tour),
+                'slug' => $tour->slug,
+            ]);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
-            'language' => 'nullable|string|in:en,sw',
+            'language' => 'required|string|in:en,sw',
+            'phone' => 'nullable|string|max:50',
+            'country' => 'nullable|string|max:100',
             'marketing_consent' => 'nullable|boolean',
         ]);
 
+        if (! app(CaptchaService::class)->verify($request)) {
+            $message = __('Please complete the security check and try again.');
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                    'errors' => ['captcha' => [$message]],
+                ], 422);
+            }
+
+            return back()->withErrors(['captcha' => $message])->withInput();
+        }
+
         $email = strtolower(trim($validated['email']));
         $name = trim($validated['name']);
-        $language = strtolower($validated['language'] ?? App::getLocale() ?? 'en');
-        if (! in_array($language, ['en', 'sw'], true)) {
-            $language = 'en';
-        }
+        $language = strtolower($validated['language']);
+        $phone = filled($validated['phone'] ?? null) ? trim((string) $validated['phone']) : null;
+        $country = filled($validated['country'] ?? null) ? trim((string) $validated['country']) : null;
         $marketingConsent = (bool) ($validated['marketing_consent'] ?? false);
 
         // Check for matching booking or quotation
@@ -276,6 +317,8 @@ class TourController extends Controller
 
         if ($lead) {
             $lead->name = $name ?: $lead->name;
+            $lead->phone = $phone ?: $lead->phone;
+            $lead->country = $country ?: $lead->country;
             $lead->download_count = $lead->download_count + 1;
             $lead->last_download_at = now();
             $lead->preferred_language = $language;
@@ -307,6 +350,8 @@ class TourController extends Controller
             $lead = BrochureLead::create([
                 'email' => $email,
                 'name' => $name,
+                'phone' => $phone,
+                'country' => $country,
                 'preferred_language' => $language,
                 'marketing_consent' => $marketingConsent,
                 'marketing_consent_at' => $marketingConsent ? now() : null,
@@ -345,6 +390,20 @@ class TourController extends Controller
             Log::error('PDF generation error for brochure lead: '.$e->getMessage());
         }
 
+        // The direct download is only reachable through this expiring,
+        // tamper-proof URL. The old public slug/lead_id/email bypass is gone.
+        $downloadUrl = URL::temporarySignedRoute(
+            'tours.download-pdf',
+            now()->addHours(24),
+            [
+                'slug' => $tour->slug,
+                'lead' => $lead->id,
+                // Do not use "lang": SetLocale treats it as a UI preference
+                // and would redirect, invalidating the signature.
+                'brochure_lang' => $language,
+            ]
+        );
+
         // 4. Send Email & Track Success / Failure
         $emailSent = false;
         $emailError = null;
@@ -360,7 +419,8 @@ class TourController extends Controller
                 packageUrl: $packageUrl,
                 language: $language,
                 pdfContent: $pdfContent,
-                pdfFilename: $pdfFilename
+                pdfFilename: $pdfFilename,
+                downloadUrl: $downloadUrl
             ));
 
             $emailSent = true;
@@ -385,108 +445,57 @@ class TourController extends Controller
             'download_ip' => $request->ip(),
         ]);
 
-        $directDownloadUrl = route('tours.download-pdf', [
-            'slug' => $tour->slug,
-            'lead_id' => $lead->id,
-            'lang' => $language,
-        ]);
-
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => $emailSent
-                    ? __('Brochure sent to your email! Direct download starting...')
-                    : __('Brochure created! Direct download starting...'),
-                'download_url' => $directDownloadUrl,
+                    ? __('Brochure sent to your email! Your download is starting...')
+                    : __('Brochure created! Your download is starting...'),
+                'download_url' => $downloadUrl,
                 'email_sent' => $emailSent,
             ]);
         }
 
-        return redirect()->to($directDownloadUrl);
+        return redirect()->to($downloadUrl);
     }
 
+    /**
+     * Download a brochure only through the expiring signed URL issued after a
+     * successful lead capture. The signature binds the tour slug, lead and
+     * language, so neither the lead id nor the slug can be guessed or reused
+     * after the link expires.
+     */
     public function downloadPdf(Request $request, $slug)
     {
         $cleanSlug = str_replace('.html', '', $slug);
         $tour = $this->publishedTour($cleanSlug) ?? abort(404);
 
-        $booking = null;
-        $quotation = null;
-        $lead = null;
+        $lead = BrochureLead::find($request->integer('lead'));
 
-        // Check if existing booking is in session or request
-        $bookingToken = $request->query('booking_token') ?: $request->query('token') ?: session('booking_token');
-        if ($bookingToken) {
-            $booking = Booking::where('token', $bookingToken)->orWhere('booking_reference', $bookingToken)->first();
+        if (! $lead) {
+            abort(403);
         }
 
-        // Check if existing quote is in session or request
-        $quoteToken = $request->query('quote_token') ?: session('quote_token');
-        if ($quoteToken) {
-            $quotation = TripPlan::where('token', $quoteToken)->first();
+        $language = strtolower((string) $request->query('brochure_lang', $lead->preferred_language ?: 'en'));
+        if (! in_array($language, ['en', 'sw'], true)) {
+            $language = 'en';
         }
 
-        // Check lead_id or email in request
-        if ($request->query('lead_id')) {
-            $lead = BrochureLead::find($request->query('lead_id'));
-        } elseif ($request->query('email')) {
-            $lead = BrochureLead::where('email', strtolower($request->query('email')))->first();
-        }
+        // A signed link is only valid for a package this lead actually
+        // requested. This stops a valid signature for one brochure being
+        // replayed against an unrelated tour.
+        $requestedPackage = $lead->downloads()
+            ->where('package_slug', $tour->slug)
+            ->exists();
 
-        // Section A: If customer has existing booking or quote
-        if (! $booking && ! $quotation && $lead) {
-            $booking = $lead->booking;
-            $quotation = $lead->quotation;
-        }
-
-        // Auto-record download for existing customer/booking/quote without forcing form
-        if ($booking || $quotation) {
-            $custEmail = $booking ? $booking->email : $quotation->email;
-            $custName = $booking ? $booking->lead_traveler_name : $quotation->name;
-
-            if ($custEmail) {
-                $existingLead = BrochureLead::firstOrCreate(
-                    ['email' => strtolower($custEmail)],
-                    [
-                        'name' => $custName ?: 'Valued Customer',
-                        'preferred_language' => $request->query('lang', 'en'),
-                        'status' => $booking ? BrochureLead::STATUS_BOOKED : BrochureLead::STATUS_QUOTATION_SENT,
-                        'download_count' => 1,
-                        'last_download_at' => now(),
-                        'booking_id' => $booking?->id,
-                        'quotation_id' => $quotation?->id,
-                    ]
-                );
-
-                if (! $existingLead->wasRecentlyCreated) {
-                    $existingLead->increment('download_count');
-                    $existingLead->update([
-                        'last_download_at' => now(),
-                        'booking_id' => $booking?->id ?: $existingLead->booking_id,
-                        'quotation_id' => $quotation?->id ?: $existingLead->quotation_id,
-                    ]);
-                }
-
-                BrochureLeadDownload::create([
-                    'brochure_lead_id' => $existingLead->id,
-                    'tour_id' => $tour instanceof Tour ? $tour->id : null,
-                    'safari_id' => $tour instanceof Safari ? $tour->id : null,
-                    'package_title' => $tour->title,
-                    'package_slug' => $tour->slug,
-                    'language' => $request->query('lang', 'en'),
-                    'booking_id' => $booking?->id,
-                    'quotation_id' => $quotation?->id,
-                    'email_sent' => true,
-                    'email_sent_at' => now(),
-                    'download_ip' => $request->ip(),
-                ]);
-            }
+        if (! $requestedPackage) {
+            abort(403);
         }
 
         try {
             $pdf = Pdf::loadView('emails.itinerary-pdf', [
-                'booking' => $booking,
-                'tripPlan' => $quotation,
+                'booking' => $lead->booking,
+                'tripPlan' => $lead->quotation,
                 'tour' => $tour,
             ])->setOption('isRemoteEnabled', true)->setOption('isHtml5ParserEnabled', true);
 

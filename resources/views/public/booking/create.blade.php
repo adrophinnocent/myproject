@@ -62,6 +62,7 @@
                 packageOptions: @js($packageOptions),
                 roomSupplements: @js($roomSupplements),
                 selectedExtrasQty: {},
+                arrivalAccommodation: {{ old('arrival_accommodation') ? 'true' : 'false' }},
                 extrasList: @js($extras),
                 symbol: '{{ $symbol }}',
                 decimals: {{ $decimals }},
@@ -157,8 +158,33 @@
                     return parseFloat((this.roomSupplements || {})[this.selectedRoomTypeId] || 0);
                 },
                 get baseCost() { return this.adultSubtotal + this.childSubtotal; },
+                get arrivalAccommodationDetails() {
+                    return (this.activePackage && this.activePackage.arrival_accommodation)
+                        ? this.activePackage.arrival_accommodation
+                        : null;
+                },
+                get arrivalAccommodationAvailable() {
+                    const details = this.arrivalAccommodationDetails;
+                    return !!(details && details.mode === 'separate' && parseFloat(details.price || 0) > 0);
+                },
+                get arrivalAccommodationCost() {
+                    return (this.arrivalAccommodation && this.arrivalAccommodationAvailable)
+                        ? parseFloat(this.arrivalAccommodationDetails.price || 0)
+                        : 0;
+                },
                 findExtra(id) {
                     return (this.extrasList || []).find(e => String(e.id) === String(id) || e.name === id) || null;
+                },
+                extraChildUnitPrice(ext) {
+                    const adult = parseFloat((ext && ext.price) || 0);
+                    const mode = (ext && ext.child_pricing_mode) || 'inherit';
+                    const value = parseFloat((ext && ext.child_price) || 0);
+
+                    if (mode === 'free') return 0;
+                    if (mode === 'fixed') return Math.max(0, value);
+                    if (mode === 'percentage') return Math.max(0, (adult * Math.min(100, Math.max(0, value))) / 100);
+
+                    return adult;
                 },
                 defaultExtraQty(id) {
                     const ext = this.findExtra(id);
@@ -191,8 +217,14 @@
                             if (!ext) return null;
 
                             const price = parseFloat(ext.price || 0);
-                            const perGroup = (ext.price_type || 'per_person') === 'per_group';
-                            const chargeQty = perGroup ? 1 : qty;
+                            const perGroup = ['per_group', 'per_booking'].includes(ext.price_type || 'per_person');
+                            const chargeQty = perGroup ? 1 : Math.min(qty, this.totalGuests);
+                            const adultUnits = perGroup ? 0 : Math.min(chargeQty, parseInt(this.adults || 0));
+                            const childUnits = perGroup ? 0 : Math.max(0, chargeQty - adultUnits);
+                            const childPrice = this.extraChildUnitPrice(ext);
+                            const lineTotal = perGroup
+                                ? price
+                                : (adultUnits * price) + (childUnits * childPrice);
 
                             return {
                                 id: key,
@@ -200,7 +232,7 @@
                                 detail: perGroup
                                     ? '{{ addslashes(__('per Group')) }}'
                                     : (qty + ' × ' + this.money(price)),
-                                lineTotal: price * chargeQty
+                                lineTotal: lineTotal
                             };
                         })
                         .filter(Boolean);
@@ -209,7 +241,7 @@
                     return this.selectedExtraLines.reduce((sum, line) => sum + line.lineTotal, 0);
                 },
                 get countSelectedExtras() { return this.selectedExtraLines.length; },
-                get totalPrice() { return this.travelerTotal + this.roomSupplement + this.extrasCost; },
+                get totalPrice() { return this.travelerTotal + this.roomSupplement + this.extrasCost + this.arrivalAccommodationCost; },
                 get depositRequired() { return (this.totalPrice * this.depositPct) / 100; },
                 get balanceDue() { return Math.max(0, this.totalPrice - this.depositRequired); }
             }">
@@ -534,6 +566,34 @@
                             </div>
                         </div>
                         @endif
+
+                        <div class="mb-10" x-show="arrivalAccommodationDetails" x-cloak>
+                            <h2 class="text-lg font-bold text-gray-900 mb-4">{{ __('Arrival accommodation') }}</h2>
+                            <template x-if="arrivalAccommodationDetails">
+                                <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs">
+                                    <p class="text-sm font-bold text-stone-900" x-text="arrivalAccommodationDetails.label"></p>
+
+                                    <template x-if="arrivalAccommodationDetails.mode === 'included'">
+                                        <p class="mt-2 text-xs font-semibold text-emerald-700">{{ __('Included in this package.') }}</p>
+                                    </template>
+
+                                    <template x-if="arrivalAccommodationDetails.mode === 'not_included'">
+                                        <p class="mt-2 text-xs font-semibold text-stone-500">{{ __('Not included. Your consultant can arrange it separately.') }}</p>
+                                    </template>
+
+                                    <template x-if="arrivalAccommodationDetails.mode === 'separate'">
+                                        <label class="mt-3 flex items-start gap-3 cursor-pointer">
+                                            <input type="checkbox" name="arrival_accommodation" value="1" x-model="arrivalAccommodation"
+                                                   class="mt-0.5 w-4 h-4 rounded border-stone-300 text-amber-600 focus:ring-amber-500">
+                                            <span class="text-xs text-stone-600">
+                                                {{ __('Add this night to my booking') }}
+                                                <strong class="text-stone-900" x-text="money(arrivalAccommodationDetails.price)"></strong>
+                                            </span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
 
                         <div class="mb-10">
                             <h2 class="text-lg font-bold text-gray-900 mb-6">{{ __('Pickup Location') }}</h2>
@@ -870,6 +930,10 @@
                             <div x-show="roomSupplement > 0" class="flex justify-between items-center text-sm text-stone-600 font-medium">
                                 <span>{{ __('Room Supplement') }}</span>
                                 <span class="font-bold text-stone-700" x-text="money(roomSupplement)"></span>
+                            </div>
+                            <div x-show="arrivalAccommodationCost > 0" class="flex justify-between items-center text-sm text-stone-600 font-medium">
+                                <span x-text="arrivalAccommodationDetails ? arrivalAccommodationDetails.label : '{{ __('Arrival accommodation') }}'"></span>
+                                <span class="font-bold text-stone-700" x-text="money(arrivalAccommodationCost)"></span>
                             </div>
                             <div x-show="countSelectedExtras > 0" class="flex justify-between items-center text-sm text-amber-800 font-medium">
                                 <span>{{ __('Selected Extras') }} (<span x-text="countSelectedExtras"></span>)</span>

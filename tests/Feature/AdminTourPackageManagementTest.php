@@ -1029,6 +1029,20 @@ class AdminTourPackageManagementTest extends TestCase
         $this->assertSame('fixed', $package->child_age_brackets[1]['pricing_type']);
     }
 
+    public function test_new_package_defaults_to_combining_paid_children_in_group_discount(): void
+    {
+        $admin = $this->createAdmin();
+        $tour = $this->createTour();
+
+        $this->actingAs($admin)->post(route('admin.tour-packages.store'), $this->packagePayload($tour, [
+            'name' => 'Default Group Combination Package',
+        ]))->assertRedirect(route('admin.tour-packages.index'));
+
+        $package = TourPackage::where('name', 'Default Group Combination Package')->firstOrFail();
+
+        $this->assertTrue((bool) $package->group_discount_combines);
+    }
+
     public function test_admin_cannot_enable_child_pricing_without_brackets_or_overlap_ages(): void
     {
         $admin = $this->createAdmin();

@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Mail\BrochureDeliveryMail;
 use App\Models\BrochureLead;
 use App\Models\BrochureLeadDownload;
+use App\Models\Safari;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class BrochureLeadController extends Controller
@@ -102,10 +104,18 @@ class BrochureLeadController extends Controller
             $packageUrl = route('tours.index');
             if ($tour) {
                 $packageUrl = route('tours.show', [
-                    'type' => $tour instanceof \App\Models\Safari ? 'safari' : 'tour',
+                    'type' => $tour instanceof Safari ? 'safari' : 'tour',
                     'slug' => $tour->slug,
                 ]);
             }
+
+            $downloadUrl = $tour
+                ? URL::temporarySignedRoute('tours.download-pdf', now()->addHours(24), [
+                    'slug' => $tour->slug,
+                    'lead' => $brochureLead->id,
+                    'brochure_lang' => $download->language ?: 'en',
+                ])
+                : null;
 
             Mail::to($brochureLead->email)->send(new BrochureDeliveryMail(
                 customerName: $brochureLead->name,
@@ -113,7 +123,8 @@ class BrochureLeadController extends Controller
                 packageUrl: $packageUrl,
                 language: $download->language ?: 'en',
                 pdfContent: $pdfContent,
-                pdfFilename: $pdfFilename
+                pdfFilename: $pdfFilename,
+                downloadUrl: $downloadUrl
             ));
 
             $download->update([
@@ -164,6 +175,8 @@ class BrochureLeadController extends Controller
                 'ID',
                 'Customer Name',
                 'Email Address',
+                'Phone',
+                'Country',
                 'Preferred Language',
                 'Status',
                 'Total Downloads',
@@ -180,6 +193,8 @@ class BrochureLeadController extends Controller
                     $lead->id,
                     $lead->name,
                     $lead->email,
+                    $lead->phone ?: 'N/A',
+                    $lead->country ?: 'N/A',
                     strtoupper($lead->preferred_language ?? 'EN'),
                     BrochureLead::$statuses[$lead->status] ?? $lead->status,
                     $lead->download_count,

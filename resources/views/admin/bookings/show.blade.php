@@ -355,6 +355,12 @@
                                 <span class="font-bold text-white">+{{ $booking->currency_symbol }}{{ number_format((float) $booking->room_supplement_amount, 2) }}</span>
                             </div>
                         @endif
+                        @if((float) $booking->arrival_accommodation_amount > 0)
+                            <div class="flex justify-between">
+                                <span class="text-stone-400">Arrival night accommodation:</span>
+                                <span class="font-bold text-white">+{{ $booking->currency_symbol }}{{ number_format((float) $booking->arrival_accommodation_amount, 2) }}</span>
+                            </div>
+                        @endif
                         @if(!empty($booking->selected_extras) && is_array($booking->selected_extras))
                             <div class="space-y-1 pl-2 border-l border-white/20">
                                 <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">Optional Extras:</span>

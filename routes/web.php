@@ -9,6 +9,7 @@ use App\Http\Controllers\Public\BookingController;
 use App\Http\Controllers\Public\CampaignController;
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\Public\CustomSafariController;
+use App\Http\Controllers\Public\DayTripController;
 use App\Http\Controllers\Public\DestinationController;
 use App\Http\Controllers\Public\FaqController;
 use App\Http\Controllers\Public\GalleryController;
@@ -98,10 +99,10 @@ Route::get('/{guide}.md', [MarkdownController::class, 'guide'])
 Route::get('/tours', [TourController::class, 'index'])->name('tours.index');
 
 // Public Day Trips Routes
-Route::get('/day-trips', [\App\Http\Controllers\Public\DayTripController::class, 'index'])->name('day-trips.index');
-Route::get('/day-trips/{slug}', [\App\Http\Controllers\Public\DayTripController::class, 'show'])->name('day-trips.show');
-Route::get('/day-trips/{slug}/availability', [\App\Http\Controllers\Public\DayTripController::class, 'availability'])->name('day-trips.availability');
-Route::post('/day-trips/{slug}/quote', [\App\Http\Controllers\Public\DayTripController::class, 'quote'])->name('day-trips.quote');
+Route::get('/day-trips', [DayTripController::class, 'index'])->name('day-trips.index');
+Route::get('/day-trips/{slug}', [DayTripController::class, 'show'])->name('day-trips.show');
+Route::get('/day-trips/{slug}/availability', [DayTripController::class, 'availability'])->name('day-trips.availability');
+Route::post('/day-trips/{slug}/quote', [DayTripController::class, 'quote'])->name('day-trips.quote');
 // Legacy alias: 301 to the single preferred listing URL to avoid duplicate content.
 Route::get('/itineraries', function () {
     $query = request()->getQueryString();
@@ -120,8 +121,12 @@ Route::get('/itineraries/{slug}', function ($slug) {
 });
 
 // Public Booking System Routes
-Route::get('/tours/{slug}/download-pdf', [TourController::class, 'downloadPdf'])->name('tours.download-pdf');
-Route::post('/tours/{slug}/brochure-lead', [TourController::class, 'captureBrochureLead'])->middleware('throttle:10,1')->name('tours.brochure-lead');
+Route::get('/tours/{slug}/download-pdf', [TourController::class, 'downloadPdf'])
+    ->middleware('signed')
+    ->name('tours.download-pdf');
+Route::post('/tours/{slug}/brochure-lead', [TourController::class, 'captureBrochureLead'])
+    ->middleware('throttle:10,1')
+    ->name('tours.brochure-lead');
 Route::get('/booking/policies', [BookingController::class, 'policies'])->name('booking.policies');
 Route::get('/booking/{slug}', [BookingController::class, 'create']);
 Route::get('/tours/{slug}/book', [BookingController::class, 'create'])->name('booking.create');

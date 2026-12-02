@@ -215,7 +215,8 @@
         </script>
     @endif
 
-    @if(\App\Models\Setting::get('recaptcha_site_key'))
+    @php($captchaService = app(\App\Services\CaptchaService::class))
+    @if($captchaService->provider() === 'recaptcha' && $captchaService->siteKey())
         <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     @endif
 

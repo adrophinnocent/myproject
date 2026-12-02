@@ -20,13 +20,14 @@ class BrochureDeliveryMail extends Mailable
         public string $language = 'en',
         public ?string $pdfContent = null,
         public ?string $pdfFilename = null,
+        public ?string $downloadUrl = null,
     ) {}
 
     public function envelope(): Envelope
     {
         $subject = ($this->language === 'sw')
-            ? 'Broshua Yako ya Safari: ' . $this->packageTitle . ' — Twina Safaris'
-            : 'Your Safari Brochure: ' . $this->packageTitle . ' — Twina Safaris';
+            ? 'Broshua Yako ya Safari: '.$this->packageTitle.' — Twina Safaris'
+            : 'Your Safari Brochure: '.$this->packageTitle.' — Twina Safaris';
 
         return new Envelope(
             subject: $subject,
@@ -47,6 +48,7 @@ class BrochureDeliveryMail extends Mailable
     {
         if (! empty($this->pdfContent)) {
             $filename = $this->pdfFilename ?: 'Twina-Safaris-Brochure.pdf';
+
             return [
                 Attachment::fromData(fn () => $this->pdfContent, $filename)
                     ->withMime('application/pdf'),

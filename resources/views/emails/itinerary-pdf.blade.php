@@ -53,6 +53,18 @@
         .ov-label { font-size: 9px; font-weight: 900; color: #D4AF37; text-transform: uppercase; margin-bottom: 5px; }
         .ov-value { font-size: 12px; font-weight: bold; color: #1a1209; }
 
+        /* Static route map */
+        .route-map-block { margin-bottom: 36px; page-break-inside: avoid; }
+        .route-map-heading { margin-bottom: 10px; }
+        .route-map-kicker { font-size: 9px; font-weight: 900; color: #D4AF37; text-transform: uppercase; letter-spacing: 1px; }
+        .route-map-heading h3 { font-size: 20px; font-weight: 900; color: #0a0703; margin: 2px 0 4px; text-transform: uppercase; }
+        .route-map-heading p { font-size: 10px; color: #666; margin: 0; }
+        .route-map-legend { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        .route-map-legend td { padding: 4px 6px; border-bottom: 1px solid #efe9dc; font-size: 10px; vertical-align: top; }
+        .route-map-number { width: 24px; color: #D4AF37; font-weight: 900; }
+        .route-map-name { font-weight: bold; color: #1a1209; }
+        .route-map-day { width: 70px; text-align: right; color: #666; text-transform: uppercase; font-size: 8px; }
+
         /* Daily Timeline */
         .day-block { margin-bottom: 40px; position: relative; padding-left: 60px; page-break-inside: avoid; }
         .day-block:before { content: ""; position: absolute; left: 19px; top: 35px; bottom: -35px; width: 2px; background: #D4AF37; opacity: 0.3; }
@@ -135,6 +147,8 @@
                 </td>
             </tr>
         </table>
+
+        @include('emails.partials.route-map-static', ['tour' => $tour])
 
         @if(!empty($rawItinerary) && is_array($rawItinerary))
             @foreach($rawItinerary as $index => $item)

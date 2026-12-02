@@ -20,6 +20,13 @@
             <div>
                 <h1 class="text-2xl font-black text-stone-900">{{ $brochureLead->name }}</h1>
                 <p class="text-xs font-mono text-amber-700 mt-0.5">{{ $brochureLead->email }}</p>
+                @if($brochureLead->phone || $brochureLead->country)
+                    <p class="text-xs text-stone-500 mt-1">
+                        {{ $brochureLead->phone ?: '' }}
+                        @if($brochureLead->phone && $brochureLead->country) · @endif
+                        {{ $brochureLead->country ?: '' }}
+                    </p>
+                @endif
             </div>
             <div class="flex items-center gap-3">
                 <form method="POST" action="{{ route('admin.brochure-leads.update-status', $brochureLead) }}">

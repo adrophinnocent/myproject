@@ -7,15 +7,8 @@ use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Tour;
 use App\Models\TourAvailability;
-use App\Models\TourBlackoutDate;
-use App\Models\TourExtra;
-use App\Models\TourInclusion;
-use App\Models\TourItineraryStop;
-use App\Models\TourPriceTier;
 use App\Services\PricingEngine;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class DayTripController extends Controller
@@ -112,6 +105,7 @@ class DayTripController extends Controller
             'cutoff_hours' => 'nullable|integer|min:0',
             'confirmation_mode' => 'required|string|in:instant,request',
             'cancellation_policy' => 'nullable|string',
+            'refund_policy' => 'nullable|string',
             'weather_policy' => 'nullable|string',
             'meta_title' => 'nullable|string|max:60',
             'meta_description' => 'nullable|string|max:160',
@@ -204,6 +198,7 @@ class DayTripController extends Controller
             'cutoff_hours' => 'nullable|integer|min:0',
             'confirmation_mode' => 'required|string|in:instant,request',
             'cancellation_policy' => 'nullable|string',
+            'refund_policy' => 'nullable|string',
             'weather_policy' => 'nullable|string',
             'meta_title' => 'nullable|string|max:60',
             'meta_description' => 'nullable|string|max:160',
@@ -262,10 +257,19 @@ class DayTripController extends Controller
             $tour->extraAddons()->delete();
             foreach ((array) $request->input('extras_list') as $ext) {
                 if (! empty($ext['name']) && isset($ext['price'])) {
+                    $childMode = in_array($ext['child_pricing_mode'] ?? '', ['inherit', 'full', 'fixed', 'percentage', 'free'], true)
+                        ? $ext['child_pricing_mode']
+                        : 'inherit';
+
                     $tour->extraAddons()->create([
                         'name' => $ext['name'],
+                        'description' => $ext['description'] ?? null,
+                        'duration' => $ext['duration'] ?? null,
+                        'image' => $ext['image'] ?? null,
                         'price' => max(0, (float) $ext['price']),
                         'price_type' => in_array($ext['price_type'] ?? '', ['per_person', 'per_booking'], true) ? $ext['price_type'] : 'per_person',
+                        'child_pricing_mode' => $childMode,
+                        'child_price' => max(0, (float) ($ext['child_price'] ?? 0)),
                         'max_qty' => max(1, (int) ($ext['max_qty'] ?? 10)),
                         'is_active' => ! empty($ext['is_active']),
                     ]);

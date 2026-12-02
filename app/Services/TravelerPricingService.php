@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Helpers\Currency;
 use App\Models\Setting;
-use App\Models\TourPackage;
+use App\Models\Tour;
+use App\Models\TourExtra;
+use App\Models\TourPriceTier;
 
 /**
  * Single source of truth for traveller pricing.
@@ -79,13 +81,20 @@ class TravelerPricingService
         return $this->settingBoolean('group_discount_combines_children', false);
     }
 
-    public function childPricingEnabled(?object $package = null): bool
+    public function childPricingEnabled(?object $package = null, ?object $tour = null): bool
     {
         if ($package && isset($package->child_pricing_enabled) && $package->child_pricing_enabled !== null) {
             return (bool) $package->child_pricing_enabled;
         }
 
         if ($package && ((is_array($package->child_age_brackets ?? null) && $package->child_age_brackets !== []) || filled($package->child_price ?? null))) {
+            return true;
+        }
+
+        // Tour-level brackets apply only when no accommodation package has
+        // been selected. A package with no explicit configuration keeps the
+        // historical global behaviour so legacy package prices do not change.
+        if (! $package && $tour && ((is_array($tour->child_age_brackets ?? null) && $tour->child_age_brackets !== []) || filled($tour->child_price ?? null))) {
             return true;
         }
 
@@ -99,7 +108,7 @@ class TravelerPricingService
      *
      * @return array<int, array{min_age: int, max_age: int, pricing_type: string, value: float}>
      */
-    public function childAgeBrackets(?object $package = null): array
+    public function childAgeBrackets(?object $package = null, ?object $tour = null): array
     {
         $candidates = null;
 
@@ -114,6 +123,15 @@ class TravelerPricingService
                 'max_age' => max($min, $max),
                 'pricing_type' => 'fixed',
                 'value' => (float) $package->child_price,
+            ]];
+        } elseif (! $package && $tour && is_array($tour->child_age_brackets ?? null) && $tour->child_age_brackets !== []) {
+            $candidates = $tour->child_age_brackets;
+        } elseif (! $package && $tour && filled($tour->child_price ?? null)) {
+            $candidates = [[
+                'min_age' => 0,
+                'max_age' => 12,
+                'pricing_type' => 'fixed',
+                'value' => (float) $tour->child_price,
             ]];
         }
 
@@ -137,7 +155,7 @@ class TravelerPricingService
      * @param  array<int, int|string|null>  $childAges
      * @return array<string, mixed>
      */
-    public function quote(?object $package, float $adultPrice, int $adults, array $childAges): array
+    public function quote(?object $package, float $adultPrice, int $adults, array $childAges, ?object $tour = null): array
     {
         $adults = max(1, $adults);
         $adultPrice = max(0, round($adultPrice, 2));
@@ -146,8 +164,8 @@ class TravelerPricingService
             $childAges,
         ));
 
-        $childPricingEnabled = $this->childPricingEnabled($package);
-        $brackets = $this->childAgeBrackets($package);
+        $childPricingEnabled = $this->childPricingEnabled($package, $tour);
+        $brackets = $this->childAgeBrackets($package, $tour);
         $children = [];
         $errors = [];
         $childSubtotal = 0.0;
@@ -256,9 +274,9 @@ class TravelerPricingService
      *
      * @return array<string, mixed>
      */
-    public function frontendConfig(?object $package, string $currency, float $adultDisplayPrice): array
+    public function frontendConfig(?object $package, string $currency, float $adultDisplayPrice, ?object $tour = null): array
     {
-        $brackets = $this->childAgeBrackets($package);
+        $brackets = $this->childAgeBrackets($package, $tour);
 
         return [
             'group_discount' => [
@@ -271,7 +289,7 @@ class TravelerPricingService
                 ], $this->groupTiersFor($package)),
             ],
             'child_pricing' => [
-                'enabled' => $this->childPricingEnabled($package),
+                'enabled' => $this->childPricingEnabled($package, $tour),
                 'configured' => $brackets !== [],
                 'brackets' => array_map(function (array $bracket) use ($currency) {
                     $isPercentage = $bracket['pricing_type'] === 'percentage';
@@ -288,6 +306,229 @@ class TravelerPricingService
             ],
             'adult_display_price' => $adultDisplayPrice,
         ];
+    }
+
+    /**
+     * Price optional extras for a normal tour/package booking.
+     *
+     * Quantities are the number of traveller units selected in Step 1. Adults
+     * are allocated first and any remaining units are child units, so legacy
+     * extras (child mode inherit/full) keep charging the same unit price for
+     * every traveller. Per-group/per-booking extras are never multiplied.
+     *
+     * @param  array<int, array<string, mixed>>  $definitions
+     * @param  array<string|int, int|string>  $quantities
+     * @return array{lines: array<int, array<string, mixed>>, total: float, adult_units: int, child_units: int}
+     */
+    public function priceExtras(array $definitions, array $quantities, int $adults, int $children): array
+    {
+        $adults = max(0, $adults);
+        $children = max(0, $children);
+        $lines = [];
+        $total = 0.0;
+        $totalAdultUnits = 0;
+        $totalChildUnits = 0;
+
+        foreach ($definitions as $extra) {
+            if (! is_array($extra)) {
+                continue;
+            }
+
+            $id = (string) ($extra['id'] ?? '');
+            $name = trim((string) ($extra['name'] ?? $extra['title'] ?? ''));
+
+            if ($id === '' && $name === '') {
+                continue;
+            }
+
+            $qty = (int) ($quantities[$id] ?? $quantities[$name] ?? 0);
+
+            if ($qty <= 0) {
+                continue;
+            }
+
+            $adultPrice = max(0, round((float) ($extra['price'] ?? 0), 2));
+            $priceType = (string) ($extra['price_type'] ?? 'per_person');
+            $perGroup = in_array($priceType, ['per_group', 'per_booking'], true);
+            $maxQty = (int) ($extra['max_qty'] ?? 10);
+
+            if ($maxQty > 0) {
+                $qty = min($qty, $maxQty);
+            }
+
+            $adultUnits = 0;
+            $childUnits = 0;
+            $overflowUnits = 0;
+            $childPrice = $this->extraChildUnitPrice($extra);
+
+            if ($perGroup) {
+                $qty = 1;
+                $lineTotal = $adultPrice;
+            } else {
+                $adultUnits = min($qty, $adults);
+                $remaining = max(0, $qty - $adultUnits);
+                $childUnits = min($remaining, $children);
+                $overflowUnits = max(0, $remaining - $childUnits);
+                $lineTotal = round(
+                    (($adultUnits + $overflowUnits) * $adultPrice) + ($childUnits * $childPrice),
+                    2,
+                );
+            }
+
+            $total = round($total + $lineTotal, 2);
+            $totalAdultUnits += $adultUnits;
+            $totalChildUnits += $childUnits;
+
+            $lines[] = [
+                'id' => $id !== '' ? $id : $name,
+                'name' => $name !== '' ? $name : $id,
+                'description' => trim((string) ($extra['description'] ?? '')),
+                'price' => $adultPrice,
+                'child_price' => $childPrice,
+                'price_type' => $priceType,
+                'quantity' => $qty,
+                'adult_units' => $adultUnits,
+                'child_units' => $childUnits,
+                'line_total' => $lineTotal,
+            ];
+        }
+
+        return [
+            'lines' => $lines,
+            'total' => $total,
+            'adult_units' => $totalAdultUnits,
+            'child_units' => $totalChildUnits,
+        ];
+    }
+
+    /**
+     * Price a day trip without changing the historical day-trip calculation.
+     * This is the single implementation used by PricingEngine and therefore
+     * by the public quote API, admin margin preview and day-trip views.
+     *
+     * @param  array<int, mixed>  $selectedExtras
+     * @return array<string, mixed>
+     */
+    public function quoteDayTrip(
+        Tour $tour,
+        int $adults = 1,
+        int $children = 0,
+        int $infants = 0,
+        array $selectedExtras = [],
+    ): array {
+        $adults = max(1, $adults);
+        $children = max(0, $children);
+        $infants = max(0, $infants);
+        $headcount = $adults + $children;
+
+        // 1. Group Discount Tier Lookup (historical day-trip behaviour).
+        $tier = TourPriceTier::where('tour_id', $tour->id)
+            ->where('min_people', '<=', $headcount)
+            ->where('max_people', '>=', $headcount)
+            ->orderByDesc('min_people')
+            ->first();
+
+        if (! $tier) {
+            $tier = TourPriceTier::where('tour_id', $tour->id)
+                ->where('min_people', '<=', $headcount)
+                ->orderByDesc('min_people')
+                ->first();
+        }
+
+        $discountPercent = $tier ? (float) $tier->discount_percent : 0.00;
+
+        // 2. Pricing Mode Check (per_person vs group).
+        $adultPrice = (float) ($tour->price ?? 0);
+        $childPrice = (float) ($tour->child_price ?? $adultPrice);
+        $infantPrice = (float) ($tour->infant_price ?? 0);
+        $depositPercent = (float) ($tour->deposit_percent ?: 30);
+
+        if ($tour->pricing_mode === 'group' && ! empty($tour->group_price)) {
+            $discountedAdultPrice = (float) $tour->group_price;
+            $subtotal = (float) $tour->group_price;
+        } else {
+            $discountedAdultPrice = round($adultPrice * (1 - ($discountPercent / 100)), 2);
+            $subtotal = round(($discountedAdultPrice * $adults) + ($childPrice * $children) + ($infantPrice * $infants), 2);
+        }
+
+        // 3. Optional Extras Calculation.
+        $quantities = [];
+        foreach ($selectedExtras as $extraItem) {
+            $extraId = is_array($extraItem) ? ($extraItem['id'] ?? null) : $extraItem;
+            $qty = is_array($extraItem) ? max(1, (int) ($extraItem['qty'] ?? 1)) : 1;
+
+            if ($extraId !== null && $extraId !== '') {
+                $quantities[(string) $extraId] = $qty;
+            }
+        }
+
+        $definitions = [];
+
+        if ($quantities !== []) {
+            $extraModels = TourExtra::where('tour_id', $tour->id)
+                ->whereIn('id', array_keys($quantities))
+                ->where('is_active', true)
+                ->get();
+
+            foreach ($extraModels as $extraModel) {
+                $definitions[] = [
+                    'id' => (string) $extraModel->id,
+                    'name' => $extraModel->name,
+                    'description' => $extraModel->description,
+                    'price' => (float) $extraModel->price,
+                    'price_type' => $extraModel->price_type,
+                    'child_pricing_mode' => $extraModel->child_pricing_mode,
+                    'child_price' => $extraModel->child_price,
+                    'max_qty' => $extraModel->max_qty,
+                ];
+            }
+        }
+
+        $extras = $this->priceExtras($definitions, $quantities, $adults, $children);
+
+        $total = round($subtotal + $extras['total'], 2);
+        $depositDue = round(($total * $depositPercent) / 100, 2);
+        $balance = round(max(0, $total - $depositDue), 2);
+
+        return [
+            'adults' => $adults,
+            'children' => $children,
+            'infants' => $infants,
+            'headcount' => $headcount,
+            'original_adult_price' => $adultPrice,
+            'discount_percent' => $discountPercent,
+            'discounted_adult_price' => $discountedAdultPrice,
+            'child_price' => $childPrice,
+            'infant_price' => $infantPrice,
+            'subtotal' => $subtotal,
+            'extras' => $extras['lines'],
+            'extras_total' => $extras['total'],
+            'total' => $total,
+            'deposit_percent' => $depositPercent,
+            'deposit_due' => $depositDue,
+            'balance' => $balance,
+            'currency' => $tour->currency ?: 'USD',
+        ];
+    }
+
+    /**
+     * Convert an extra's child configuration into a child unit price. The
+     * default (inherit/full) is deliberately the adult price so existing
+     * extras keep their historical totals.
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    public function extraChildUnitPrice(array $extra): float
+    {
+        $adult = max(0, (float) ($extra['price'] ?? 0));
+        $mode = strtolower((string) ($extra['child_pricing_mode'] ?? 'inherit'));
+
+        return match ($mode) {
+            'free' => 0.0,
+            'fixed' => max(0, round((float) ($extra['child_price'] ?? 0), 2)),
+            'percentage' => max(0, round($adult * (min(100, max(0, (float) ($extra['child_price'] ?? 0))) / 100), 2)),
+            default => $adult,
+        };
     }
 
     /**

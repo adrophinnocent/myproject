@@ -684,6 +684,55 @@
     <div x-show="tab === 'rooms'" x-cloak class="space-y-6">
         <div class="{{ $sectionClass }}">
             <div>
+                <h3 class="font-serif text-xl text-white">Arrival night & room sharing</h3>
+                <p class="{{ $helpClass }}">Choose whether the arrival night is already included, priced separately, or left out. Room-sharing rules are shown to guests and consultants; they never change an existing booking total.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="arrival_accommodation_mode">Arrival accommodation</label>
+                    <select id="arrival_accommodation_mode" name="arrival_accommodation_mode" class="{{ $inputClass }}">
+                        <option value="" @selected(old('arrival_accommodation_mode', $tourPackage?->arrival_accommodation_mode) === null || old('arrival_accommodation_mode', $tourPackage?->arrival_accommodation_mode) === '')>Not configured / inherit</option>
+                        <option value="included" @selected(old('arrival_accommodation_mode', $tourPackage?->arrival_accommodation_mode) === 'included')>Included in package price</option>
+                        <option value="separate" @selected(old('arrival_accommodation_mode', $tourPackage?->arrival_accommodation_mode) === 'separate')>Separately priced item</option>
+                        <option value="not_included" @selected(old('arrival_accommodation_mode', $tourPackage?->arrival_accommodation_mode) === 'not_included')>Not included</option>
+                    </select>
+                    @error('arrival_accommodation_mode')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="arrival_accommodation_label">Arrival item label</label>
+                    <input id="arrival_accommodation_label" type="text" name="arrival_accommodation_label" value="{{ $value('arrival_accommodation_label') }}" maxlength="255" placeholder="e.g. Arrival night in Arusha" class="{{ $inputClass }}">
+                    @error('arrival_accommodation_label')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="arrival_accommodation_price">Separate price (USD)</label>
+                    <input id="arrival_accommodation_price" type="number" min="0" step="0.01" name="arrival_accommodation_price" value="{{ $value('arrival_accommodation_price') }}" class="{{ $inputClass }}">
+                    @error('arrival_accommodation_price')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="child_room_sharing_rule">Child room-sharing rule</label>
+                    <select id="child_room_sharing_rule" name="child_room_sharing_rule" class="{{ $inputClass }}">
+                        <option value="" @selected(! old('child_room_sharing_rule', $tourPackage?->child_room_sharing_rule))>Not configured</option>
+                        <option value="shares_with_adults" @selected(old('child_room_sharing_rule', $tourPackage?->child_room_sharing_rule) === 'shares_with_adults')>Child shares with adults</option>
+                        <option value="shares_with_children" @selected(old('child_room_sharing_rule', $tourPackage?->child_room_sharing_rule) === 'shares_with_children')>Children share together</option>
+                        <option value="separate_room" @selected(old('child_room_sharing_rule', $tourPackage?->child_room_sharing_rule) === 'separate_room')>Child requires a separate room</option>
+                        <option value="on_request" @selected(old('child_room_sharing_rule', $tourPackage?->child_room_sharing_rule) === 'on_request')>Confirmed on request</option>
+                    </select>
+                    @error('child_room_sharing_rule')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="room_sharing_policy">Room-sharing notes</label>
+                    <textarea id="room_sharing_policy" name="room_sharing_policy" rows="3" class="{{ $inputClass }}" placeholder="Explain occupancy, supplements and exceptions for this package.">{{ $value('room_sharing_policy') }}</textarea>
+                    @error('room_sharing_policy')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="{{ $sectionClass }}">
+            <div>
                 <h3 class="font-serif text-xl text-white">Package room options</h3>
                 <p class="{{ $helpClass }}">Enable the room types guests may choose for this package and set the package-specific supplement. These are guest prices, never supplier costs.</p>
             </div>
@@ -699,8 +748,12 @@
                             $existing = $existingRoomOptions->get($roomType->id);
                             $enabled = old('room_options.'.$roomType->id.'.enabled', $existing ? 1 : 0);
                             $supplement = old('room_options.'.$roomType->id.'.supplement_price', $existing?->supplement_price ?? $roomType->default_supplement_price);
+                            $childSharing = old('room_options.'.$roomType->id.'.child_sharing_allowed', $existing?->child_sharing_allowed);
+                            $childSupplement = old('room_options.'.$roomType->id.'.child_supplement_price', $existing?->child_supplement_price);
+                            $maxOccupancy = old('room_options.'.$roomType->id.'.max_occupancy', $existing?->max_occupancy);
+                            $occupancyNotes = old('room_options.'.$roomType->id.'.occupancy_notes', $existing?->occupancy_notes);
                         @endphp
-                        <div class="rounded-2xl border border-white/10 bg-[#061812]/60 p-4">
+                        <div class="rounded-2xl border border-white/10 bg-[#061812]/60 p-4 space-y-3">
                             <div class="flex items-start justify-between gap-3">
                                 <label class="flex items-start gap-3 cursor-pointer">
                                     <input type="hidden" name="room_options[{{ $roomType->id }}][enabled]" value="0">
@@ -716,6 +769,23 @@
                                 </div>
                             </div>
                             @error('room_options.'.$roomType->id.'.supplement_price')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Child supplement</label>
+                                    <input type="number" min="0" step="0.01" name="room_options[{{ $roomType->id }}][child_supplement_price]" value="{{ $childSupplement }}" class="{{ $inputClass }} text-xs text-right">
+                                </div>
+                                <div>
+                                    <label class="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Max occupancy</label>
+                                    <input type="number" min="1" step="1" name="room_options[{{ $roomType->id }}][max_occupancy]" value="{{ $maxOccupancy }}" class="{{ $inputClass }} text-xs text-right">
+                                </div>
+                            </div>
+                            <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-300">
+                                <input type="hidden" name="room_options[{{ $roomType->id }}][child_sharing_allowed]" value="0">
+                                <input type="checkbox" name="room_options[{{ $roomType->id }}][child_sharing_allowed]" value="1" @checked((bool) $childSharing) class="w-4 h-4 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
+                                Children may share this room type
+                            </label>
+                            <input type="text" name="room_options[{{ $roomType->id }}][occupancy_notes]" value="{{ $occupancyNotes }}" placeholder="Occupancy notes (optional)" class="{{ $inputClass }} text-xs">
                         </div>
                     @endforeach
                 </div>
@@ -1064,6 +1134,11 @@
                     <label class="{{ $labelClass }}" for="cancellation_policy">Cancellation policy</label>
                     <textarea id="cancellation_policy" name="cancellation_policy" rows="4" class="{{ $inputClass }}">{{ $value('cancellation_policy') }}</textarea>
                     @error('cancellation_policy')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="refund_policy">Refund policy</label>
+                    <textarea id="refund_policy" name="refund_policy" rows="4" class="{{ $inputClass }}" placeholder="Leave blank until the final owner-approved wording is supplied.">{{ $value('refund_policy') }}</textarea>
+                    @error('refund_policy')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="{{ $labelClass }}" for="payment_terms">Payment terms</label>

@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Tour;
 use App\Models\TourImage;
+use App\Models\TourRouteStop;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +72,11 @@ class TourController extends Controller
             'price' => 'required|numeric',
             'price_note' => 'nullable|string',
             'child_price' => 'nullable|numeric',
+            'child_age_brackets' => 'nullable|array',
+            'child_age_brackets.*.min_age' => 'required_with:child_age_brackets|integer|min:0|max:17',
+            'child_age_brackets.*.max_age' => 'required_with:child_age_brackets|integer|min:0|max:17',
+            'child_age_brackets.*.pricing_type' => 'required_with:child_age_brackets|in:fixed,percentage',
+            'child_age_brackets.*.value' => 'required_with:child_age_brackets|numeric|min:0',
             'group_discount' => 'nullable|numeric',
             'deposit_percent' => 'nullable|integer',
             'currency' => 'nullable|string',
@@ -127,10 +133,26 @@ class TourController extends Controller
             'itinerary_images.*' => 'nullable|image|max:10240',
             'pickup_locations' => 'nullable|array',
             'extras' => 'nullable|array',
+            'extras.*.child_pricing_mode' => 'nullable|in:inherit,full,fixed,percentage,free',
+            'extras.*.child_price' => 'nullable|numeric|min:0',
+            'extras.*.duration' => 'nullable|string|max:100',
+            'extras.*.image' => 'nullable|string|max:2048',
+            'extras.*.inclusions' => 'nullable',
+            'cancellation_policy' => 'nullable|string',
+            'refund_policy' => 'nullable|string',
+            'route_stops' => 'nullable|array',
+            'route_stops.*.title' => 'required_with:route_stops|string|max:255',
+            'route_stops.*.description' => 'nullable|string|max:5000',
+            'route_stops.*.day_number' => 'nullable|integer|min:0|max:365',
+            'route_stops.*.stop_type' => 'nullable|in:start,stop,park,accommodation,activity,end',
+            'route_stops.*.latitude' => 'nullable|numeric|between:-90,90',
+            'route_stops.*.longitude' => 'nullable|numeric|between:-180,180',
+            'route_stops.*.sort_order' => 'nullable|integer|min:0',
+            'route_stops.*.is_visible' => 'nullable|boolean',
             'accommodation_options' => 'nullable|array',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'extras', 'accommodation_options']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'extras', 'accommodation_options', 'route_stops']);
 
         // Auto-add extras column if missing on production database
         try {
@@ -145,21 +167,7 @@ class TourController extends Controller
         }
 
         if (Schema::hasColumn('tours', 'extras')) {
-            $cleanExtras = [];
-            if ($request->has('extras') && is_array($request->extras)) {
-                foreach ($request->extras as $item) {
-                    $name = trim(is_array($item) ? ($item['name'] ?? $item['title'] ?? '') : $item);
-                    if (! empty($name)) {
-                        $cleanExtras[] = [
-                            'name' => $name,
-                            'description' => trim(is_array($item) ? ($item['description'] ?? '') : ''),
-                            'price' => (float) (is_array($item) ? ($item['price'] ?? 0) : 0),
-                            'price_type' => trim(is_array($item) ? ($item['price_type'] ?? 'per_person') : 'per_person'),
-                        ];
-                    }
-                }
-            }
-            $data['extras'] = $cleanExtras;
+            $data['extras'] = $this->normaliseExtras((array) $request->input('extras', []));
         } else {
             unset($data['extras']);
         }
@@ -388,6 +396,10 @@ class TourController extends Controller
 
         $tour = Tour::create($data);
 
+        if ($request->has('route_stops')) {
+            $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
+        }
+
         if ($request->hasFile('gallery_images')) {
             foreach ($request->file('gallery_images') as $image) {
                 $path = $image->store('tours/gallery', 'public');
@@ -459,6 +471,11 @@ class TourController extends Controller
             'price' => 'required|numeric',
             'price_note' => 'nullable|string',
             'child_price' => 'nullable|numeric',
+            'child_age_brackets' => 'nullable|array',
+            'child_age_brackets.*.min_age' => 'required_with:child_age_brackets|integer|min:0|max:17',
+            'child_age_brackets.*.max_age' => 'required_with:child_age_brackets|integer|min:0|max:17',
+            'child_age_brackets.*.pricing_type' => 'required_with:child_age_brackets|in:fixed,percentage',
+            'child_age_brackets.*.value' => 'required_with:child_age_brackets|numeric|min:0',
             'group_discount' => 'nullable|numeric',
             'deposit_percent' => 'nullable|integer',
             'currency' => 'nullable|string',
@@ -515,10 +532,26 @@ class TourController extends Controller
             'itinerary_images.*' => 'nullable|image|max:10240',
             'pickup_locations' => 'nullable|array',
             'extras' => 'nullable|array',
+            'extras.*.child_pricing_mode' => 'nullable|in:inherit,full,fixed,percentage,free',
+            'extras.*.child_price' => 'nullable|numeric|min:0',
+            'extras.*.duration' => 'nullable|string|max:100',
+            'extras.*.image' => 'nullable|string|max:2048',
+            'extras.*.inclusions' => 'nullable',
+            'cancellation_policy' => 'nullable|string',
+            'refund_policy' => 'nullable|string',
+            'route_stops' => 'nullable|array',
+            'route_stops.*.title' => 'required_with:route_stops|string|max:255',
+            'route_stops.*.description' => 'nullable|string|max:5000',
+            'route_stops.*.day_number' => 'nullable|integer|min:0|max:365',
+            'route_stops.*.stop_type' => 'nullable|in:start,stop,park,accommodation,activity,end',
+            'route_stops.*.latitude' => 'nullable|numeric|between:-90,90',
+            'route_stops.*.longitude' => 'nullable|numeric|between:-180,180',
+            'route_stops.*.sort_order' => 'nullable|integer|min:0',
+            'route_stops.*.is_visible' => 'nullable|boolean',
             'accommodation_options' => 'nullable|array',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'extras', 'accommodation_options']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'extras', 'accommodation_options', 'route_stops']);
 
         // Auto-add extras and accommodation_options column if missing on production database
         try {
@@ -533,21 +566,7 @@ class TourController extends Controller
         }
 
         if (Schema::hasColumn('tours', 'extras')) {
-            $cleanExtras = [];
-            if ($request->has('extras') && is_array($request->extras)) {
-                foreach ($request->extras as $item) {
-                    $name = trim(is_array($item) ? ($item['name'] ?? $item['title'] ?? '') : $item);
-                    if (! empty($name)) {
-                        $cleanExtras[] = [
-                            'name' => $name,
-                            'description' => trim(is_array($item) ? ($item['description'] ?? '') : ''),
-                            'price' => (float) (is_array($item) ? ($item['price'] ?? 0) : 0),
-                            'price_type' => trim(is_array($item) ? ($item['price_type'] ?? 'per_person') : 'per_person'),
-                        ];
-                    }
-                }
-            }
-            $data['extras'] = $cleanExtras;
+            $data['extras'] = $this->normaliseExtras((array) $request->input('extras', []));
         } else {
             unset($data['extras']);
             if (isset($tour)) {
@@ -776,6 +795,10 @@ class TourController extends Controller
 
         $tour->update($data);
 
+        if ($request->has('route_stops')) {
+            $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
+        }
+
         // Save Translations. The admin editor submits array fields as JSON
         // text; decode them into real arrays before mass assignment so the
         // TourTranslation array casts keep working.
@@ -840,5 +863,96 @@ class TourController extends Controller
         Cache::forget('nav_categories_v7');
 
         return redirect()->route('admin.tours.index')->with('success', 'Tour deleted successfully!');
+    }
+
+    /**
+     * Replace the route stops for a tour. A stop is only placed on the public
+     * map when both coordinates were entered by an administrator; the code
+     * never guesses or geocodes a location.
+     *
+     * @param  array<int, array<string, mixed>>  $stops
+     */
+    private function syncRouteStops(Tour $tour, array $stops): void
+    {
+        if (! Schema::hasTable('tour_route_stops')) {
+            return;
+        }
+
+        $tour->routeStops()->delete();
+
+        foreach (array_values($stops) as $index => $stop) {
+            if (! is_array($stop) || trim((string) ($stop['title'] ?? '')) === '') {
+                continue;
+            }
+
+            $latitude = $stop['latitude'] ?? null;
+            $longitude = $stop['longitude'] ?? null;
+            $hasCoordinates = is_numeric($latitude) && is_numeric($longitude)
+                && (float) $latitude >= -90 && (float) $latitude <= 90
+                && (float) $longitude >= -180 && (float) $longitude <= 180;
+
+            $tour->routeStops()->create([
+                'title' => trim((string) $stop['title']),
+                'description' => filled($stop['description'] ?? null) ? trim((string) $stop['description']) : null,
+                'day_number' => is_numeric($stop['day_number'] ?? null) ? max(0, (int) $stop['day_number']) : null,
+                'stop_type' => in_array($stop['stop_type'] ?? '', array_keys(TourRouteStop::STOP_TYPES), true)
+                    ? $stop['stop_type']
+                    : 'stop',
+                'latitude' => $hasCoordinates ? round((float) $latitude, 7) : null,
+                'longitude' => $hasCoordinates ? round((float) $longitude, 7) : null,
+                'sort_order' => is_numeric($stop['sort_order'] ?? null) ? max(0, (int) $stop['sort_order']) : $index,
+                'is_visible' => ! isset($stop['is_visible']) || (bool) $stop['is_visible'],
+            ]);
+        }
+    }
+
+    /**
+     * Normalise the tour extras JSON while preserving the legacy keys.
+     *
+     * @param  array<int, mixed>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function normaliseExtras(array $items): array
+    {
+        $clean = [];
+
+        foreach ($items as $item) {
+            $name = trim(is_array($item) ? ($item['name'] ?? $item['title'] ?? '') : (string) $item);
+
+            if ($name === '') {
+                continue;
+            }
+
+            $mode = is_array($item) ? ($item['child_pricing_mode'] ?? 'inherit') : 'inherit';
+
+            if (! in_array($mode, ['inherit', 'full', 'fixed', 'percentage', 'free'], true)) {
+                $mode = 'inherit';
+            }
+
+            $inclusions = is_array($item) ? ($item['inclusions'] ?? null) : null;
+
+            if (is_string($inclusions)) {
+                $inclusions = array_values(array_filter(array_map(
+                    static fn ($line) => trim((string) $line),
+                    preg_split('/\r\n|\r|\n/', $inclusions) ?: [],
+                )));
+            }
+
+            $clean[] = [
+                'name' => $name,
+                'description' => trim(is_array($item) ? (string) ($item['description'] ?? '') : ''),
+                'price' => max(0, (float) (is_array($item) ? ($item['price'] ?? 0) : 0)),
+                'price_type' => in_array(is_array($item) ? ($item['price_type'] ?? '') : '', ['per_person', 'per_group', 'per_booking'], true)
+                    ? $item['price_type']
+                    : 'per_person',
+                'child_pricing_mode' => $mode,
+                'child_price' => max(0, (float) (is_array($item) ? ($item['child_price'] ?? 0) : 0)),
+                'duration' => trim(is_array($item) ? (string) ($item['duration'] ?? '') : ''),
+                'image' => trim(is_array($item) ? (string) ($item['image'] ?? '') : ''),
+                'inclusions' => is_array($inclusions) && $inclusions !== [] ? array_values($inclusions) : null,
+            ];
+        }
+
+        return $clean;
     }
 }

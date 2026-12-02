@@ -135,6 +135,12 @@
                                 <span class="font-semibold">{{ $booking->currency_symbol }}{{ number_format((float) $booking->room_supplement_amount, 2) }}</span>
                             </div>
                         @endif
+                        @if((float) $booking->arrival_accommodation_amount > 0)
+                            <div class="flex justify-between items-center text-stone-700">
+                                <span>{{ __('Arrival night accommodation') }}</span>
+                                <span class="font-semibold">{{ $booking->currency_symbol }}{{ number_format((float) $booking->arrival_accommodation_amount, 2) }}</span>
+                            </div>
+                        @endif
                     @endif
                     <div class="flex justify-between items-center text-stone-700">
                         <span>{{ __('Estimated Total Price') }}</span>
