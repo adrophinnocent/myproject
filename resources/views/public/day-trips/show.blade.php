@@ -178,8 +178,9 @@
                 </div>
                 @endif
 
-                {{-- Booking CTA Button --}}
-                <a href="{{ route('booking.create', $dayTrip->slug) }}" class="btn-gold w-full block text-center py-4 rounded-2xl font-black text-sm uppercase tracking-wider shadow-md">
+                {{-- Booking CTA Button: carries the selected extras into the
+                     booking form so the quote and the checkout agree. --}}
+                <a :href="'{{ route('booking.create', $dayTrip->slug) }}' + (selectedExtras.length ? '?extras[]=' + selectedExtras.join('&extras[]=') : '')" class="btn-gold w-full block text-center py-4 rounded-2xl font-black text-sm uppercase tracking-wider shadow-md">
                     Book This Day Trip
                 </a>
 

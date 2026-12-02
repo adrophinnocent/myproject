@@ -218,6 +218,22 @@ class BookingController extends Controller
         $estimateChildAges = old('children_ages', []);
         $estimateChildAges = is_array($estimateChildAges) ? array_values($estimateChildAges) : [];
         $initialChildAges = $estimateChildAges;
+
+        // Extras preselected from the day-trip quote widget (?extras[]=id)
+        // carry into the booking form so the checkout matches the quote.
+        $initialExtrasQty = [];
+        if ($isDayTrip) {
+            $byId = collect($extras)->keyBy(fn ($extra) => (string) ($extra['id'] ?? ''));
+            foreach ((array) request('extras', []) as $extraId) {
+                $key = 'extra_'.$extraId;
+                $extra = $byId->get($key);
+                if ($extra) {
+                    $initialExtrasQty[$key] = in_array($extra['price_type'] ?? 'per_person', ['per_group', 'per_booking'], true)
+                        ? 1
+                        : max(1, $estimateAdults + $estimateChildren);
+                }
+            }
+        }
         $estimatePackage = collect($packageOptions)->first(
             fn ($option) => $selectedPackageId && (int) $option['id'] === (int) $selectedPackageId
         );
@@ -347,6 +363,7 @@ class BookingController extends Controller
             'initialChildLines',
             'initialChildAges',
             'initialPricingError',
+            'initialExtrasQty',
             'selectedPickupLocation',
             'initialMapUrl'
         ));

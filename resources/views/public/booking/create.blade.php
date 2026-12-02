@@ -66,7 +66,7 @@
                 transferRequested: {{ old('airport_transfer') ? 'true' : 'false' }},
                 arrivalDate: '{{ old('arrival_date') }}',
                 arrivalNights: {{ max(0, (int) old('arrival_nights', 0)) }},
-                selectedExtrasQty: {},
+                selectedExtrasQty: @js($initialExtrasQty),
                 arrivalAccommodation: {{ old('arrival_accommodation') ? 'true' : 'false' }},
                 extrasList: @js($extras),
                 symbol: '{{ $symbol }}',

@@ -98,6 +98,29 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
+            if (Schema::hasTable('tour_packages')) {
+                Schema::table('tour_packages', function ($table) {
+                    if (! Schema::hasColumn('tour_packages', 'transfer_mode')) {
+                        $table->string('transfer_mode', 20)->nullable();
+                    }
+                    if (! Schema::hasColumn('tour_packages', 'transfer_label')) {
+                        $table->string('transfer_label')->nullable();
+                    }
+                    if (! Schema::hasColumn('tour_packages', 'transfer_price')) {
+                        $table->decimal('transfer_price', 10, 2)->nullable();
+                    }
+                    if (! Schema::hasColumn('tour_packages', 'transfer_price_unit')) {
+                        $table->string('transfer_price_unit', 20)->default('per_group');
+                    }
+                    if (! Schema::hasColumn('tour_packages', 'arrival_accommodation_price_unit')) {
+                        $table->string('arrival_accommodation_price_unit', 20)->default('night');
+                    }
+                    if (! Schema::hasColumn('tour_packages', 'arrival_accommodation_basis')) {
+                        $table->string('arrival_accommodation_basis', 20)->default('per_booking');
+                    }
+                });
+            }
+
             if (! Schema::hasTable('package_itinerary_days')) {
                 Schema::create('package_itinerary_days', function ($table) {
                     $table->id();
@@ -121,6 +144,29 @@ class AppServiceProvider extends ServiceProvider
                     $table->decimal('supplement_price', 10, 2)->default(0.00);
                     $table->boolean('is_available')->default(true);
                     $table->timestamps();
+                });
+            }
+
+            if (Schema::hasTable('package_room_options')) {
+                Schema::table('package_room_options', function ($table) {
+                    if (! Schema::hasColumn('package_room_options', 'supplement_basis')) {
+                        $table->string('supplement_basis', 20)->default('per_person');
+                    }
+                    if (! Schema::hasColumn('package_room_options', 'base_occupancy')) {
+                        $table->unsignedTinyInteger('base_occupancy')->nullable();
+                    }
+                    if (! Schema::hasColumn('package_room_options', 'child_sharing_allowed')) {
+                        $table->boolean('child_sharing_allowed')->nullable();
+                    }
+                    if (! Schema::hasColumn('package_room_options', 'child_supplement_price')) {
+                        $table->decimal('child_supplement_price', 10, 2)->nullable();
+                    }
+                    if (! Schema::hasColumn('package_room_options', 'max_occupancy')) {
+                        $table->unsignedTinyInteger('max_occupancy')->nullable();
+                    }
+                    if (! Schema::hasColumn('package_room_options', 'occupancy_notes')) {
+                        $table->text('occupancy_notes')->nullable();
+                    }
                 });
             }
 
@@ -201,6 +247,30 @@ class AppServiceProvider extends ServiceProvider
                     }
                     if (! Schema::hasColumn('bookings', 'cancellation_reason')) {
                         $table->text('cancellation_reason')->nullable();
+                    }
+                    if (! Schema::hasColumn('bookings', 'room_selections')) {
+                        $table->json('room_selections')->nullable();
+                    }
+                    if (! Schema::hasColumn('bookings', 'arrival_date')) {
+                        $table->date('arrival_date')->nullable();
+                    }
+                    if (! Schema::hasColumn('bookings', 'arrival_nights')) {
+                        $table->unsignedTinyInteger('arrival_nights')->default(0);
+                    }
+                    if (! Schema::hasColumn('bookings', 'arrival_accommodation_label')) {
+                        $table->string('arrival_accommodation_label')->nullable();
+                    }
+                    if (! Schema::hasColumn('bookings', 'airport_transfer_label')) {
+                        $table->string('airport_transfer_label')->nullable();
+                    }
+                    if (! Schema::hasColumn('bookings', 'airport_transfer_amount')) {
+                        $table->decimal('airport_transfer_amount', 10, 2)->default(0.00);
+                    }
+                    if (! Schema::hasColumn('bookings', 'cancellation_policy_snapshot')) {
+                        $table->text('cancellation_policy_snapshot')->nullable();
+                    }
+                    if (! Schema::hasColumn('bookings', 'refund_policy_snapshot')) {
+                        $table->text('refund_policy_snapshot')->nullable();
                     }
                 });
             }
