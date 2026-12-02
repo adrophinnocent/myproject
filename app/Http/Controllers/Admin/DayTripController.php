@@ -121,7 +121,14 @@ class DayTripController extends Controller
         $validated['slug'] = Str::slug($request->input('slug') ?: $validated['title']);
         $validated['deposit_percent'] = $request->input('deposit_percent') ?? 30;
 
-        $tour = Tour::create($validated);
+        $validatedData = [];
+        foreach ($validated as $key => $val) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('tours', $key)) {
+                $validatedData[$key] = $val;
+            }
+        }
+
+        $tour = Tour::create($validatedData);
 
         // Initialize 7 days availability
         for ($w = 0; $w <= 6; $w++) {
@@ -210,7 +217,15 @@ class DayTripController extends Controller
         ]);
 
         $validated['slug'] = Str::slug($request->input('slug') ?: ($validated['title'] ?? $tour->title));
-        $tour->update($validated);
+
+        $validatedData = [];
+        foreach ($validated as $key => $val) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('tours', $key)) {
+                $validatedData[$key] = $val;
+            }
+        }
+
+        $tour->update($validatedData);
 
         // Sync Price Tiers
         if ($request->has('price_tiers')) {

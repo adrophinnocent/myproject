@@ -206,10 +206,64 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
-            if (Schema::hasTable('tours') && ! Schema::hasColumn('tours', 'tour_type_enum')) {
+            if (Schema::hasTable('tours')) {
                 Schema::table('tours', function ($table) {
                     if (! Schema::hasColumn('tours', 'tour_type_enum')) {
                         $table->string('tour_type_enum', 50)->nullable()->default('multi_day');
+                    }
+                    if (! Schema::hasColumn('tours', 'duration_type')) {
+                        $table->string('duration_type', 50)->nullable()->default('full_day');
+                    }
+                    if (! Schema::hasColumn('tours', 'pricing_mode')) {
+                        $table->string('pricing_mode', 50)->nullable()->default('per_person');
+                    }
+                    if (! Schema::hasColumn('tours', 'net_cost')) {
+                        $table->decimal('net_cost', 10, 2)->nullable()->default(0.00);
+                    }
+                    if (! Schema::hasColumn('tours', 'capacity_per_day')) {
+                        $table->integer('capacity_per_day')->nullable()->default(20);
+                    }
+                    if (! Schema::hasColumn('tours', 'cutoff_hours')) {
+                        $table->integer('cutoff_hours')->nullable()->default(12);
+                    }
+                    if (! Schema::hasColumn('tours', 'confirmation_mode')) {
+                        $table->string('confirmation_mode', 50)->nullable()->default('instant');
+                    }
+                    if (! Schema::hasColumn('tours', 'start_time')) {
+                        $table->string('start_time', 50)->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'end_time')) {
+                        $table->string('end_time', 50)->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'departure_location')) {
+                        $table->string('departure_location')->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'return_location')) {
+                        $table->string('return_location')->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'difficulty_level')) {
+                        $table->string('difficulty_level', 50)->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'cancellation_policy')) {
+                        $table->text('cancellation_policy')->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'refund_policy')) {
+                        $table->text('refund_policy')->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'weather_policy')) {
+                        $table->text('weather_policy')->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'resident_price')) {
+                        $table->decimal('resident_price', 10, 2)->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'group_price')) {
+                        $table->decimal('group_price', 10, 2)->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'infant_price')) {
+                        $table->decimal('infant_price', 10, 2)->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'deposit_percent')) {
+                        $table->decimal('deposit_percent', 5, 2)->nullable()->default(30.00);
                     }
                 });
             }
