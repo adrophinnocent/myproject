@@ -163,6 +163,26 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
+            if (! Schema::hasTable('tour_availabilities')) {
+                Schema::create('tour_availabilities', function ($table) {
+                    $table->id();
+                    $table->unsignedBigInteger('tour_id');
+                    $table->tinyInteger('weekday');
+                    $table->boolean('is_open')->default(true);
+                    $table->timestamps();
+                });
+            }
+
+            if (! Schema::hasTable('tour_blackout_dates')) {
+                Schema::create('tour_blackout_dates', function ($table) {
+                    $table->id();
+                    $table->unsignedBigInteger('tour_id');
+                    $table->date('date');
+                    $table->string('reason')->nullable();
+                    $table->timestamps();
+                });
+            }
+
             if (Schema::hasTable('package_room_options')) {
                 Schema::table('package_room_options', function ($table) {
                     if (! Schema::hasColumn('package_room_options', 'supplement_basis')) {

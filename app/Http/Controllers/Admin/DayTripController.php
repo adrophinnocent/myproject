@@ -131,12 +131,14 @@ class DayTripController extends Controller
         $tour = Tour::create($validatedData);
 
         // Initialize 7 days availability
-        for ($w = 0; $w <= 6; $w++) {
-            TourAvailability::create([
-                'tour_id' => $tour->id,
-                'weekday' => $w,
-                'is_open' => true,
-            ]);
+        if (\Illuminate\Support\Facades\Schema::hasTable('tour_availabilities')) {
+            for ($w = 0; $w <= 6; $w++) {
+                TourAvailability::create([
+                    'tour_id' => $tour->id,
+                    'weekday' => $w,
+                    'is_open' => true,
+                ]);
+            }
         }
 
         return redirect()->route('admin.day-trips.edit', $tour)
