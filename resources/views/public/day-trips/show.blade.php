@@ -1,7 +1,16 @@
-@extends('public.layouts.app')
+@php
+    $canonicalUrl = \App\Helpers\SeoHelper::canonicalUrl(request());
+    $siteUrl = \App\Helpers\SeoHelper::siteUrl();
+    $speakableSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'SpeakableSpecification',
+        'cssSelector' => ['h1', '.speakable-intro'],
+    ];
+@endphp
 
-@section('title', $dayTrip->meta_title ?: $dayTrip->title . ' — Twina Safaris')
-@section('meta_description', $dayTrip->meta_description ?: $dayTrip->short_description)
+@section('schema')
+<script type="application/ld+json">@json($speakableSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+@endsection
 
 @section('content')
 <div class="bg-stone-50 border-b border-stone-200/80 pt-28 md:pt-32 pb-8">
@@ -10,7 +19,7 @@
             <div>
                 <span class="text-xs font-black uppercase tracking-widest text-amber-700 block mb-1">DAY TRIP EXCURSION</span>
                 <h1 class="font-display text-3xl md:text-4xl font-black text-stone-900 leading-tight">{{ $dayTrip->title }}</h1>
-                <p class="text-xs md:text-sm text-stone-500 font-medium mt-1">📍 Departing from <strong>{{ $dayTrip->departure_location ?: 'Moshi / Arusha' }}</strong> • {{ $dayTrip->duration_type === 'half_day' ? 'Half Day' : 'Full Day' }} ({{ $dayTrip->start_time }} - {{ $dayTrip->end_time }})</p>
+                <p class="text-xs md:text-sm text-stone-500 font-medium mt-1 speakable-intro">📍 Departing from <strong>{{ $dayTrip->departure_location ?: 'Moshi / Arusha' }}</strong> • {{ $dayTrip->duration_type === 'half_day' ? 'Half Day' : 'Full Day' }} ({{ $dayTrip->start_time }} - {{ $dayTrip->end_time }}) • {{ $dayTrip->short_description }}</p>
             </div>
             <div class="text-right">
                 <span class="text-2xl md:text-3xl font-black text-amber-600 font-display">${{ number_format($dayTrip->price, 0) }}</span>

@@ -178,12 +178,18 @@
     $captchaService = app(\App\Services\CaptchaService::class);
     $captchaProvider = $captchaService->provider();
     $captchaSiteKey = $captchaService->siteKey();
+    $speakableSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'SpeakableSpecification',
+        'cssSelector' => ['h1', '.speakable-intro'],
+    ];
 @endphp
 
 @section('schema')
 <script type="application/ld+json">@json($productSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 <script type="application/ld+json">@json($tripSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 <script type="application/ld+json">@json($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+<script type="application/ld+json">@json($speakableSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 
 @if($schemaFaqs !== [])
 <script type="application/ld+json">@json($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
@@ -301,6 +307,11 @@
                 </a>
             </div>
         </div>
+
+        {{-- Direct Answer Introduction for AI & Google Search --}}
+        <p class="speakable-intro text-sm md:text-base text-stone-700 leading-relaxed max-w-4xl font-medium mt-3 pb-2 border-b border-stone-200/60">
+            This {{ $tour->duration_text }} safari from Moshi explores {{ $tour->destination?->name ?? 'Tanzania\'s national parks' }} with local expert guides. It includes custom 4x4 Land Cruiser transport, accommodation package options, park entry fees, meals, and experienced safari drivers.
+        </p>
 
         {{-- TourRadar Style Top Photo Gallery Grid / Carousel --}}
         @php
@@ -657,6 +668,39 @@
                 </div>
             </div>
 
+            {{-- At a Glance / Key Highlights Section for AI Search & Google --}}
+            <div class="bg-amber-50/50 rounded-3xl p-6 md:p-8 mb-10 border border-amber-200/80 shadow-xs">
+                <h2 class="font-display text-xl font-bold text-stone-900 mb-4 flex items-center gap-2">
+                    <span>📌</span> {{ __('At a Glance & Key Safari Highlights') }}
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs md:text-sm text-stone-700">
+                    <div class="p-3 bg-white rounded-xl border border-amber-200/60">
+                        <strong class="text-stone-900 block font-bold mb-0.5">{{ __('Tour Duration:') }}</strong>
+                        <span>{{ $tour->duration_text }}</span>
+                    </div>
+                    <div class="p-3 bg-white rounded-xl border border-amber-200/60">
+                        <strong class="text-stone-900 block font-bold mb-0.5">{{ __('Destinations Covered:') }}</strong>
+                        <span>{{ $tour->destination?->name ?? 'Serengeti, Ngorongoro, Tarangire & Lake Manyara' }}</span>
+                    </div>
+                    <div class="p-3 bg-white rounded-xl border border-amber-200/60">
+                        <strong class="text-stone-900 block font-bold mb-0.5">{{ __('Starting Adult Price:') }}</strong>
+                        <span class="font-bold text-amber-800">{{ $defaultAccOption ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : $tour->display_price_formatted }}</span>
+                    </div>
+                    <div class="p-3 bg-white rounded-xl border border-amber-200/60">
+                        <strong class="text-stone-900 block font-bold mb-0.5">{{ __('Accommodation Tiers:') }}</strong>
+                        <span>{{ implode(', ', array_column($activeAccOptions, 'name')) ?: 'Budget, Standard, Comfort, Premium, Luxury' }}</span>
+                    </div>
+                    <div class="p-3 bg-white rounded-xl border border-amber-200/60">
+                        <strong class="text-stone-900 block font-bold mb-0.5">{{ __('Best Season to Visit:') }}</strong>
+                        <span>{{ __('Year-Round (Peak: June to October & January to February)') }}</span>
+                    </div>
+                    <div class="p-3 bg-white rounded-xl border border-amber-200/60">
+                        <strong class="text-stone-900 block font-bold mb-0.5">{{ __('Booking & Deposit Terms:') }}</strong>
+                        <span>{{ __(':percent% deposit today, balance due 65 days before departure.', ['percent' => (int) \App\Models\Booking::DEPOSIT_PERCENTAGE]) }}</span>
+                    </div>
+                </div>
+            </div>
+
             {{-- ACCOMMODATION OPTIONS TABLE (Only shown if Admin has added options for this package) --}}
             @php
                 $dbPackages = collect();
@@ -693,8 +737,8 @@
             <div class="bg-white rounded-3xl p-6 md:p-8 mb-10 border border-stone-200 shadow-sm space-y-6">
                 <div class="border-b border-stone-100 pb-4">
                     <span class="text-[10px] font-black uppercase tracking-widest text-amber-700 block mb-1">CHOOSE YOUR COMFORT LEVEL</span>
-                    <h2 class="font-display text-2xl font-bold text-stone-900">Available Accommodation Packages</h2>
-                    <p class="text-xs text-stone-500 mt-1">Select from our admin-curated hotel options for this expedition.</p>
+                    <h2 class="font-display text-2xl font-bold text-stone-900">What Accommodation Is Available?</h2>
+                    <p class="text-xs text-stone-500 mt-1">Select from our admin-curated accommodation options for this expedition.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -988,7 +1032,7 @@
                 <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
                     <div>
                         <p class="text-[11px] font-black uppercase tracking-widest text-amber-700 mb-1">{{ __('Your journey, step by step') }}</p>
-                        <h2 class="font-display text-2xl md:text-3xl font-bold text-stone-900">{{ __('Day-by-Day Details') }}</h2>
+                        <h2 class="font-display text-2xl md:text-3xl font-bold text-stone-900">{{ __('Which Destinations Will You Visit? (Day-by-Day Itinerary)') }}</h2>
                     </div>
                     <span class="inline-flex items-center gap-2 text-xs font-bold text-stone-500 bg-stone-100 rounded-full px-4 py-2">
                         {{ count($itinerary) }} {{ __('Days') }}
@@ -1155,7 +1199,7 @@
             <div class="mb-10 pt-4">
                 <div class="mb-6">
                     <p class="text-[11px] font-black uppercase tracking-widest text-amber-700 mb-1">{{ __('Clear pricing, no surprises') }}</p>
-                    <h2 class="font-display text-2xl md:text-3xl font-bold text-stone-900">{{ __("What's Included") }}</h2>
+                    <h2 class="font-display text-2xl md:text-3xl font-bold text-stone-900">{{ __('What Is Included in This Safari?') }}</h2>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

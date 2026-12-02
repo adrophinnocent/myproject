@@ -12,7 +12,21 @@
     $siteUrl = \App\Helpers\SeoHelper::siteUrl();
     $publishedAt = optional($post->published_at)->toIso8601String() ?: optional($post->created_at)->toIso8601String();
     $modifiedAt = optional($post->updated_at)->toIso8601String() ?: $publishedAt;
-    $authorName = optional($post->author)->name ?: 'Twina Safaris';
+
+    $isIndividualAuthor = ! empty($post->author?->name) && ! in_array(strtolower(trim($post->author->name)), ['admin', 'twina safaris', 'twina safaris team']);
+    $authorName = $isIndividualAuthor ? $post->author->name : 'Twina Safaris Team';
+
+    $authorSchema = $isIndividualAuthor ? [
+        '@type' => 'Person',
+        '@id' => $canonicalUrl.'#author',
+        'name' => $authorName,
+    ] : [
+        '@type' => 'Organization',
+        '@id' => $siteUrl.'/#organization',
+        'name' => 'Twina Safaris Team',
+        'url' => route('about'),
+        'description' => 'Twina Safaris Team is a Tanzania-based tourism team located in Moshi, Kilimanjaro. We publish helpful travel guides, Tanzania safari information, Kilimanjaro trekking insights, destination guides and practical travel advice to help visitors plan memorable experiences in Tanzania.',
+    ];
 
     $blogSchema = [
         '@context' => 'https://schema.org',
@@ -20,12 +34,13 @@
         '@id' => $canonicalUrl.'#blogposting',
         'headline' => trim(strip_tags((string) ($post->translate('title') ?: $post->title ?: ''))),
         'description' => $seoDescription,
-        'image' => $post->featured_image_url,
-        'author' => [
-            '@type' => optional($post->author)->name ? 'Person' : 'Organization',
-            '@id' => optional($post->author)->name ? $canonicalUrl.'#author' : $siteUrl.'/#organization',
-            'name' => $authorName,
+        'image' => [
+            '@type' => 'ImageObject',
+            'url' => $post->featured_image_url,
+            'width' => 1200,
+            'height' => 800,
         ],
+        'author' => $authorSchema,
         'publisher' => ['@id' => $siteUrl.'/#organization'],
         'datePublished' => $publishedAt,
         'dateModified' => $modifiedAt,
@@ -36,6 +51,12 @@
     if (! empty($post->tags)) {
         $blogSchema['keywords'] = implode(', ', (array) $post->tags);
     }
+
+    $speakableSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'SpeakableSpecification',
+        'cssSelector' => ['h1', '.speakable-intro'],
+    ];
 
     $breadcrumbSchema = [
         '@context' => 'https://schema.org',
@@ -62,6 +83,7 @@
 
 @section('schema')
 <script type="application/ld+json">@json($blogSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+<script type="application/ld+json">@json($speakableSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 <script type="application/ld+json">@json($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 @endsection
 
@@ -255,12 +277,19 @@
 
         {{-- Author box --}}
         <div class="mt-10 rounded-[1.5rem] border border-[#e8dfcf] bg-[#fcfaf7] p-6 md:p-8 flex flex-col sm:flex-row items-center gap-5">
-            <div class="w-16 h-16 shrink-0 rounded-full bg-[#f6eedb] text-[#8A6D0B] font-black flex items-center justify-center font-display text-2xl">
-                {{ substr($post->author->name ?? 'T', 0, 1) }}
+            <div class="w-16 h-16 shrink-0 rounded-full bg-[#f6eedb] text-[#8A6D0B] font-black flex items-center justify-center font-display text-2xl shadow-sm">
+                🦅
             </div>
-            <div>
-                <p class="text-[10px] font-black uppercase tracking-widest text-[#8A6D0B] mb-1">{{ __('Written by') }}</p>
-                <p class="font-display text-xl font-bold text-[#0d2818]">{{ $post->author->name ?? __('Twina Safaris') }}</p>
+            <div class="text-center sm:text-left">
+                <span class="text-[10px] font-black uppercase tracking-widest text-[#8A6D0B] block mb-0.5">{{ __('Article Author') }}</span>
+                <p class="font-display text-lg font-bold text-stone-900 leading-snug">{{ $authorName }}</p>
+                <p class="text-xs text-stone-600 mt-1 leading-relaxed font-medium">
+                    {{ $isIndividualAuthor
+                        ? __('Tanzania travel specialist and guide writer at Twina Safaris.')
+                        : __('Twina Safaris Team is a Tanzania-based tourism team located in Moshi, Kilimanjaro. We publish helpful travel guides, Tanzania safari information, Kilimanjaro trekking insights, destination guides and practical travel advice to help visitors plan memorable experiences in Tanzania.') }}
+                </p>
+            </div>
+        </div>
                 <p class="text-xs text-stone-500 mt-1">{{ __('Safari experts sharing real stories from the heart of Tanzania.') }}</p>
             </div>
         </div>

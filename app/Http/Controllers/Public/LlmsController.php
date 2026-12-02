@@ -26,25 +26,25 @@ class LlmsController extends Controller
     public function __invoke(): Response
     {
         $site = SeoHelper::siteUrl();
-        $name = Setting::get('site_name', 'Twina Safaris');
-        $email = Setting::publicEmail();
+        $name = 'Twina Safaris & Tours';
+        $email = 'twinasafaris@gmail.com';
         $phone = Setting::get('site_phone', '+255 795 482 197');
-        $whatsapp = preg_replace('/\D/', '', (string) Setting::get('site_whatsapp', '255795482197'));
+        $whatsapp = '255757238898';
 
         $lines = [
             '# '.$name,
             '',
-            '> Tanzania-based safari and trekking operator based in Moshi, Kilimanjaro. '
-                .'We design private and small-group itineraries in the Serengeti, Ngorongoro Crater, '
-                .'Tarangire, Lake Manyara, Mount Kilimanjaro and Zanzibar.',
-            '> Prices shown on the website are indicative USD prices until confirmed in writing by email. '
-                .'Contact: '.$phone.', '.$email.'.',
+            '> Twina Safaris & Tours is a Tanzania-based tourism business located in Moshi, Kilimanjaro. '
+                .'The company provides safari experiences, Kilimanjaro trekking arrangements, Zanzibar holidays, '
+                .'cultural experiences and other Tanzania travel experiences.',
+            '> Contact: Phone '.$phone.' | Email '.$email.' | Instagram @TwinaSafaris.',
             '',
             '## About '.$name,
             '',
-            '- Locally based team in Moshi, Tanzania; itineraries led by experienced local guides.',
-            '- Tailor-made safari, Kilimanjaro trekking and Zanzibar beach combinations.',
-            '- Clear written quotes, transparent inclusions and responsible travel practices.',
+            '- Locally based team in Moshi, Kilimanjaro, Tanzania.',
+            '- Private and small-group wildlife safaris in Serengeti, Ngorongoro Crater, Tarangire & Lake Manyara.',
+            '- Mount Kilimanjaro climbing expeditions & day treks.',
+            '- Zanzibar island beach holidays & cultural excursions.',
             '- Official site: '.$site.'/',
             '',
             '## Machine-readable formats',

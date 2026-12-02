@@ -83,10 +83,11 @@
     {{-- Structured Data (Schema.org) for AI & Google --}}
     @php
         $siteUrl = \App\Helpers\SeoHelper::siteUrl();
-        $phone = \App\Models\Setting::get('site_phone') ?: '+255 795 482 197';
+        $phone = \App\Models\Setting::get('site_phone') ?: '0757 238 898';
         $sameAs = array_values(array_filter(array_map(
             fn ($url) => \App\Helpers\SeoHelper::cleanSocialUrl($url),
             [
+                'https://www.instagram.com/TwinaSafaris',
                 \App\Models\Setting::get('facebook_url'),
                 \App\Models\Setting::get('instagram_url'),
                 \App\Models\Setting::get('youtube_url'),
@@ -99,26 +100,22 @@
             '@context' => 'https://schema.org',
             '@type' => 'TravelAgency',
             '@id' => $siteUrl.'/#organization',
-            'name' => \App\Models\Setting::get('site_name', 'Twina Safaris'),
-            'alternateName' => 'Twina Safaris Tanzania',
+            'name' => 'Twina Safaris & Tours',
+            'alternateName' => 'Twina Safaris',
             'url' => $siteUrl.'/',
             'logo' => [
                 '@type' => 'ImageObject',
-                // Google asks for a square logo of at least 112x112; the
-                // 512x512 PWA icon is the only square brand asset we publish.
                 'url' => asset('icons/icon-512.png'),
                 'width' => 512,
                 'height' => 512,
             ],
             'image' => \App\Helpers\AssetHelper::getOgImageUrl(),
-            'description' => \App\Models\Setting::get('meta_description', 'Safari and trekking adventures in Tanzania with local expert guides.'),
+            'description' => 'Twina Safaris & Tours is a Tanzania-based tourism business located in Moshi, Kilimanjaro. The company provides safari experiences, Kilimanjaro trekking arrangements, Zanzibar holidays, cultural experiences and other Tanzania travel experiences.',
             'address' => [
                 '@type' => 'PostalAddress',
-                'streetAddress' => \App\Models\Setting::get('address_street', 'Moshi'),
-                'addressLocality' => \App\Models\Setting::get('address_locality', 'Kilimanjaro'),
-                'addressRegion' => \App\Models\Setting::get('address_region', 'Kilimanjaro'),
-                'postalCode' => \App\Models\Setting::get('postal_code', '25101'),
-                'addressCountry' => \App\Models\Setting::get('address_country', 'TZ'),
+                'addressLocality' => 'Moshi',
+                'addressRegion' => 'Kilimanjaro',
+                'addressCountry' => 'Tanzania',
             ],
             'geo' => [
                 '@type' => 'GeoCoordinates',
@@ -126,8 +123,8 @@
                 'longitude' => \App\Models\Setting::get('longitude', '37.3344'),
             ],
             'telephone' => $phone,
-            'email' => \App\Models\Setting::publicEmail(),
-            'priceRange' => \App\Models\Setting::get('price_range', '$$ - $$$'),
+            'email' => 'twinasafaris@gmail.com',
+            'priceRange' => '$$ - $$$',
             'currenciesAccepted' => 'USD, EUR, GBP, TZS',
             'paymentAccepted' => 'Bank transfer, M-Pesa, Tigo Pesa, Airtel Money, Cash',
             'foundingDate' => \App\Models\Setting::get('founding_date', '2010'),
@@ -135,14 +132,20 @@
                 '@type' => 'Country',
                 'name' => 'Tanzania',
             ],
+            'knowsAbout' => [
+                'Tanzania Safaris',
+                'Mount Kilimanjaro Trekking',
+                'Serengeti National Park',
+                'Ngorongoro Crater',
+                'Zanzibar Holidays',
+                'Cultural Experiences',
+            ],
             'sameAs' => $sameAs,
             'contactPoint' => [
                 '@type' => 'ContactPoint',
                 'telephone' => $phone,
                 'contactType' => 'customer service',
                 'areaServed' => 'Worldwide',
-                // The public content is English-only until localized URLs
-                // and hreflang exist. Do not claim languages we cannot serve.
                 'availableLanguage' => ['English'],
             ],
         ];
