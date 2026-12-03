@@ -19,16 +19,16 @@ class DayTripManagementTest extends TestCase
         $this->seed(DayTripsSeeder::class);
     }
 
-    public function test_six_starting_day_trips_are_seeded()
+    public function test_fourteen_day_trips_are_seeded()
     {
-        $this->assertEquals(6, Tour::dayTrips()->count());
+        $this->assertEquals(14, Tour::dayTrips()->count());
 
         $materuni = Tour::where('slug', 'materuni-waterfalls-coffee-tour')->first();
         $this->assertNotNull($materuni);
         $this->assertEquals(65.00, (float) $materuni->price);
         $this->assertEquals(38.00, (float) $materuni->net_cost);
         $this->assertEquals(4, $materuni->priceTiers->count());
-        $this->assertEquals(5, $materuni->itineraryStops->count());
+        $this->assertEquals(6, $materuni->itineraryStops->count());
     }
 
     public function test_pricing_engine_calculates_group_tier_discounts_correctly()
@@ -123,7 +123,7 @@ class DayTripManagementTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('tours', [
-            'title' => 'Materuni Waterfalls & Coffee Tour (Copy)',
+            'title' => $materuni->title . ' (Copy)',
             'is_published' => false,
         ]);
     }
