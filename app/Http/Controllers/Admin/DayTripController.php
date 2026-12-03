@@ -446,7 +446,7 @@ class DayTripController extends Controller
     {
         $tour = $this->resolveTour($dayTrip);
         $tour->is_published = ! $tour->is_published;
-        if ($tour->is_published) {
+        if ($tour->is_published && \Illuminate\Support\Facades\Schema::hasColumn('tours', 'published_at')) {
             $tour->published_at = now();
         }
         $tour->save();
@@ -508,10 +508,11 @@ class DayTripController extends Controller
             }
         }
 
-        $tour->update([
-            'is_published' => true,
-            'published_at' => now(),
-        ]);
+        $updateData = ['is_published' => true];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('tours', 'published_at')) {
+            $updateData['published_at'] = now();
+        }
+        $tour->update($updateData);
 
         return redirect()->route('admin.day-trips.index')
             ->with('success', __("Day Trip '{$tour->title}' published successfully to the website!"));

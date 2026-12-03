@@ -363,6 +363,12 @@ class AppServiceProvider extends ServiceProvider
                     if (! Schema::hasColumn('tours', 'deposit_percent')) {
                         $table->decimal('deposit_percent', 5, 2)->nullable()->default(30.00);
                     }
+                    if (! Schema::hasColumn('tours', 'published_at')) {
+                        $table->timestamp('published_at')->nullable();
+                    }
+                    if (! Schema::hasColumn('tours', 'faqs')) {
+                        $table->json('faqs')->nullable();
+                    }
                 });
             }
 

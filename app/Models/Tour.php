@@ -196,8 +196,18 @@ class Tour extends Model
     // Accessors
     public function getFeaturedImageUrlAttribute(): string
     {
-        if ($this->featured_image) {
-            return Storage::disk('public')->url($this->featured_image);
+        if (! empty($this->featured_image)) {
+            $img = trim((string) $this->featured_image);
+            if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
+                return $img;
+            }
+            if (str_starts_with($img, '/storage/')) {
+                return asset(ltrim($img, '/'));
+            }
+            if (str_starts_with($img, 'storage/')) {
+                return asset($img);
+            }
+            return Storage::disk('public')->url($img);
         }
 
         return asset('images/banners/hero_fallback.webp');
