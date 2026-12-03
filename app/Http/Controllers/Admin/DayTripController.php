@@ -470,6 +470,10 @@ class DayTripController extends Controller
     {
         $tour = $this->resolveTour($dayTrip);
 
+        if ((float) $tour->price <= 0) {
+            return back()->with('error', __('Cannot publish Day Trip. Adult price must be greater than $0.'));
+        }
+
         // Auto-heal missing attributes before publishing
         if (empty($tour->start_time)) $tour->start_time = '08:30 AM';
         if (empty($tour->departure_location)) $tour->departure_location = 'Moshi / Arusha Hotel Pickup';

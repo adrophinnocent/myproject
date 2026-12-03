@@ -114,6 +114,17 @@
 
         {{-- Left Column: Filter Sidebar --}}
         <aside class="w-full lg:w-72 shrink-0">
+            {{-- Day Trips Direct Banner --}}
+            <a href="{{ route('day-trips.index') }}" class="block p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 hover:border-amber-500 transition-all mb-5 group shadow-xs">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">☀️</span>
+                    <div>
+                        <h4 class="font-bold text-stone-900 text-xs uppercase tracking-wider group-hover:text-amber-800 transition-colors">{{ __('Looking for Day Trips?') }}</h4>
+                        <p class="text-[11px] text-stone-600 leading-tight mt-0.5">{{ __('Browse 1-day hikes, waterfall tours & town excursions →') }}</p>
+                    </div>
+                </div>
+            </a>
+
             <div class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sticky top-24">
                 <div class="flex items-center justify-between mb-5">
                     <h3 class="font-bold text-stone-900 text-base">{{ __('Filter Tours') }}</h3>
