@@ -310,14 +310,16 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () 
     Route::get('/brochure-leads/export', [BrochureLeadController::class, 'export'])->name('admin.brochure-leads.export');
 
     // Day Trips Management (9-Tab Editor & Price Engine)
-    Route::resource('/day-trips', \App\Http\Controllers\Admin\DayTripController::class)->except(['destroy'])->names([
+    Route::resource('/day-trips', \App\Http\Controllers\Admin\DayTripController::class)->names([
         'index' => 'admin.day-trips.index',
         'create' => 'admin.day-trips.create',
         'store' => 'admin.day-trips.store',
         'show' => 'admin.day-trips.show',
         'edit' => 'admin.day-trips.edit',
         'update' => 'admin.day-trips.update',
+        'destroy' => 'admin.day-trips.destroy',
     ]);
+    Route::post('/day-trips/{tour}/toggle-publish', [\App\Http\Controllers\Admin\DayTripController::class, 'togglePublish'])->name('admin.day-trips.toggle-publish');
     Route::post('/day-trips/{tour}/publish', [\App\Http\Controllers\Admin\DayTripController::class, 'publish'])->name('admin.day-trips.publish');
     Route::post('/day-trips/{tour}/duplicate', [\App\Http\Controllers\Admin\DayTripController::class, 'duplicate'])->name('admin.day-trips.duplicate');
     Route::post('/day-trips/{tour}/archive', [\App\Http\Controllers\Admin\DayTripController::class, 'archive'])->name('admin.day-trips.archive');

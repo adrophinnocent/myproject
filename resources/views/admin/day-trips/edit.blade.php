@@ -601,10 +601,13 @@
                 </div>
 
                 <div class="flex items-center gap-3 ml-auto text-xs">
-                    <button type="submit" class="bg-stone-800 hover:bg-stone-700 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider transition-colors border border-stone-700">
-                        Save Draft
+                    <button type="submit" name="stay_on_page" value="1" class="bg-stone-800 hover:bg-stone-700 text-white font-bold px-5 py-3 rounded-xl uppercase tracking-wider transition-colors border border-stone-700">
+                        Save & Continue Editing
                     </button>
-                    <button type="submit" form="publish-form" class="btn-gold font-black px-8 py-3 rounded-xl uppercase tracking-widest shadow-md transition-all hover:scale-105">
+                    <button type="submit" class="bg-amber-800 hover:bg-amber-900 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider transition-colors border border-amber-700">
+                        Save & Exit to List
+                    </button>
+                    <button type="submit" form="publish-form" class="btn-gold font-black px-7 py-3 rounded-xl uppercase tracking-widest shadow-md transition-all hover:scale-105">
                         Publish Day Trip
                     </button>
                 </div>

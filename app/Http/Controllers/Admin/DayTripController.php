@@ -162,8 +162,8 @@ class DayTripController extends Controller
             }
         }
 
-        return redirect()->route('admin.day-trips.edit', $tour->slug ?: $tour->id)
-            ->with('success', __('Day Trip created! Complete the remaining tabs below.'));
+        return redirect()->route('admin.day-trips.index')
+            ->with('success', __("Day Trip '{$tour->title}' created successfully!"));
     }
 
     public function edit($dayTrip)
@@ -400,7 +400,36 @@ class DayTripController extends Controller
             }
         }
 
-        return back()->with('success', __('Day Trip updated successfully!'));
+        if ($request->filled('stay_on_page')) {
+            return back()->with('success', __("Day Trip '{$tour->title}' updated successfully!"));
+        }
+
+        return redirect()->route('admin.day-trips.index')
+            ->with('success', __("Day Trip '{$tour->title}' updated successfully!"));
+    }
+
+    public function togglePublish($dayTrip)
+    {
+        $tour = $this->resolveTour($dayTrip);
+        $tour->is_published = ! $tour->is_published;
+        if ($tour->is_published) {
+            $tour->published_at = now();
+        }
+        $tour->save();
+
+        $statusLabel = $tour->is_published ? 'published' : 'unpublished';
+
+        return redirect()->route('admin.day-trips.index')
+            ->with('success', __("Day Trip '{$tour->title}' is now {$statusLabel}!"));
+    }
+
+    public function destroy($dayTrip)
+    {
+        $tour = $this->resolveTour($dayTrip);
+        $tour->delete();
+
+        return redirect()->route('admin.day-trips.index')
+            ->with('success', __("Day Trip '{$tour->title}' deleted successfully!"));
     }
 
     public function publish($dayTrip)

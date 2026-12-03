@@ -121,16 +121,48 @@
                                 <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 uppercase">Draft</span>
                             @endif
                         </td>
-                        <td class="p-4 text-right whitespace-nowrap space-x-1">
-                            <a href="{{ route('admin.day-trips.edit', $t) }}" class="inline-flex items-center gap-1 bg-stone-100 hover:bg-stone-200 text-stone-900 font-bold px-3 py-1.5 rounded-lg border border-stone-300">
-                                Edit
-                            </a>
-                            <form method="POST" action="{{ route('admin.day-trips.duplicate', $t) }}" class="inline-block">
-                                @csrf
-                                <button type="submit" class="bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold px-2.5 py-1.5 rounded-lg border border-amber-300">
-                                    Duplicate
-                                </button>
-                            </form>
+                        <td class="p-4 text-right whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-1.5">
+                                {{-- View Live Button --}}
+                                <a href="{{ route('day-trips.show', $t->slug) }}" target="_blank" title="View Live"
+                                   class="px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold rounded-lg border border-stone-200 text-[11px]">
+                                    View ↗
+                                </a>
+
+                                {{-- Edit Button --}}
+                                <a href="{{ route('admin.day-trips.edit', $t->slug ?: $t->id) }}" title="Edit Tour"
+                                   class="px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-900 font-bold rounded-lg border border-stone-300 text-[11px]">
+                                    Edit
+                                </a>
+
+                                {{-- Publish / Unpublish Toggle --}}
+                                <form method="POST" action="{{ route('admin.day-trips.toggle-publish', $t) }}" class="inline">
+                                    @csrf
+                                    <button type="submit"
+                                            class="px-2.5 py-1.5 rounded-lg font-bold text-[11px] border transition-colors {{ $t->is_published ? 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100' }}">
+                                        {{ $t->is_published ? 'Unpublish' : 'Publish' }}
+                                    </button>
+                                </form>
+
+                                {{-- Duplicate Button --}}
+                                <form method="POST" action="{{ route('admin.day-trips.duplicate', $t) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" title="Duplicate Tour"
+                                            class="px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold rounded-lg border border-stone-200 text-[11px]">
+                                        Copy
+                                    </button>
+                                </form>
+
+                                {{-- Delete Button --}}
+                                <form method="POST" action="{{ route('admin.day-trips.destroy', $t) }}" onsubmit="return confirm('Are you sure you want to delete this day trip?');" class="inline">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" title="Delete Tour"
+                                            class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg border border-rose-200 text-[11px]">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     @empty
