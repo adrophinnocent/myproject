@@ -419,6 +419,21 @@ class DayTripController extends Controller
             }
         }
 
+        // Sync FAQs
+        if ($request->has('faqs')) {
+            $faqs = [];
+            foreach ((array) $request->input('faqs') as $faq) {
+                if (! empty($faq['question']) && ! empty($faq['answer'])) {
+                    $faqs[] = [
+                        'question' => trim((string) $faq['question']),
+                        'answer' => trim((string) $faq['answer']),
+                    ];
+                }
+            }
+            $tour->faqs = $faqs;
+            $tour->save();
+        }
+
         if ($request->filled('stay_on_page')) {
             return back()->with('success', __("Day Trip '{$tour->title}' updated successfully!"));
         }
@@ -573,6 +588,7 @@ class DayTripController extends Controller
             'extras' => true,
             'availability' => (int) $tour->capacity_per_day > 0,
             'policies' => ! empty($tour->cancellation_policy),
+            'faqs' => ! empty($tour->faqs) && is_array($tour->faqs) && count($tour->faqs) > 0,
             'seo' => ! empty($tour->meta_title) && ! empty($tour->featured_image),
         ];
 

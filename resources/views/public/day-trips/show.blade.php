@@ -235,6 +235,45 @@
                 </div>
             </div>
             @endif
+
+            {{-- Frequently Asked Questions (FAQs) --}}
+            @php
+                $displayFaqs = !empty($dayTrip->faqs) && is_array($dayTrip->faqs) && count($dayTrip->faqs) > 0
+                    ? $dayTrip->faqs
+                    : [
+                        ['question' => 'What is included in this Day Trip excursion?', 'answer' => 'Private ground transport with hotel pickup/drop-off, licensed English-speaking guide, entry permits, picnic lunch, and bottled mineral water.'],
+                        ['question' => 'What should I wear and bring?', 'answer' => 'Wear comfortable walking shoes or sneakers, lightweight breathable clothing, sun protection (sunscreen, hat, sunglasses), a camera, and a lightweight jacket.'],
+                        ['question' => 'Is hotel pickup and drop-off included?', 'answer' => 'Yes! Complimentary pick-up and drop-off from any hotel or lodge in Moshi or Arusha is included.'],
+                        ['question' => 'What is the cancellation policy?', 'answer' => 'Free cancellation up to 24 hours before your scheduled departure time.']
+                    ];
+            @endphp
+
+            @if(!empty($displayFaqs))
+            <div class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6" x-data="{ openFaq: 0 }">
+                <div class="border-b border-stone-100 pb-4">
+                    <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block">NEED TO KNOW</span>
+                    <h2 class="text-xl md:text-2xl font-black text-stone-900 font-display">Frequently Asked Questions</h2>
+                </div>
+
+                <div class="space-y-3">
+                    @foreach($displayFaqs as $idx => $faq)
+                    <div class="border border-stone-200 rounded-2xl overflow-hidden transition-all duration-200">
+                        <button type="button" @click="openFaq = (openFaq === {{ $idx }} ? null : {{ $idx }})"
+                                class="w-full flex items-center justify-between p-5 text-left bg-stone-50 hover:bg-stone-100/80 transition-colors font-bold text-stone-900 text-sm">
+                            <span class="flex items-center gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-black flex items-center justify-center shrink-0">?</span>
+                                <span>{{ is_array($faq) ? ($faq['question'] ?? '') : '' }}</span>
+                            </span>
+                            <span class="text-lg font-bold text-stone-400 transition-transform" :class="openFaq === {{ $idx }} ? 'rotate-180' : ''">↓</span>
+                        </button>
+                        <div x-show="openFaq === {{ $idx }}" x-collapse class="p-5 bg-white border-t border-stone-100 text-stone-600 text-xs leading-relaxed font-medium">
+                            {{ is_array($faq) ? ($faq['answer'] ?? '') : '' }}
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
         </div>
 
         {{-- Right Sidebar Quote & Booking Card --}}

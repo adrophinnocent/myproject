@@ -16,18 +16,29 @@
         return this.adultPrice > 0 ? Math.round((this.marginAmount / this.adultPrice) * 1000) / 10 : 0;
     },
     stepNumber(tab) {
-        const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'seo'];
+        const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'faqs', 'seo'];
         return steps.indexOf(tab) + 1;
     },
     nextStep(current) {
-        const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'seo'];
+        const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'faqs', 'seo'];
         const idx = steps.indexOf(current);
         if (idx < steps.length - 1) this.activeTab = steps[idx + 1];
     },
     prevStep(current) {
-        const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'seo'];
+        const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'faqs', 'seo'];
         const idx = steps.indexOf(current);
         if (idx > 0) this.activeTab = steps[idx - 1];
+    },
+    faqsList: @json(old('faqs', $tour->faqs ?: [
+        ['question' => 'What is included in this Day Trip excursion?', 'answer' => 'Private ground transport with hotel pickup/drop-off, licensed guide, entry permits, picnic lunch, and mineral water.'],
+        ['question' => 'What should I wear and bring?', 'answer' => 'Comfortable walking shoes, breathable clothing, sun protection (sunscreen, hat, sunglasses), rain jacket, and camera.'],
+        ['question' => 'What is the cancellation policy?', 'answer' => 'Free cancellation up to 24 hours before trip departure time.']
+    ])),
+    addFaq() {
+        this.faqsList.push({ question: '', answer: '' });
+    },
+    removeFaq(idx) {
+        this.faqsList.splice(idx, 1);
     }
 }" class="space-y-6 pb-28">
 
@@ -99,7 +110,8 @@
                     ['id' => 'extras', 'label' => '6. Add-ons', 'icon' => '➕'],
                     ['id' => 'availability', 'label' => '7. Availability', 'icon' => '📅'],
                     ['id' => 'policies', 'label' => '8. Policies', 'icon' => '🛡️'],
-                    ['id' => 'seo', 'label' => '9. SEO & Cover', 'icon' => '📷'],
+                    ['id' => 'faqs', 'label' => '9. FAQs', 'icon' => '❓'],
+                    ['id' => 'seo', 'label' => '10. SEO & Cover', 'icon' => '📷'],
                 ];
             @endphp
             @foreach($editorTabs as $tab)
@@ -549,11 +561,52 @@
             </div>
         </div>
 
-        {{-- STEP 9: SEO & COVER IMAGE --}}
+        {{-- STEP 9: FREQUENTLY ASKED QUESTIONS (FAQs) --}}
+        <div x-show="activeTab === 'faqs'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
+            <div class="border-b border-stone-100 pb-3 flex justify-between items-center">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 9 of 10</span>
+                    <h2 class="text-xl font-bold text-stone-900">Frequently Asked Questions (FAQs)</h2>
+                </div>
+                <button type="button" @click="addFaq()" class="px-3.5 py-2 bg-amber-50 text-amber-900 border border-amber-300 font-bold rounded-xl text-xs flex items-center gap-1.5 hover:bg-amber-100">
+                    <span>+ Add FAQ Pair</span>
+                </button>
+            </div>
+
+            <p class="text-stone-500 font-medium">Add questions and answers specific to this day trip. These will appear in an interactive accordion on the public booking page.</p>
+
+            <div class="space-y-4">
+                <template x-for="(faq, idx) in faqsList" :key="idx">
+                    <div class="p-5 bg-stone-50/80 rounded-2xl border border-stone-200 space-y-3 relative group">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-stone-700 text-xs" x-text="'Q&A #' + (idx + 1)"></span>
+                            <button type="button" @click="removeFaq(idx)" class="text-rose-600 font-bold hover:underline text-[11px]">Remove</button>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Question *</label>
+                            <input type="text" :name="'faqs['+idx+'][question]'" x-model="faq.question" placeholder="e.g. What is the pickup time for this excursion?" class="w-full bg-white border border-stone-300 rounded-xl p-3 font-semibold text-stone-900 text-xs outline-none focus:border-amber-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Answer *</label>
+                            <textarea :name="'faqs['+idx+'][answer]'" x-model="faq.answer" rows="2" placeholder="e.g. Pickup starts at 08:30 AM from any hotel in Moshi or Arusha." class="w-full bg-white border border-stone-300 rounded-xl p-3 font-medium text-stone-800 text-xs outline-none focus:border-amber-500"></textarea>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <div class="pt-6 border-t border-stone-100 flex justify-between items-center">
+                <button type="button" @click="prevStep('faqs')" class="px-5 py-3 border border-stone-300 text-stone-700 rounded-xl font-bold">← Previous Step</button>
+                <button type="button" @click="nextStep('faqs')" class="btn-gold px-7 py-3 rounded-xl font-black uppercase tracking-wider">Save & Continue (To Step 10) →</button>
+            </div>
+        </div>
+
+        {{-- STEP 10: SEO & COVER IMAGE --}}
         <div x-show="activeTab === 'seo'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="border-b border-stone-100 pb-3 flex justify-between items-center">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 9 of 9</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 10 of 10</span>
                     <h2 class="text-xl font-bold text-stone-900">SEO Metadata & High-Res Cover Image</h2>
                 </div>
                 <span class="px-3 py-1 bg-stone-100 rounded-full font-bold text-[10px] text-stone-600 uppercase">Search & Media</span>
