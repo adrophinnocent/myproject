@@ -41,27 +41,48 @@ class DayTripController extends Controller
 
     public function show(string $slug)
     {
-        $dayTrip = Tour::dayTrips()
-            ->published()
+        $query = Tour::dayTrips()
             ->where(function ($q) use ($slug) {
                 $q->where('slug', $slug)->orWhere('id', $slug);
-            })
-            ->with([
-                'category',
-                'destination',
-                'priceTiers',
-                'itineraryStops',
-                'inclusionItems',
-                'extraAddons' => function ($q) {
-                    $q->where('is_active', true);
-                },
-                'availabilities',
-                'blackoutDates',
-                'reviews' => function ($q) {
-                    $q->where('is_approved', true)->latest();
-                },
-            ])
-            ->firstOrFail();
+            });
+
+        // Allow logged in admins to preview unpublished drafts
+        if (! (auth()->check() && auth()->user()?->is_admin)) {
+            $query->published();
+        }
+
+        $dayTrip = $query->with([
+            'category',
+            'destination',
+            'priceTiers',
+            'itineraryStops',
+            'inclusionItems',
+            'extraAddons' => function ($q) {
+                $q->where('is_active', true);
+            },
+            'availabilities',
+            'blackoutDates',
+            'reviews' => function ($q) {
+                $q->where('is_approved', true)->latest();
+            },
+        ])->first();
+
+        // Fallback: search any tour by slug or ID
+        if (! $dayTrip) {
+            $fallbackQuery = Tour::query()->where(function ($q) use ($slug) {
+                $q->where('slug', $slug)->orWhere('id', $slug);
+            });
+
+            if (! (auth()->check() && auth()->user()?->is_admin)) {
+                $fallbackQuery->published();
+            }
+
+            $dayTrip = $fallbackQuery->first();
+        }
+
+        if (! $dayTrip) {
+            abort(404);
+        }
 
         // Calculate initial sample quote for 2 adults
         $initialQuote = $this->pricingEngine->calculate($dayTrip, 2, 0, 0, [], false);
