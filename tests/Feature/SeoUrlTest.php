@@ -561,4 +561,19 @@ class SeoUrlTest extends TestCase
         $response->assertDontSee('TripAdvisor Excellence');
         $response->assertDontSee('Verified Google Reviews');
     }
+
+    public function test_page_titles_never_end_in_a_dangling_connector_before_the_brand(): void
+    {
+        $titles = [
+            SeoHelper::pageTitle('Kilimanjaro Trekking Tips | Preparation & Acclimatisation'),
+            SeoHelper::pageTitle('Zanzibar: The Spice Island | Culture & History'),
+        ];
+
+        foreach ($titles as $title) {
+            $this->assertLessThanOrEqual(60, mb_strlen($title));
+            $this->assertStringEndsWith('| Twina Safaris', $title);
+            $this->assertDoesNotMatchRegularExpression('/[&|,;:+]\s*\|\s*Twina Safaris$/', $title);
+            $this->assertDoesNotMatchRegularExpression('/\s(?:and|or|with|for|in|on|at|to|of|the|a|an)\s*\|\s*Twina Safaris$/i', $title);
+        }
+    }
 }

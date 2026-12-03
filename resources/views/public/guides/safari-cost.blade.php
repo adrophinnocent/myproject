@@ -43,6 +43,13 @@
 @include('public.guides.partials.hero', [
     'title' => $pageTitle,
     'intro' => 'Safari prices in Tanzania are driven by park fees, season, group size, route length and accommodation. Below you can see published Twina Safaris itinerary prices, then learn exactly what to compare before you book.',
+    'glance' => [
+        'Published prices vary by route, season, group size and accommodation level.',
+        'Park and conservation fees are a major per-person cost and are often quoted separately.',
+        'Each extra day adds accommodation, meals, guiding, transport and park fees.',
+        'A lower per-day price can mean a shared vehicle, longer drives or simpler lodging.',
+        'Compare the same route and inclusion list, and confirm every exclusion before booking.',
+    ],
 ])
 
 <section class="py-14 bg-white">

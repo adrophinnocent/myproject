@@ -43,6 +43,13 @@
 @include('public.guides.partials.hero', [
     'title' => $pageTitle,
     'intro' => 'A great Serengeti safari is planned around the season, the area you want to explore and the time you have. Use this guide to choose your route, then compare published itineraries with the inclusions written down.',
+    'glance' => [
+        'Choose the season first: January to February for calving, July to September for the north.',
+        'Two days is a taster; three to four days is the most common first Serengeti safari.',
+        'Five or more days allows a slower pace and more than one area of the park.',
+        'Check how many game drives are scheduled each day and where you sleep.',
+        'Serengeti combines naturally with Ngorongoro over three to five days.',
+    ],
 ])
 
 <section class="py-14 bg-white">

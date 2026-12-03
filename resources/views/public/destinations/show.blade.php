@@ -83,6 +83,10 @@
     $schema = ['@context' => 'https://schema.org', '@graph' => $graph];
 @endphp
 
+@if($description)
+@section('speakable', 'true')
+@endif
+
 @section('schema')
 <script type="application/ld+json">
 @json($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
@@ -112,10 +116,24 @@
         <span class="text-gold-400 text-sm uppercase tracking-widest font-semibold">{{ $destination->country }}</span>
         <h1 class="font-display text-4xl md:text-6xl text-white font-bold mt-3">{{ $name }}</h1>
         @if($description)
-            <p class="text-gray-300 max-w-3xl mx-auto md:mx-0 mt-4 text-lg leading-relaxed">{{ strip_tags((string) $description) }}</p>
+            <p class="speakable-intro text-gray-300 max-w-3xl mx-auto md:mx-0 mt-4 text-lg leading-relaxed">{{ strip_tags((string) $description) }}</p>
         @endif
     </div>
 </div>
+
+<section class="py-10 bg-white border-b border-stone-200/80">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="rounded-3xl border border-stone-200 bg-stone-50 p-6 md:p-8">
+            <h2 class="font-display text-2xl text-safari-dark font-bold mb-4">{{ __('At a Glance') }}</h2>
+            <ul class="grid sm:grid-cols-2 gap-x-8 gap-y-3 text-sm text-stone-700 leading-relaxed">
+                <li><strong class="text-stone-900">{{ __('Country') }}:</strong> {{ $destination->country }}</li>
+                <li><strong class="text-stone-900">{{ __('Best time') }}:</strong> {{ $facts['best_time'] }}</li>
+                <li><strong class="text-stone-900">{{ __('Highlights') }}:</strong> {{ implode(' · ', array_slice($facts['highlights'], 0, 3)) }}</li>
+                <li><strong class="text-stone-900">{{ __('Getting there') }}:</strong> {{ $facts['getting_there'] }}</li>
+            </ul>
+        </div>
+    </div>
+</section>
 
 <section class="py-20 bg-white">
     <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-3 gap-10">

@@ -43,6 +43,13 @@
 @include('public.guides.partials.hero', [
     'title' => $pageTitle,
     'intro' => 'Zanzibar works as a beach break, a culture stop or the relaxed ending to a Tanzania safari. Choose the coast area and season first, then compare what each package actually includes.',
+    'glance' => [
+        'Choose the base first: Stone Town for culture, or the north and east coasts for beaches.',
+        'Three to four nights suits a safari add-on; five to seven nights makes a proper beach holiday.',
+        'Check seasonal supplements, transfers, flights and meal plans before comparing prices.',
+        'A spice tour, Stone Town walk or dhow sunset adds context beyond the resort.',
+        'A safari plus Zanzibar itinerary works well when flight days and rest time are planned.',
+    ],
 ])
 
 <section class="py-14 bg-white">

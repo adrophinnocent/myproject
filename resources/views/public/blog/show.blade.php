@@ -13,8 +13,12 @@
     $publishedAt = optional($post->published_at)->toIso8601String() ?: optional($post->created_at)->toIso8601String();
     $modifiedAt = optional($post->updated_at)->toIso8601String() ?: $publishedAt;
 
-    $isIndividualAuthor = ! empty($post->author?->name) && ! in_array(strtolower(trim($post->author->name)), ['admin', 'twina safaris', 'twina safaris team']);
+    $authorKey = strtolower(trim((string) ($post->author?->name)));
+    $isIndividualAuthor = $authorKey !== ''
+        && ! str_contains($authorKey, 'admin')
+        && ! in_array($authorKey, ['twina safaris', 'twina safaris team'], true);
     $authorName = $isIndividualAuthor ? $post->author->name : 'Twina Safaris Team';
+    $excerpt = $post->translate('excerpt') ?: $post->excerpt;
 
     $authorSchema = $isIndividualAuthor ? [
         '@type' => 'Person',
@@ -22,9 +26,10 @@
         'name' => $authorName,
     ] : [
         '@type' => 'Organization',
-        '@id' => $siteUrl.'/#organization',
+        '@id' => $siteUrl.'/#team',
         'name' => 'Twina Safaris Team',
         'url' => route('about'),
+        'parentOrganization' => ['@id' => $siteUrl.'/#organization'],
         'description' => 'Twina Safaris Team is a Tanzania-based tourism team located in Moshi, Kilimanjaro. We publish helpful travel guides, Tanzania safari information, Kilimanjaro trekking insights, destination guides and practical travel advice to help visitors plan memorable experiences in Tanzania.',
     ];
 
@@ -52,11 +57,73 @@
         $blogSchema['keywords'] = implode(', ', (array) $post->tags);
     }
 
-    $speakableSchema = [
-        '@context' => 'https://schema.org',
-        '@type' => 'SpeakableSpecification',
-        'cssSelector' => ['h1', '.speakable-intro'],
+    // Genuine FAQ blocks in the article body are mirrored into FAQPage schema.
+    // The visible <details> elements are the single source of truth.
+    $faqSchema = null;
+    $articleSource = (string) $post->translate('content');
+    if (preg_match_all(
+        '/<details[^>]*class="[^"]*article-faq[^"]*"[^>]*>\s*<summary[^>]*>(.*?)<\/summary>\s*<div[^>]*class="[^"]*article-faq-answer[^"]*"[^>]*>(.*?)<\/div>\s*<\/details>/is',
+        $articleSource,
+        $faqMatches,
+        PREG_SET_ORDER
+    )) {
+        $faqItems = [];
+        foreach ($faqMatches as $match) {
+            $question = trim(html_entity_decode(strip_tags($match[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $answer = trim(html_entity_decode(strip_tags($match[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            if ($question !== '' && $answer !== '') {
+                $faqItems[] = [
+                    '@type' => 'Question',
+                    'name' => $question,
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => $answer,
+                    ],
+                ];
+            }
+        }
+        if (count($faqItems) >= 2) {
+            $faqSchema = [
+                '@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => $faqItems,
+            ];
+        }
+    }
+
+    // Short, factual summaries shown near the top of the article. They are
+    // written per post so no sentence is generated or padded automatically.
+    $glanceBySlug = [
+        'christmas-new-year-safari-tanzania-2026-2027' => [
+            'Christmas 2026 and New Year 2027 fall on Fridays, giving a natural long-break window.',
+            'The southern Serengeti is usually green and holds the arriving migration herds in December.',
+            'Calving begins in January and peaks from mid-January to the end of February.',
+            'Festive lodges and Ndutu camps fill early; book as far ahead as possible.',
+            'A Zanzibar beach extension is a straightforward finish via a short domestic flight.',
+        ],
+        'best-time-to-visit-serengeti' => [
+            'June to October is the main dry season for general game viewing.',
+            'January and February bring calving and predator action around Ndutu and the southern plains.',
+            'November to March is greener and often better value, with short showers.',
+            'March to May is the long-rains period; some camps close and tracks can be difficult.',
+            'The northern Serengeti is the classic area for Mara River crossings from July to September.',
+        ],
+        'kilimanjaro-trekking-tips' => [
+            'Choose a longer route where possible; eight or nine days acclimatise better than five or six.',
+            'Walk slowly, drink regularly and report headaches or nausea to your guide immediately.',
+            'Train with a loaded daypack on long hikes, including sustained descents.',
+            'Pack layers for hot, cold and wet conditions in a single day.',
+            'Fair crew pay, sensible porter loads and established trails are part of a responsible climb.',
+        ],
+        'zanzibar-spice-island' => [
+            'Stone Town rewards slow exploration with a local guide.',
+            'Spice-farm visits usually include a guided walk and a chance to taste seasonal spices.',
+            'Swahili breakfasts, coconut curries and fresh seafood are part of the island experience.',
+            'A dhow sunset trip or an early market visit adds context beyond the beach.',
+            'Zanzibar combines naturally with a northern-circuit safari on one itinerary.',
+        ],
     ];
+    $glance = $glanceBySlug[$post->slug] ?? [];
 
     $breadcrumbSchema = [
         '@context' => 'https://schema.org',
@@ -74,6 +141,9 @@
 @section('meta_keywords', implode(', ', (array) ($post->tags ?? [])))
 @section('og_image', $post->featured_image_url)
 @section('og_type', 'article')
+@if($excerpt)
+@section('speakable', 'true')
+@endif
 
 @section('article_meta')
 <meta property="article:published_time" content="{{ $publishedAt }}">
@@ -83,8 +153,10 @@
 
 @section('schema')
 <script type="application/ld+json">@json($blogSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
-<script type="application/ld+json">@json($speakableSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 <script type="application/ld+json">@json($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+@if($faqSchema)
+<script type="application/ld+json">@json($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+@endif
 @endsection
 
 @section('content')
@@ -120,78 +192,6 @@
         @endif
     </figure>
 
-    <style>
-        /* 1. Article Hero Image: Edge-to-Edge, Sharp 3:2, Capped at 620px, No Frame */
-        .article-hero img {
-            width: 100% !important;
-            max-height: 620px !important;
-            aspect-ratio: 3 / 2 !important;
-            object-fit: cover !important;
-            border-radius: 0 !important;
-            border: none !important;
-            padding: 0 !important;
-            box-shadow: none !important;
-            margin: 0 !important;
-        }
-
-        /* 2. Article Body Images: 3:2 Aspect Ratio, Sharp Corners (rounded-none), No Frame/Border/Padding/Shadow */
-        .article-body figure.image,
-        .article-body figure,
-        .article-body p img,
-        .article-body img {
-            width: 100% !important;
-            aspect-ratio: 3 / 2 !important;
-            object-fit: cover !important;
-            border-radius: 0 !important;
-            border: none !important;
-            padding: 0 !important;
-            box-shadow: none !important;
-            outline: none !important;
-            margin: 2rem 0 0.5rem 0 !important;
-            background: transparent !important;
-        }
-
-        /* 3. More to Read Images: Sharp 3:2 Aspect Ratio, No Rounded Corners, No Borders */
-        .more-read-image {
-            width: 100% !important;
-            aspect-ratio: 3 / 2 !important;
-            object-fit: cover !important;
-            border-radius: 0 !important;
-            border: none !important;
-            padding: 0 !important;
-            box-shadow: none !important;
-        }
-
-        /* 4. Article Captions */
-        .article-body figcaption,
-        figcaption {
-            margin-top: 0.5rem;
-            margin-bottom: 1.75rem;
-            font-size: 0.8125rem;
-            font-style: italic;
-            color: #78716c;
-            text-align: center;
-        }
-
-        /* 5. 2-Column Lists for ✓ and • */
-        .article-body ul.two-col,
-        .article-body ol.two-col,
-        .article-body .grid-list-2col {
-            display: grid;
-            grid-template-columns: repeat(1, minmax(0, 1fr));
-            gap: 0.75rem;
-            margin-bottom: 1.75rem;
-        }
-        @media (min-width: 768px) {
-            .article-body ul.two-col,
-            .article-body ol.two-col,
-            .article-body .grid-list-2col {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 1rem;
-            }
-        }
-    </style>
-
     {{-- 2. Title block --}}
     <header class="max-w-3xl mx-auto px-4 pt-12 pb-10 text-center">
         <div class="flex items-center justify-center gap-3 text-[11px] font-black uppercase tracking-[.16em] mb-5">
@@ -206,18 +206,18 @@
             {{ $post->translate('title') }}
         </h1>
 
-        @if($post->excerpt)
-            <p class="mt-6 text-lg md:text-xl text-stone-600 font-serif-title italic leading-relaxed">
-                {{ $post->translate('excerpt') ?: $post->excerpt }}
+        @if($excerpt)
+            <p class="speakable-intro mt-6 text-lg md:text-xl text-stone-600 font-serif-title italic leading-relaxed">
+                {{ $excerpt }}
             </p>
         @endif
 
         <div class="mt-8 flex items-center justify-center gap-3">
             <span class="w-10 h-10 rounded-full bg-[#f6eedb] text-[#8A6D0B] font-black flex items-center justify-center font-display text-lg">
-                {{ substr($post->author->name ?? 'T', 0, 1) }}
+                {{ substr($authorName, 0, 1) }}
             </span>
             <div class="text-left">
-                <p class="text-xs font-black text-stone-800">{{ $post->author->name ?? __('Twina Safaris') }}</p>
+                <p class="text-xs font-black text-stone-800">{{ $authorName }}</p>
                 <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">
                     {{ $post->published_at ? $post->published_at->format('F d, Y') : $post->created_at->format('F d, Y') }}
                 </p>
@@ -232,6 +232,22 @@
             </div>
         @endif
     </header>
+
+    @if($glance !== [])
+        <aside class="max-w-[760px] mx-auto px-4 mb-12" aria-labelledby="glance-heading">
+            <div class="rounded-[1.5rem] border border-[#e8dfcf] bg-[#fcfaf7] p-6 md:p-8">
+                <h2 id="glance-heading" class="font-display text-2xl font-bold text-[#0d2818] mb-4">At a Glance</h2>
+                <ul class="space-y-3 text-sm text-stone-700 leading-relaxed">
+                    @foreach($glance as $point)
+                        <li class="flex gap-3">
+                            <span class="text-[#8A6D0B] font-black shrink-0" aria-hidden="true">•</span>
+                            <span>{{ $point }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </aside>
+    @endif
 
     {{-- 3. Centred 760px body --}}
     @php
@@ -288,9 +304,6 @@
                         ? __('Tanzania travel specialist and guide writer at Twina Safaris.')
                         : __('Twina Safaris Team is a Tanzania-based tourism team located in Moshi, Kilimanjaro. We publish helpful travel guides, Tanzania safari information, Kilimanjaro trekking insights, destination guides and practical travel advice to help visitors plan memorable experiences in Tanzania.') }}
                 </p>
-            </div>
-        </div>
-                <p class="text-xs text-stone-500 mt-1">{{ __('Safari experts sharing real stories from the heart of Tanzania.') }}</p>
             </div>
         </div>
     </div>

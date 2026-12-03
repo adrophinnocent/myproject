@@ -43,6 +43,13 @@
 @include('public.guides.partials.hero', [
     'title' => $pageTitle,
     'intro' => 'Choosing a Kilimanjaro trekking company is about more than the cheapest headline price. Compare route length, acclimatisation, guide and porter support, permit handling and the emergency plan before you commit.',
+    'glance' => [
+        'Longer routes generally acclimatise better; eight to ten days is safer than five or six.',
+        'Lemosho and the Northern Circuit are common choices when time and budget allow.',
+        'Ask to see daily sleeping altitudes and the operator’s turn-back policy.',
+        'A responsible quote should include park fees, crew wages, rescue cover and equipment.',
+        'Many trekkers add a safari or Zanzibar stay; allow recovery and transfer days.',
+    ],
 ])
 
 <section class="py-14 bg-white">

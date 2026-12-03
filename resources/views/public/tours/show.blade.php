@@ -55,10 +55,16 @@
         'name' => $tour->translate('title'),
         'description' => strip_tags((string) $tour->translate('description')),
         'touristType' => 'Wildlife & Adventure',
-        'duration' => $tour->duration_text,
         'url' => $canonicalUrl,
         'provider' => ['@id' => $siteUrl.'/#organization'],
     ];
+
+    // schema.org Duration must be ISO 8601, not the human-readable
+    // "3 Days / 2 Nights" string shown in the page.
+    $tripDurationDays = (int) ($tour->duration_days ?? 0);
+    if ($tripDurationDays > 0) {
+        $tripSchema['duration'] = 'P'.$tripDurationDays.'D';
+    }
 
     $itinerary = [];
     if (is_array($tour->itinerary)) {
@@ -178,18 +184,14 @@
     $captchaService = app(\App\Services\CaptchaService::class);
     $captchaProvider = $captchaService->provider();
     $captchaSiteKey = $captchaService->siteKey();
-    $speakableSchema = [
-        '@context' => 'https://schema.org',
-        '@type' => 'SpeakableSpecification',
-        'cssSelector' => ['h1', '.speakable-intro'],
-    ];
 @endphp
+
+@section('speakable', 'true')
 
 @section('schema')
 <script type="application/ld+json">@json($productSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 <script type="application/ld+json">@json($tripSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 <script type="application/ld+json">@json($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
-<script type="application/ld+json">@json($speakableSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 
 @if($schemaFaqs !== [])
 <script type="application/ld+json">@json($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
@@ -306,6 +308,31 @@
                     {{ __('BOOK NOW') }}
                 </a>
             </div>
+        </div>
+
+        {{-- At a Glance Summary Box for Travelers & AI Crawlers --}}
+        <div class="speakable-summary bg-white border border-[#e8dfcf] rounded-2xl p-5 md:p-6 mb-2 shadow-xs">
+            <h2 class="font-display text-base md:text-lg font-bold text-[#0d2818] mb-3 flex items-center gap-2">
+                <span>✨ {{ __('Trip at a Glance') }}</span>
+            </h2>
+            <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-stone-700 font-medium">
+                <li class="flex items-center gap-2">
+                    <span class="text-[#8A6D0B] font-bold">•</span>
+                    <span><strong>{{ __('Duration') }}:</strong> {{ $tour->duration_text }}</span>
+                </li>
+                <li class="flex items-center gap-2">
+                    <span class="text-[#8A6D0B] font-bold">•</span>
+                    <span><strong>{{ __('Location') }}:</strong> {{ $tour->destination?->name ?? __('Tanzania') }}</span>
+                </li>
+                <li class="flex items-center gap-2">
+                    <span class="text-[#8A6D0B] font-bold">•</span>
+                    <span><strong>{{ __('Pacing & Style') }}:</strong> {{ ucfirst($tour->difficulty_level ?? 'Moderate') }} & Private 4x4</span>
+                </li>
+                <li class="flex items-center gap-2">
+                    <span class="text-[#8A6D0B] font-bold">•</span>
+                    <span><strong>{{ __('Inclusions') }}:</strong> Lodges/Camps, All Park Permits, Local Guide & Transfers</span>
+                </li>
+            </ul>
         </div>
 
         {{-- Direct Answer Introduction for AI & Google Search --}}

@@ -43,6 +43,13 @@
 @include('public.guides.partials.hero', [
     'title' => $pageTitle,
     'intro' => 'An Ngorongoro tour is one of the most concentrated wildlife experiences in Tanzania. The key decisions are how long to stay, where to sleep the night before and how to combine the crater with nearby parks.',
+    'glance' => [
+        'A full day on the crater floor is the standard visit.',
+        'Sleeping on the rim the night before avoids a long pre-dawn drive from Arusha or Moshi.',
+        'Crater access and floor time are controlled; a rushed day trip gives you less time inside.',
+        'Conservation and crater fees are significant, so check what the quote includes.',
+        'Three to five days is a common combination with Serengeti, Tarangire or Lake Manyara.',
+    ],
 ])
 
 <section class="py-14 bg-white">

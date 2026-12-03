@@ -1,6 +1,9 @@
 @php
     $eyebrow = $eyebrow ?? 'Tanzania Safari Planning Guides';
+    $glance = $glance ?? [];
 @endphp
+
+@section('speakable', 'true')
 
 <section class="relative bg-safari-dark text-white overflow-hidden">
     <div class="absolute inset-0 opacity-10" aria-hidden="true">
@@ -20,6 +23,20 @@
             {{ $eyebrow }}
         </span>
         <h1 class="font-display text-3xl md:text-5xl font-bold max-w-4xl leading-tight">{{ $title }}</h1>
-        <p class="text-stone-300 text-base md:text-lg max-w-3xl mt-5 leading-relaxed">{{ $intro }}</p>
+        <p class="speakable-intro text-stone-300 text-base md:text-lg max-w-3xl mt-5 leading-relaxed">{{ $intro }}</p>
+
+        @if($glance !== [])
+            <div class="mt-8 max-w-3xl rounded-2xl border border-white/15 bg-white/5 p-5 md:p-6">
+                <h2 class="text-[11px] font-black uppercase tracking-[0.2em] text-gold-400 mb-3">At a Glance</h2>
+                <ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm text-stone-200 leading-relaxed">
+                    @foreach($glance as $point)
+                        <li class="flex gap-2.5">
+                            <span class="text-gold-400 font-black shrink-0" aria-hidden="true">•</span>
+                            <span>{{ $point }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
     </div>
 </section>

@@ -235,7 +235,11 @@ class SeoHelper
             $cut = mb_substr($cut, 0, $lastSpace);
         }
 
-        $cut = rtrim($cut, " \t\n\r\0\x0B-|,.;:");
+        // Never leave a dangling separator or connector before the brand
+        // suffix ("Preparation & | Twina Safaris").
+        $cut = rtrim($cut, " \t\n\r\0\x0B-|,.;:&+");
+        $cut = (string) preg_replace('/\s+(?:and|or|with|for|in|on|at|to|of|the|a|an)$/iu', '', $cut);
+        $cut = rtrim($cut, " \t\n\r\0\x0B-|,.;:&+");
 
         return $ellipsis ? $cut.'…' : $cut;
     }

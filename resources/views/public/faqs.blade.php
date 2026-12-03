@@ -9,18 +9,20 @@
         '@type' => 'FAQPage',
         'mainEntity' => $faqs->map(fn ($faq) => [
             '@type' => 'Question',
-            'name' => $faq->question,
+            'name' => $faq->translate('question') ?: $faq->question,
             'acceptedAnswer' => [
                 '@type' => 'Answer',
-                'text' => strip_tags((string) $faq->answer),
+                'text' => trim(strip_tags((string) ($faq->translate('answer') ?: $faq->answer))),
             ],
         ])->values()->all(),
     ];
 @endphp
 
+@section('speakable', 'true')
+
 @section('schema')
 @if($faqs->isNotEmpty())
-<script type="application/ld+json">@json($faqSchema)</script>
+<script type="application/ld+json">@json($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 @endif
 @endsection
 
@@ -41,7 +43,9 @@
             <span class="text-gold-400 text-sm font-semibold uppercase tracking-widest">{{ __('Help Center') }}</span>
             <h1 class="font-display text-4xl md:text-6xl font-bold mt-4 mb-6">{{ $banner ? $banner->translate('title') : __('Frequently Asked Questions') }}</h1>
             @if($banner && $banner->description)
-                <p class="text-xl text-gray-300">{{ $banner->translate('description') }}</p>
+                <p class="speakable-intro text-xl text-gray-300">{{ $banner->translate('description') }}</p>
+            @else
+                <p class="speakable-intro text-xl text-gray-300">{{ __('Find answers to common questions about Twina Safaris, booking deposits, safari planning, Kilimanjaro treks, and Zanzibar holidays.') }}</p>
             @endif
         </div>
     </div>

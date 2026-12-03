@@ -3,6 +3,8 @@
 @section('title', 'About Us - Twina Safaris')
 @section('meta_description', 'Meet Twina Safaris, a Tanzania-based team creating tailor-made Serengeti safaris, Kilimanjaro treks and Zanzibar holidays with expert local guides.')
 
+@section('speakable', 'true')
+
 @section('schema')
     @include('public.partials.schema-breadcrumb', [
         'crumbs' => [
@@ -30,7 +32,7 @@
         <h1 class="font-display text-5xl md:text-8xl text-white font-bold leading-tight drop-shadow-2xl">
             {{ __('Our Passion') }}
         </h1>
-        <p class="text-gold-400 text-lg md:text-2xl mt-6 max-w-3xl mx-auto font-bold leading-relaxed drop-shadow-md">
+        <p class="speakable-intro text-gold-400 text-lg md:text-2xl mt-6 max-w-3xl mx-auto font-bold leading-relaxed drop-shadow-md">
             {{ __('Sharing the breathtaking beauty, wildlife, and culture of Tanzania with travelers from around the globe.') }}
         </p>
     </div>

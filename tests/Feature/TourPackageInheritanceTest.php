@@ -69,6 +69,27 @@ class TourPackageInheritanceTest extends TestCase
         $this->assertFalse($package->is_published);
     }
 
+    public function test_public_package_page_renders_the_comfort_level_without_error(): void
+    {
+        $tour = $this->createTour();
+
+        $package = TourPackage::create([
+            'tour_id' => $tour->id,
+            'name' => 'Classic Serengeti Package',
+            'slug' => 'classic-serengeti-package',
+            'comfort_level' => 'mid-range',
+            'selling_price' => 2500,
+            'is_published' => true,
+            'is_active' => true,
+        ]);
+
+        $response = $this->get('/tours/tour/'.$tour->slug.'/packages/'.$package->slug.'.html');
+
+        $response->assertOk();
+        $response->assertSee('Classic Serengeti Package');
+        $response->assertSee('Mid-range');
+    }
+
     public function test_package_overrides_content_and_overlays_matching_itinerary_days(): void
     {
         $tour = $this->createTour();

@@ -310,6 +310,110 @@
         </main>
     </div>
 
+    {{-- Global Admin Form Auto-Draft & Unsaved Changes Recovery Script --}}
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const forms = document.querySelectorAll('main form');
+
+        forms.forEach(form => {
+            const method = (form.getAttribute('method') || 'GET').toUpperCase();
+            if (method === 'GET' || form.action.includes('logout') || form.querySelector('button[type="submit"]')?.classList.contains('text-rose-600')) {
+                return;
+            }
+
+            const storageKey = 'admin_autodraft_' + window.location.pathname.replace(/[^a-zA-Z0-9_]/g, '_');
+            let isSubmitted = false;
+
+            // 1. Restore unsaved draft on load if present
+            const savedDraft = localStorage.getItem(storageKey);
+            if (savedDraft) {
+                try {
+                    const draftData = JSON.parse(savedDraft);
+                    let restoredCount = 0;
+
+                    Object.keys(draftData).forEach(name => {
+                        const field = form.querySelector(`[name="${name}"]`);
+                        if (field && field.type !== 'file' && field.type !== 'hidden' && name !== '_token' && name !== '_method') {
+                            if (field.type === 'checkbox' || field.type === 'radio') {
+                                field.checked = Boolean(draftData[name]);
+                            } else if (field.value !== draftData[name]) {
+                                field.value = draftData[name];
+                                field.dispatchEvent(new Event('input', { bubbles: true }));
+                                field.dispatchEvent(new Event('change', { bubbles: true }));
+                                restoredCount++;
+                            }
+                        }
+                    });
+
+                    if (restoredCount > 0) {
+                        showDraftBanner(form, storageKey);
+                    }
+                } catch (e) {
+                    console.error('AutoDraft Restore Error:', e);
+                }
+            }
+
+            // 2. Debounced save to localStorage on typing or input change
+            let saveTimeout;
+            function saveFormToStorage() {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    const formData = new FormData(form);
+                    const draftObj = {};
+                    for (let [key, val] of formData.entries()) {
+                        if (key !== '_token' && key !== '_method' && !(val instanceof File)) {
+                            draftObj[key] = val;
+                        }
+                    }
+                    localStorage.setItem(storageKey, JSON.stringify(draftObj));
+                }, 300);
+            }
+
+            form.addEventListener('input', saveFormToStorage);
+            form.addEventListener('change', saveFormToStorage);
+
+            // 3. Clear storage on form submission
+            form.addEventListener('submit', function () {
+                isSubmitted = true;
+                localStorage.removeItem(storageKey);
+            });
+
+            // 4. Warn before navigating away if form has unsaved text
+            window.addEventListener('beforeunload', function (e) {
+                if (!isSubmitted && localStorage.getItem(storageKey)) {
+                    e.preventDefault();
+                    e.returnValue = 'You have unsaved changes in this form!';
+                }
+            });
+        });
+
+        function showDraftBanner(form, storageKey) {
+            if (document.getElementById('draft-restored-banner')) return;
+
+            const banner = document.createElement('div');
+            banner.id = 'draft-restored-banner';
+            banner.className = 'mb-6 p-4 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-bold flex items-center justify-between gap-4 shadow-lg';
+            banner.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <span class="text-amber-400 text-base">⚡</span>
+                    <span>Restored unsaved draft from browser storage. Your inputs are safe!</span>
+                </div>
+                <button type="button" onclick="clearDraftData('${storageKey}')" class="px-3 py-1 bg-amber-500/30 hover:bg-amber-500/50 text-amber-300 rounded-lg font-bold border border-amber-400/30 transition-colors">
+                    Clear Draft
+                </button>
+            `;
+            form.parentNode.insertBefore(banner, form);
+        }
+
+        window.clearDraftData = function (storageKey) {
+            localStorage.removeItem(storageKey);
+            const banner = document.getElementById('draft-restored-banner');
+            if (banner) banner.remove();
+            window.location.reload();
+        };
+    });
+    </script>
+
     @stack('admin-scripts')
 </body>
 </html>

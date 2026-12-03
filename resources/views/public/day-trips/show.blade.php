@@ -1,15 +1,87 @@
+@extends('public.layouts.app')
+
 @php
     $canonicalUrl = \App\Helpers\SeoHelper::canonicalUrl(request());
     $siteUrl = \App\Helpers\SeoHelper::siteUrl();
-    $speakableSchema = [
+    $dayTripDescription = trim(strip_tags((string) ($dayTrip->short_description ?: $dayTrip->description)));
+    $dayTripSchema = [
         '@context' => 'https://schema.org',
-        '@type' => 'SpeakableSpecification',
-        'cssSelector' => ['h1', '.speakable-intro'],
+        '@type' => 'TouristTrip',
+        '@id' => $canonicalUrl.'#touristtrip',
+        'name' => $dayTrip->title,
+        'description' => $dayTripDescription,
+        'image' => $dayTrip->featured_image_url,
+        'url' => $canonicalUrl,
+        'provider' => ['@id' => $siteUrl.'/#organization'],
+    ];
+    if ($dayTrip->price !== null) {
+        $dayTripSchema['offers'] = [
+            '@type' => 'Offer',
+            'price' => (float) $dayTrip->price,
+            'priceCurrency' => 'USD',
+            'availability' => 'https://schema.org/InStock',
+            'url' => $canonicalUrl,
+        ];
+    }
+    $dayTripBreadcrumbSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        '@id' => $canonicalUrl.'#breadcrumb',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => __('Home'), 'item' => route('home')],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => __('Day Trips'), 'item' => route('day-trips.index')],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $dayTrip->title],
+        ],
+    ];
+
+    $departure = $dayTrip->departure_location ?: 'Moshi / Arusha';
+    $durationLabel = $dayTrip->duration_type === 'half_day' ? 'half day' : 'full day';
+    $schedule = trim(($dayTrip->start_time ?: '').($dayTrip->end_time ? ' - '.$dayTrip->end_time : ''));
+    $priceLabel = $dayTrip->formatted_price ?: '$'.number_format((float) $dayTrip->price, 0);
+    $dayTripFaqs = [
+        [
+            'question' => 'Where does this day trip depart from?',
+            'answer' => 'Pick-up is from '.$departure.'. The exact meeting point and pick-up time are confirmed when your booking is processed.',
+        ],
+        [
+            'question' => 'How long does the day trip last?',
+            'answer' => 'It is a '.$durationLabel.' trip'.($schedule !== '' ? ', scheduled from '.$schedule : '').', including road transfers.',
+        ],
+        [
+            'question' => 'How much does this day trip cost?',
+            'answer' => 'The published price starts at '.$priceLabel.' per person. The live booking quote reflects your group size and any optional extras.',
+        ],
+        [
+            'question' => 'Is lunch included?',
+            'answer' => 'Yes. A fresh hot lunch and beverages are included, with a vegetarian option available. Tell us about any dietary requirements when you book.',
+        ],
+        [
+            'question' => 'How do I secure a place?',
+            'answer' => 'Book online with a 30% deposit. The remaining balance is due before departure, and the booking page shows the current total for your group.',
+        ],
+    ];
+    $dayTripFaqSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        '@id' => $canonicalUrl.'#faq',
+        'mainEntity' => collect($dayTripFaqs)->map(fn (array $faq) => [
+            '@type' => 'Question',
+            'name' => $faq['question'],
+            'acceptedAnswer' => [
+                '@type' => 'Answer',
+                'text' => $faq['answer'],
+            ],
+        ])->values()->all(),
     ];
 @endphp
 
+@section('title', $dayTrip->meta_title ?: $dayTrip->title.' | Twina Safaris')
+@section('meta_description', \Illuminate\Support\Str::limit(strip_tags((string) ($dayTrip->meta_description ?: $dayTripDescription)), 155))
+@section('og_image', $dayTrip->featured_image_url)
+@section('speakable', 'true')
+
 @section('schema')
-<script type="application/ld+json">@json($speakableSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+<script type="application/ld+json">@json([$dayTripSchema, $dayTripBreadcrumbSchema, $dayTripFaqSchema], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 @endsection
 
 @section('content')
@@ -69,6 +141,35 @@
                 <h2 class="font-display text-2xl font-bold text-stone-900">Overview</h2>
                 <p class="text-stone-600 text-sm md:text-base leading-relaxed font-medium">{{ $dayTrip->description }}</p>
             </div>
+
+            {{-- At a Glance --}}
+            <section class="bg-stone-50 rounded-3xl p-6 md:p-8 border border-stone-200/80" aria-labelledby="day-trip-glance">
+                <h2 id="day-trip-glance" class="font-display text-2xl font-bold text-stone-900 mb-4">At a Glance</h2>
+                <ul class="grid sm:grid-cols-2 gap-3 text-sm text-stone-700 leading-relaxed">
+                    <li><strong class="text-stone-900">Departure:</strong> {{ $departure }}</li>
+                    <li><strong class="text-stone-900">Duration:</strong> {{ ucfirst($durationLabel) }}{{ $schedule !== '' ? ' · '.$schedule : '' }}</li>
+                    <li><strong class="text-stone-900">Price:</strong> from {{ $priceLabel }} per person</li>
+                    <li><strong class="text-stone-900">Booking:</strong> 30% deposit, balance before departure</li>
+                </ul>
+            </section>
+
+            {{-- Visible FAQs mirrored in FAQPage schema --}}
+            <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm" aria-labelledby="day-trip-faqs">
+                <h2 id="day-trip-faqs" class="font-display text-2xl font-bold text-stone-900 mb-5">Day Trip FAQs</h2>
+                <div class="space-y-3">
+                    @foreach($dayTripFaqs as $faq)
+                        <details class="group border border-stone-200 rounded-2xl bg-stone-50/60">
+                            <summary class="cursor-pointer list-none p-4 md:p-5 flex items-start justify-between gap-4 font-bold text-stone-900 text-sm">
+                                <span>{{ $faq['question'] }}</span>
+                                <span class="text-amber-700 text-lg leading-none shrink-0" aria-hidden="true">+</span>
+                            </summary>
+                            <div class="px-4 md:px-5 pb-5 text-stone-600 text-sm leading-relaxed border-t border-stone-200/70 pt-3">
+                                {{ $faq['answer'] }}
+                            </div>
+                        </details>
+                    @endforeach
+                </div>
+            </section>
 
             {{-- Group Tier Discounts Card --}}
             @if($dayTrip->priceTiers->count() > 0)

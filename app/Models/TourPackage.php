@@ -460,6 +460,13 @@ class TourPackage extends Model
         return $this->hasContent($value) ? (string) $value : null;
     }
 
+    public function getComfortLevel(): ?string
+    {
+        $value = $this->inheritField('comfort_level');
+
+        return $this->hasContent($value) ? (string) $value : null;
+    }
+
     public function getRouteSummary(): ?string
     {
         $value = $this->translate('route_summary');

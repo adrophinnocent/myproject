@@ -43,6 +43,13 @@
 @include('public.guides.partials.hero', [
     'title' => $pageTitle,
     'intro' => 'June to October is the main dry-season safari window, January and February are prime calving months in the southern Serengeti, and July to September is the classic period for Mara River crossings. Here is how to choose for your own trip.',
+    'glance' => [
+        'June to October: dry weather, short grass and the strongest general game viewing.',
+        'January to February: calving season in the southern Serengeti and around Ndutu.',
+        'July to September: the classic window for northern Serengeti river crossings.',
+        'March to May: long rains, fewer crowds and lower prices, with road and camp closures.',
+        'November to December: short rains, green scenery and festive-season demand.',
+    ],
 ])
 
 <section class="py-14 bg-white">

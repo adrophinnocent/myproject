@@ -1,5 +1,6 @@
 @php
     $siteName = \App\Models\Setting::get('site_name', 'Twina Safaris');
+    $brandName = str_contains((string) $siteName, '&') ? $siteName : $siteName.' & Tours';
     $siteEmail = \App\Models\Setting::publicEmail();
     $sitePhone = \App\Models\Setting::get('site_phone', '+255 795 482 197');
     $logo = \App\Models\Setting::get('logo');
@@ -174,7 +175,7 @@
         <div class="pt-10 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="flex items-center gap-3">
                 <svg class="w-5 h-5 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9-9c1.657 0 3 1.343 3 3s-1.343 3-3 3m0-6H7m10 0v6m0 6H7m10 0v-6M3 12a9 9 0 019-9m-9 9a9 9 0 009 9m-9-9c1.657 0-3 1.343-3 3s1.343 3 3 3m0-6h10"></path></svg>
-                <p class="text-gray-400 text-[11px] font-bold uppercase tracking-[0.2em]">© {{ date('Y') }} {{ $siteName }}. {{ __('All rights reserved.') }}</p>
+                <p class="text-gray-400 text-[11px] font-bold uppercase tracking-[0.2em]">© {{ date('Y') }} {{ $brandName }}. {{ __('All rights reserved.') }}</p>
             </div>
             <div class="flex items-center gap-8 text-[11px] font-bold uppercase tracking-[0.2em]">
                 <div class="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-400">

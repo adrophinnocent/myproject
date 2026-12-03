@@ -90,6 +90,61 @@ class AssetHelper
     }
 
     /**
+     * Locate a generated WebP variant such as "hero-960.webp" for a stored
+     * JPEG/PNG/WebP source. Returns null when the variant has not been built.
+     */
+    public static function webpVariantPath(?string $storagePath, int $width): ?string
+    {
+        $storagePath = ltrim((string) $storagePath, '/');
+        if ($storagePath === '' || $width < 1) {
+            return null;
+        }
+
+        $info = pathinfo($storagePath);
+        $extension = strtolower($info['extension'] ?? '');
+        if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return null;
+        }
+
+        $directory = ($info['dirname'] ?? '.') === '.' ? '' : $info['dirname'].'/';
+        $variant = $directory.($info['filename'] ?? '').'-'.$width.'.webp';
+
+        return self::storedFileExists($variant) ? $variant : null;
+    }
+
+    public static function webpVariantUrl(?string $storagePath, int $width): ?string
+    {
+        $variant = self::webpVariantPath($storagePath, $width);
+
+        return $variant ? Storage::disk('public')->url($variant) : null;
+    }
+
+    /**
+     * Build a WebP srcset from generated variants. The original file remains
+     * the <img> fallback, so browsers without WebP support still get an image.
+     *
+     * @param  array<int, int>  $widths
+     */
+    public static function webpSrcset(?string $storagePath, array $widths = [480, 960, 1440]): string
+    {
+        $sources = [];
+
+        foreach ($widths as $width) {
+            $width = (int) $width;
+            if ($width < 1) {
+                continue;
+            }
+
+            $url = self::webpVariantUrl($storagePath, $width);
+            if ($url !== null) {
+                $sources[] = $url.' '.$width.'w';
+            }
+        }
+
+        return implode(', ', $sources);
+    }
+
+    /**
      * Get the URL for a banner, trying different extensions.
      */
     public static function getBannerUrl($name, $default = null)

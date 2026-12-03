@@ -4,6 +4,27 @@
 @section('meta_description', 'Plan Tanzania safaris, Kilimanjaro treks and Zanzibar holidays with Twina Safaris. Compare Serengeti and Ngorongoro itineraries, prices and expert guides.')
 @section('og_image', asset('images/og-default.jpg'))
 @section('og_image_alt', 'Lion in the Serengeti on a Twina Safaris Tanzania safari')
+@section('speakable', 'true')
+
+@section('schema')
+@if(isset($faqs) && $faqs->isNotEmpty())
+@php
+    $homeFaqSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => $faqs->map(fn ($faq) => [
+            '@type' => 'Question',
+            'name' => $faq->translate('question') ?: $faq->question,
+            'acceptedAnswer' => [
+                '@type' => 'Answer',
+                'text' => trim(strip_tags((string) ($faq->translate('answer') ?: $faq->answer))),
+            ],
+        ])->values()->all(),
+    ];
+@endphp
+<script type="application/ld+json">@json($homeFaqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+@endif
+@endsection
 
 @section('content')
 
@@ -46,6 +67,7 @@
         @if(isset($sliders) && $sliders->count() > 0)
             @foreach($sliders as $index => $slide)
                 <div x-show="activeSlide === {{ $index }}"
+                     @if($index !== 0) x-cloak @endif
                      x-transition:enter="transition ease-out duration-1000"
                      x-transition:enter-start="opacity-0 scale-105"
                      x-transition:enter-end="opacity-100 scale-100"
@@ -55,7 +77,7 @@
                             <source src="{{ $slide->image_url }}" type="video/mp4">
                         </video>
                     @else
-                        <img src="{{ $slide->image_url }}" width="1920" height="1080" class="w-full h-full object-cover" alt="" loading="eager" fetchpriority="high" decoding="async">
+                        <img src="{{ $slide->image_url }}" width="1920" height="1080" class="w-full h-full object-cover" alt="" loading="{{ $index === 0 ? 'eager' : 'lazy' }}" fetchpriority="{{ $index === 0 ? 'high' : 'auto' }}" decoding="async">
                     @endif
                 </div>
             @endforeach
@@ -74,7 +96,8 @@
         <div class="w-full max-w-5xl">
             @if(isset($sliders) && $sliders->count() > 0)
                 @foreach($sliders as $index => $slide)
-                    <div x-show="activeSlide === {{ $index }}" x-cloak
+                    <div x-show="activeSlide === {{ $index }}"
+                         @if($index !== 0) x-cloak @endif
                          x-transition:enter="transition ease-out duration-1000"
                          x-transition:enter-start="opacity-0 translate-y-8"
                          x-transition:enter-end="opacity-100 translate-y-0"
@@ -110,6 +133,10 @@
                     </div>
                 @endforeach
             @endif
+
+            <p class="speakable-intro mx-auto mt-8 max-w-3xl text-sm md:text-base text-stone-200/90 leading-relaxed">
+                {{ __('Plan a private Tanzania safari, Kilimanjaro trek or Zanzibar beach holiday with a Moshi-based team. Compare Serengeti and Ngorongoro itineraries, clear prices and local guiding.') }}
+            </p>
         </div>
     </div>
 

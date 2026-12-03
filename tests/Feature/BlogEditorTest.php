@@ -233,10 +233,13 @@ class BlogEditorTest extends TestCase
         $this->assertStringContainsString('The hero caption under the photo', $html);
         $this->assertStringContainsString('Ready for Adventure?', $html);
         $this->assertStringContainsString('Browse Tanzania Safari Packages', $html);
-        $this->assertStringContainsString('aspect-ratio: 3 / 2', $html);
         $this->assertStringContainsString('#Serengeti', $html);
         $this->assertStringContainsString('"keywords":"Serengeti, Big Five"', $html);
-        $this->assertStringContainsString('max-width: 760px', $html);
+
+        // Article CSS is served from the compiled stylesheet rather than an inline block.
+        $articleCss = (string) file_get_contents(resource_path('css/app.css'));
+        $this->assertStringContainsString('aspect-ratio: 3 / 2', $articleCss);
+        $this->assertStringContainsString('max-width: 760px', $articleCss);
 
         foreach ([
             'article-check-list', 'article-bullet-list', 'article-steps', 'article-quote',
