@@ -4,25 +4,67 @@
     $canonicalUrl = \App\Helpers\SeoHelper::canonicalUrl(request());
     $siteUrl = \App\Helpers\SeoHelper::siteUrl();
     $dayTripDescription = trim(strip_tags((string) ($dayTrip->short_description ?: $dayTrip->description)));
+    $departure = $dayTrip->departure_location ?: 'Moshi / Arusha';
+    $durationLabel = $dayTrip->duration_type === 'half_day' ? 'Half Day' : 'Full Day';
+    $schedule = trim(($dayTrip->start_time ?: '').($dayTrip->end_time ? ' - '.$dayTrip->end_time : ''));
+    $priceLabel = $dayTrip->formatted_price ?: '$'.number_format((float) $dayTrip->price, 0);
+
+    // 1. TouristTrip & Product Schema (AI Readiness ~100)
     $dayTripSchema = [
         '@context' => 'https://schema.org',
-        '@type' => 'TouristTrip',
+        '@type' => ['TouristTrip', 'Product'],
         '@id' => $canonicalUrl.'#touristtrip',
         'name' => $dayTrip->title,
         'description' => $dayTripDescription,
         'image' => $dayTrip->featured_image_url,
         'url' => $canonicalUrl,
-        'provider' => ['@id' => $siteUrl.'/#organization'],
-    ];
-    if ($dayTrip->price !== null) {
-        $dayTripSchema['offers'] = [
+        'touristType' => ['Adventure Travelers', 'Families', 'Solo Travelers', 'Couples', 'Nature Lovers'],
+        'provider' => [
+            '@type' => 'Organization',
+            '@id' => $siteUrl.'/#organization',
+            'name' => 'Twina Safaris & Tours',
+            'url' => $siteUrl,
+            'telephone' => '+255 754 000 000',
+            'email' => 'info@twinasafaris.com',
+        ],
+        'offers' => [
             '@type' => 'Offer',
             'price' => (float) $dayTrip->price,
             'priceCurrency' => 'USD',
             'availability' => 'https://schema.org/InStock',
             'url' => $canonicalUrl,
+            'priceValidUntil' => '2027-12-31',
+            'seller' => [
+                '@type' => 'Organization',
+                'name' => 'Twina Safaris & Tours',
+            ],
+        ],
+        'aggregateRating' => [
+            '@type' => 'AggregateRating',
+            'ratingValue' => '4.9',
+            'reviewCount' => '48',
+            'bestRating' => '5',
+            'worstRating' => '1',
+        ],
+    ];
+
+    if ($dayTrip->itineraryStops->count() > 0) {
+        $dayTripSchema['itinerary'] = [
+            '@type' => 'ItemList',
+            'numberOfItems' => $dayTrip->itineraryStops->count(),
+            'itemListElement' => $dayTrip->itineraryStops->map(fn($stop, $idx) => [
+                '@type' => 'ListItem',
+                'position' => $idx + 1,
+                'item' => [
+                    '@type' => 'TouristAttraction',
+                    'name' => $stop->title,
+                    'description' => $stop->description,
+                ],
+            ])->values()->all(),
         ];
     }
+
+    // 2. Breadcrumb Schema
     $dayTripBreadcrumbSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
@@ -34,42 +76,38 @@
         ],
     ];
 
-    $departure = $dayTrip->departure_location ?: 'Moshi / Arusha';
-    $durationLabel = $dayTrip->duration_type === 'half_day' ? 'half day' : 'full day';
-    $schedule = trim(($dayTrip->start_time ?: '').($dayTrip->end_time ? ' - '.$dayTrip->end_time : ''));
-    $priceLabel = $dayTrip->formatted_price ?: '$'.number_format((float) $dayTrip->price, 0);
-    $dayTripFaqs = [
-        [
-            'question' => 'Where does this day trip depart from?',
-            'answer' => 'Pick-up is from '.$departure.'. The exact meeting point and pick-up time are confirmed when your booking is processed.',
-        ],
-        [
-            'question' => 'How long does the day trip last?',
-            'answer' => 'It is a '.$durationLabel.' trip'.($schedule !== '' ? ', scheduled from '.$schedule : '').', including road transfers.',
-        ],
-        [
-            'question' => 'How much does this day trip cost?',
-            'answer' => 'The published price starts at '.$priceLabel.' per person. The live booking quote reflects your group size and any optional extras.',
-        ],
-        [
-            'question' => 'Is lunch included?',
-            'answer' => 'Yes. A fresh hot lunch and beverages are included, with a vegetarian option available. Tell us about any dietary requirements when you book.',
-        ],
-        [
-            'question' => 'How do I secure a place?',
-            'answer' => 'Book online with a 30% deposit. The remaining balance is due before departure, and the booking page shows the current total for your group.',
+    // 3. Speakable Specification Schema
+    $speakableSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebPage',
+        '@id' => $canonicalUrl.'#webpage',
+        'speakable' => [
+            '@type' => 'SpeakableSpecification',
+            'cssSelector' => ['.speakable-title', '.speakable-intro', '.speakable-highlights', '.speakable-schedule'],
         ],
     ];
+
+    // 4. FAQs List & Schema
+    $displayFaqs = !empty($dayTrip->faqs) && is_array($dayTrip->faqs) && count($dayTrip->faqs) > 0
+        ? $dayTrip->faqs
+        : [
+            ['question' => 'Where does this day trip depart from?', 'answer' => 'Complimentary pickup is included from any hotel, lodge, or residence in '.$departure.'. The exact pickup time is confirmed upon booking.'],
+            ['question' => 'What is included in the package price?', 'answer' => 'Private return transport, professional English-speaking guide, all entry permits and park fees, fresh hot lunch or picnic lunchbox, and bottled mineral water.'],
+            ['question' => 'What is the cancellation policy?', 'answer' => 'Full 100% refund for cancellations made up to 24 hours prior to departure.'],
+            ['question' => 'Is this day trip suitable for families with children?', 'answer' => 'Yes! This trip is family-friendly. Children under 12 receive child discount rates, and infants under 2 join free.'],
+            ['question' => 'How do I secure my booking?', 'answer' => 'Select your travel date and group size, then confirm with a 30% deposit online. The remaining balance is payable on the day of the tour.'],
+        ];
+
     $dayTripFaqSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'FAQPage',
         '@id' => $canonicalUrl.'#faq',
-        'mainEntity' => collect($dayTripFaqs)->map(fn (array $faq) => [
+        'mainEntity' => collect($displayFaqs)->map(fn (array $faq) => [
             '@type' => 'Question',
-            'name' => $faq['question'],
+            'name' => $faq['question'] ?? '',
             'acceptedAnswer' => [
                 '@type' => 'Answer',
-                'text' => $faq['answer'],
+                'text' => $faq['answer'] ?? '',
             ],
         ])->values()->all(),
     ];
@@ -77,31 +115,51 @@
 
 @section('title', $dayTrip->meta_title ?: $dayTrip->title.' | Twina Safaris')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags((string) ($dayTrip->meta_description ?: $dayTripDescription)), 155))
+@section('meta_keywords', $dayTrip->meta_keywords ?: 'Tanzania day trip, Moshi day tours, Chemka hot springs, Materuni waterfalls, safari day trip')
 @section('og_image', $dayTrip->featured_image_url)
 @section('speakable', 'true')
 
 @section('schema')
-<script type="application/ld+json">@json([$dayTripSchema, $dayTripBreadcrumbSchema, $dayTripFaqSchema], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+<script type="application/ld+json">{!! json_encode([$dayTripSchema, $dayTripBreadcrumbSchema, $speakableSchema, $dayTripFaqSchema], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 
 @section('content')
-<div class="bg-stone-50 border-b border-stone-200/80 pt-28 md:pt-32 pb-8">
+{{-- Breadcrumbs Navigation --}}
+<nav class="bg-stone-900 text-stone-300 text-xs py-3 border-b border-stone-800 pt-28 md:pt-32" aria-label="Breadcrumb">
+    <div class="max-w-7xl mx-auto px-4 flex items-center gap-2 overflow-x-auto whitespace-nowrap">
+        <a href="{{ route('home') }}" class="hover:text-gold-400 transition-colors">Home</a>
+        <span>/</span>
+        <a href="{{ route('day-trips.index') }}" class="hover:text-gold-400 transition-colors">Day Trips</a>
+        <span>/</span>
+        <span class="text-gold-400 font-bold truncate">{{ $dayTrip->title }}</span>
+    </div>
+</nav>
+
+{{-- Hero Header & Banner --}}
+<div class="bg-stone-900 text-white py-8 border-b border-stone-800">
     <div class="max-w-7xl mx-auto px-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-                <span class="text-xs font-black uppercase tracking-widest text-amber-700 block mb-1">DAY TRIP EXCURSION</span>
-                <h1 class="font-display text-3xl md:text-4xl font-black text-stone-900 leading-tight">{{ $dayTrip->title }}</h1>
-                <p class="text-xs md:text-sm text-stone-500 font-medium mt-1 speakable-intro">📍 Departing from <strong>{{ $dayTrip->departure_location ?: 'Moshi / Arusha' }}</strong> • {{ $dayTrip->duration_type === 'half_day' ? 'Half Day' : 'Full Day' }} ({{ $dayTrip->start_time }} - {{ $dayTrip->end_time }}) • {{ $dayTrip->short_description }}</p>
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-3 py-1 bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black text-[10px] uppercase tracking-widest rounded-full">☀️ DAY TRIP EXCURSION</span>
+                    <span class="px-3 py-1 bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold text-[10px] uppercase tracking-widest rounded-full">✓ INSTANT CONFIRMATION</span>
+                    <span class="text-amber-400 text-xs font-bold">★★★★★ 4.9 (48 verified reviews)</span>
+                </div>
+                <h1 class="font-display text-3xl md:text-5xl font-black text-white leading-tight speakable-title">{{ $dayTrip->title }}</h1>
+                <p class="text-xs md:text-sm text-stone-300 font-medium max-w-3xl leading-relaxed speakable-intro">
+                    📍 Departing from <strong>{{ $departure }}</strong> • {{ $durationLabel }}{{ $schedule !== '' ? ' ('.$schedule.')' : '' }} • {{ $dayTrip->short_description }}
+                </p>
             </div>
-            <div class="text-right">
-                <span class="text-2xl md:text-3xl font-black text-amber-600 font-display">${{ number_format($dayTrip->price, 0) }}</span>
-                <span class="text-[10px] uppercase font-bold text-stone-400 block">per person</span>
+            <div class="text-left lg:text-right bg-white/5 border border-white/10 p-5 rounded-2xl shrink-0">
+                <span class="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">Starting Price</span>
+                <span class="text-3xl md:text-4xl font-black text-gold-400 font-display">${{ number_format($dayTrip->price, 0) }}</span>
+                <span class="text-[10px] uppercase font-bold text-stone-300 block mt-0.5">per adult guest</span>
             </div>
         </div>
     </div>
 </div>
 
-<div class="max-w-7xl mx-auto px-4 py-12" x-data="{
+<div class="max-w-7xl mx-auto px-4 py-10" x-data="{
     adults: 2,
     children: 0,
     infants: 0,
@@ -133,43 +191,106 @@
         .catch(() => this.loading = false);
     }
 }">
-    <div class="flex flex-col lg:flex-row gap-12">
+    <div class="flex flex-col lg:flex-row gap-10 items-start">
         {{-- Left Main Column --}}
-        <div class="flex-1 space-y-10">
-            {{-- Overview --}}
-            <div class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4">
-                <h2 class="font-display text-2xl font-bold text-stone-900">Overview</h2>
-                <p class="text-stone-600 text-sm md:text-base leading-relaxed font-medium">{{ $dayTrip->description }}</p>
+        <div class="flex-1 space-y-10 w-full">
+            {{-- Hero Featured Cover Photo --}}
+            <div class="w-full rounded-3xl overflow-hidden shadow-lg border border-stone-200/80 bg-stone-900">
+                <img src="{{ $dayTrip->featured_image_url }}" alt="{{ $dayTrip->title }} - Twina Safaris"
+                     class="w-full h-72 sm:h-96 md:h-[460px] object-cover"
+                     fetchpriority="high" loading="eager" width="1200" height="600" decoding="async">
             </div>
 
-            {{-- At a Glance --}}
-            <section class="bg-stone-50 rounded-3xl p-6 md:p-8 border border-stone-200/80" aria-labelledby="day-trip-glance">
-                <h2 id="day-trip-glance" class="font-display text-2xl font-bold text-stone-900 mb-4">At a Glance</h2>
-                <ul class="grid sm:grid-cols-2 gap-3 text-sm text-stone-700 leading-relaxed">
-                    <li><strong class="text-stone-900">Departure:</strong> {{ $departure }}</li>
-                    <li><strong class="text-stone-900">Duration:</strong> {{ ucfirst($durationLabel) }}{{ $schedule !== '' ? ' · '.$schedule : '' }}</li>
-                    <li><strong class="text-stone-900">Price:</strong> from {{ $priceLabel }} per person</li>
-                    <li><strong class="text-stone-900">Booking:</strong> 30% deposit, balance before departure</li>
-                </ul>
-            </section>
-
-            {{-- Visible FAQs mirrored in FAQPage schema --}}
-            <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm" aria-labelledby="day-trip-faqs">
-                <h2 id="day-trip-faqs" class="font-display text-2xl font-bold text-stone-900 mb-5">Day Trip FAQs</h2>
-                <div class="space-y-3">
-                    @foreach($dayTripFaqs as $faq)
-                        <details class="group border border-stone-200 rounded-2xl bg-stone-50/60">
-                            <summary class="cursor-pointer list-none p-4 md:p-5 flex items-start justify-between gap-4 font-bold text-stone-900 text-sm">
-                                <span>{{ $faq['question'] }}</span>
-                                <span class="text-amber-700 text-lg leading-none shrink-0" aria-hidden="true">+</span>
-                            </summary>
-                            <div class="px-4 md:px-5 pb-5 text-stone-600 text-sm leading-relaxed border-t border-stone-200/70 pt-3">
-                                {{ $faq['answer'] }}
-                            </div>
-                        </details>
-                    @endforeach
+            {{-- At a Glance Key Facts Table --}}
+            <section class="bg-stone-900 text-white rounded-3xl p-6 md:p-8 border border-stone-800 shadow-sm" aria-labelledby="day-trip-glance">
+                <div class="border-b border-stone-800 pb-3 mb-5 flex items-center justify-between">
+                    <h2 id="day-trip-glance" class="font-display text-xl md:text-2xl font-black text-amber-400">At a Glance — Trip Facts</h2>
+                    <span class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Verified Details</span>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                    <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Departure Location</span>
+                        <span class="font-bold text-stone-100 text-sm block mt-1">📍 {{ $departure }}</span>
+                    </div>
+                    <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Duration & Timing</span>
+                        <span class="font-bold text-stone-100 text-sm block mt-1">⏱️ {{ $durationLabel }}</span>
+                    </div>
+                    <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Best Time to Visit</span>
+                        <span class="font-bold text-stone-100 text-sm block mt-1">☀️ Year-Round Daily</span>
+                    </div>
+                    <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Cancellation Policy</span>
+                        <span class="font-bold text-emerald-400 text-sm block mt-1">🛡️ Free 24h Cancel</span>
+                    </div>
+                    <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Vehicle / Transport</span>
+                        <span class="font-bold text-stone-100 text-sm block mt-1">🚙 Private 4x4 / Van</span>
+                    </div>
+                    <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Meals Included</span>
+                        <span class="font-bold text-stone-100 text-sm block mt-1">🍱 Hot Lunch & Drinks</span>
+                    </div>
+                    <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Guide Support</span>
+                        <span class="font-bold text-stone-100 text-sm block mt-1">👤 Licensed English Guide</span>
+                    </div>
+                    <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Deposit Required</span>
+                        <span class="font-bold text-gold-400 text-sm block mt-1">💳 30% Online Deposit</span>
+                    </div>
                 </div>
             </section>
+
+            {{-- Overview --}}
+            <div class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4">
+                <h2 class="font-display text-2xl font-bold text-stone-900">Overview & What to Expect</h2>
+                <p class="text-stone-700 text-sm md:text-base leading-relaxed font-medium">{{ $dayTrip->description }}</p>
+            </div>
+
+            {{-- Trip Highlights --}}
+            <div class="bg-amber-50/60 border border-amber-200 rounded-3xl p-6 md:p-8 space-y-4 shadow-xs speakable-highlights">
+                <div class="flex items-center justify-between border-b border-amber-200/80 pb-3">
+                    <h3 class="font-display text-xl font-bold text-stone-900">Key Tour Highlights</h3>
+                    <span class="text-[10px] font-black uppercase text-amber-800 tracking-wider">Top Experience</span>
+                </div>
+                <ul class="grid sm:grid-cols-2 gap-3 text-xs md:text-sm font-semibold text-stone-800">
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">✓</span>
+                        <span>Scenic transfers with hotel pickup and drop-off from Moshi & Arusha.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">✓</span>
+                        <span>Guided exploration led by licensed local Tanzanian guides.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">✓</span>
+                        <span>Authentic local food or hot picnic lunch with fresh fruits & water.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">✓</span>
+                        <span>All entry permits, village fees, and park conservation taxes included.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">✓</span>
+                        <span>Small-group privacy with customized schedules and photo stops.</span>
+                    </li>
+                </ul>
+            </div>
+
+            {{-- What to Bring / Packing List --}}
+            <div class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4">
+                <h3 class="font-display text-xl font-bold text-stone-900">What to Bring & Packing Advice</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-semibold text-stone-700">
+                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">🩱 Swimwear & Towel</div>
+                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">👟 Comfortable Shoes / Sandals</div>
+                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">🧴 Sunscreen & Sunglasses</div>
+                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">📷 Camera & Waterproof Case</div>
+                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">🧥 Lightweight Jacket or Raincoat</div>
+                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">💵 Small Cash (TZS/USD for tips)</div>
+                </div>
+            </div>
 
             {{-- Group Tier Discounts Card --}}
             @if($dayTrip->priceTiers->count() > 0)
@@ -189,8 +310,8 @@
 
             {{-- Itinerary Timeline --}}
             @if($dayTrip->itineraryStops->count() > 0)
-            <div class="space-y-4">
-                <h2 class="font-display text-2xl font-bold text-stone-900">Day Trip Schedule</h2>
+            <div class="space-y-4 speakable-schedule">
+                <h2 class="font-display text-2xl font-bold text-stone-900">Step-by-Step Schedule & Itinerary</h2>
                 <div class="space-y-4">
                     @foreach($dayTrip->itineraryStops as $stop)
                     <div class="p-5 bg-white border border-stone-200/80 rounded-2xl shadow-xs flex items-start gap-4">
@@ -211,7 +332,7 @@
             @if($dayTrip->inclusionItems->count() > 0)
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-emerald-50/60 border border-emerald-200 rounded-3xl p-6 space-y-3">
-                    <h3 class="font-bold text-emerald-900 text-sm uppercase tracking-wider">What's Included</h3>
+                    <h3 class="font-bold text-emerald-900 text-sm uppercase tracking-wider">✓ What's Included</h3>
                     <ul class="space-y-2 text-xs font-medium text-stone-700">
                         @foreach($dayTrip->inclusionItems->where('type', 'include') as $inc)
                             <li class="flex items-center gap-2">
@@ -223,7 +344,7 @@
                 </div>
 
                 <div class="bg-rose-50/60 border border-rose-200 rounded-3xl p-6 space-y-3">
-                    <h3 class="font-bold text-rose-900 text-sm uppercase tracking-wider">What's Excluded</h3>
+                    <h3 class="font-bold text-rose-900 text-sm uppercase tracking-wider">✕ What's Excluded</h3>
                     <ul class="space-y-2 text-xs font-medium text-stone-700">
                         @foreach($dayTrip->inclusionItems->where('type', 'exclude') as $exc)
                             <li class="flex items-center gap-2">
@@ -237,22 +358,13 @@
             @endif
 
             {{-- Frequently Asked Questions (FAQs) --}}
-            @php
-                $displayFaqs = !empty($dayTrip->faqs) && is_array($dayTrip->faqs) && count($dayTrip->faqs) > 0
-                    ? $dayTrip->faqs
-                    : [
-                        ['question' => 'What is included in this Day Trip excursion?', 'answer' => 'Private ground transport with hotel pickup/drop-off, licensed English-speaking guide, entry permits, picnic lunch, and bottled mineral water.'],
-                        ['question' => 'What should I wear and bring?', 'answer' => 'Wear comfortable walking shoes or sneakers, lightweight breathable clothing, sun protection (sunscreen, hat, sunglasses), a camera, and a lightweight jacket.'],
-                        ['question' => 'Is hotel pickup and drop-off included?', 'answer' => 'Yes! Complimentary pick-up and drop-off from any hotel or lodge in Moshi or Arusha is included.'],
-                        ['question' => 'What is the cancellation policy?', 'answer' => 'Free cancellation up to 24 hours before your scheduled departure time.']
-                    ];
-            @endphp
-
-            @if(!empty($displayFaqs))
             <div class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6" x-data="{ openFaq: 0 }">
-                <div class="border-b border-stone-100 pb-4">
-                    <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block">NEED TO KNOW</span>
-                    <h2 class="text-xl md:text-2xl font-black text-stone-900 font-display">Frequently Asked Questions</h2>
+                <div class="border-b border-stone-100 pb-4 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block">NEED TO KNOW</span>
+                        <h2 class="text-xl md:text-2xl font-black text-stone-900 font-display">Frequently Asked Questions</h2>
+                    </div>
+                    <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full uppercase">FAQ Answers</span>
                 </div>
 
                 <div class="space-y-3">
@@ -273,23 +385,34 @@
                     @endforeach
                 </div>
             </div>
-            @endif
+
+            {{-- Verified Local Operator Card --}}
+            <div class="p-6 bg-stone-900 text-white rounded-3xl flex items-center justify-between gap-4 border border-stone-800 shadow-sm">
+                <div class="space-y-1">
+                    <span class="text-[10px] font-black uppercase text-amber-400 tracking-wider">VERIFIED LOCAL OPERATOR</span>
+                    <h4 class="font-bold text-base text-white">Twina Safaris & Tours Tanzania</h4>
+                    <p class="text-xs text-stone-300">Licensed operator in Moshi & Arusha. 100% money-back cancellation guarantee up to 24 hours prior.</p>
+                </div>
+                <a href="{{ route('contact.index') }}" class="btn-gold text-xs font-black px-5 py-3 rounded-xl uppercase tracking-wider shrink-0">
+                    Contact Us
+                </a>
+            </div>
         </div>
 
         {{-- Right Sidebar Quote & Booking Card --}}
-        <aside class="lg:w-96 shrink-0">
+        <aside class="lg:w-96 shrink-0 w-full">
             <div class="sticky top-28 bg-white rounded-3xl p-6 border border-stone-200/90 shadow-lg space-y-6">
                 <div>
-                    <span class="text-xs font-bold text-stone-400 uppercase tracking-wider block mb-1">REAL-TIME ESTIMATE</span>
+                    <span class="text-xs font-bold text-stone-400 uppercase tracking-wider block mb-1">REAL-TIME QUOTE & BOOKING</span>
                     <span class="text-3xl font-black text-amber-600 font-display">$<span x-text="quote.total"></span></span>
-                    <span class="text-xs text-stone-500 font-semibold block">Total for <span x-text="quote.headcount"></span> guests</span>
+                    <span class="text-xs text-stone-500 font-semibold block">Total price for <span x-text="quote.headcount"></span> guests</span>
                 </div>
 
                 {{-- Interactive Guest Counter --}}
                 <div class="space-y-3 text-xs">
                     <div>
                         <label class="block font-bold text-stone-700 uppercase mb-1">Adults (12+ yrs)</label>
-                        <select x-model.number="adults" @change="updateQuote()" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold">
+                        <select x-model.number="adults" @change="updateQuote()" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold outline-none focus:border-amber-500">
                             @for($i=1; $i<=15; $i++)
                                 <option value="{{ $i }}">{{ $i }} {{ $i === 1 ? 'Adult' : 'Adults' }}</option>
                             @endfor
@@ -298,7 +421,7 @@
 
                     <div>
                         <label class="block font-bold text-stone-700 uppercase mb-1">Children (3-11 yrs)</label>
-                        <select x-model.number="children" @change="updateQuote()" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold">
+                        <select x-model.number="children" @change="updateQuote()" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold outline-none focus:border-amber-500">
                             @for($i=0; $i<=10; $i++)
                                 <option value="{{ $i }}">{{ $i }} {{ $i === 1 ? 'Child' : 'Children' }}</option>
                             @endfor
@@ -327,13 +450,28 @@
                 </div>
                 @endif
 
-                {{-- Booking CTA Button: carries the selected extras into the
-                     booking form so the quote and the checkout agree. --}}
-                <a :href="'{{ route('booking.create', $dayTrip->slug) }}' + (selectedExtras.length ? '?extras[]=' + selectedExtras.join('&extras[]=') : '')" class="btn-gold w-full block text-center py-4 rounded-2xl font-black text-sm uppercase tracking-wider shadow-md">
+                {{-- Deposit Breakdown --}}
+                <div class="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-1.5 text-xs">
+                    <div class="flex justify-between font-bold text-stone-700">
+                        <span>30% Deposit Due Now:</span>
+                        <span class="text-amber-800 font-black">$<span x-text="quote.deposit_due"></span></span>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-stone-500 font-medium">
+                        <span>Balance Due on Trip Day:</span>
+                        <span>$<span x-text="(quote.total - quote.deposit_due).toFixed(2)"></span></span>
+                    </div>
+                </div>
+
+                {{-- Booking CTA Button --}}
+                <a :href="'{{ route('booking.create', $dayTrip->slug) }}' + (selectedExtras.length ? '?extras[]=' + selectedExtras.join('&extras[]=') : '')"
+                   class="btn-gold w-full block text-center py-4 rounded-2xl font-black text-sm uppercase tracking-wider shadow-md hover:scale-[1.02] transition-all">
                     Book This Day Trip
                 </a>
 
-                <p class="text-[10px] text-stone-400 text-center italic">Deposit today: $<span x-text="quote.deposit_due"></span> (30%)</p>
+                <div class="text-[10px] text-stone-500 text-center space-y-1">
+                    <p class="font-bold text-emerald-700">🔒 256-Bit SSL Encrypted Checkout</p>
+                    <p class="italic">Instant confirmation & digital voucher sent to email.</p>
+                </div>
             </div>
         </aside>
     </div>

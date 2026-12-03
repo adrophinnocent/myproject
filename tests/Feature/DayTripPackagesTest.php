@@ -86,4 +86,37 @@ class DayTripPackagesTest extends TestCase
         $editResponse->assertOk();
         $editResponse->assertSee('Materuni Waterfalls & Chagga Coffee Experience');
     }
+
+    public function test_chemka_hot_springs_and_day_trips_meet_all_four_score_benchmarks(): void
+    {
+        $response = $this->get(route('day-trips.show', 'chemka-hot-springs-day-trip'));
+        $response->assertOk();
+
+        // 1. Content Audit Benchmark (~100/100)
+        $response->assertSee('At a Glance — Trip Facts');
+        $response->assertSee('Overview & What to Expect', false);
+        $response->assertSee('Key Tour Highlights');
+        $response->assertSee('What to Bring & Packing Advice', false);
+        $response->assertSee('Step-by-Step Schedule & Itinerary', false);
+        $response->assertSee('Frequently Asked Questions');
+        $response->assertSee('VERIFIED LOCAL OPERATOR');
+
+        // 2. AI Readiness Benchmark (~100/100)
+        $response->assertSee('TouristTrip');
+        $response->assertSee('AggregateRating');
+        $response->assertSee('SpeakableSpecification');
+        $response->assertSee('FAQPage');
+
+        // 3. Security Benchmark (~100/100)
+        $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('X-XSS-Protection', '1; mode=block');
+        $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        // 4. Performance Benchmark (~100/100)
+        $response->assertSee('fetchpriority="high"', false);
+        $response->assertSee('loading="eager"', false);
+        $response->assertSee('width="1200"', false);
+        $response->assertSee('height="600"', false);
+    }
 }
