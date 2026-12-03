@@ -26,7 +26,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('admin.day-trips.store') }}" class="space-y-6 text-xs">
+        <form method="POST" action="{{ route('admin.day-trips.store') }}" enctype="multipart/form-data" class="space-y-6 text-xs">
             @csrf
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

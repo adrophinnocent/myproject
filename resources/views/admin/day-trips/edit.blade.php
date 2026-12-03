@@ -135,7 +135,7 @@
     </div>
 
     {{-- Main Editor Form --}}
-    <form method="POST" action="{{ route('admin.day-trips.update', $tour) }}" id="day-trip-form" class="space-y-6">
+    <form method="POST" action="{{ route('admin.day-trips.update', $tour) }}" enctype="multipart/form-data" id="day-trip-form" class="space-y-6">
         @csrf
         @method('PUT')
 
@@ -629,19 +629,39 @@
                 </div>
             </div>
 
-            <div>
-                <label class="block font-bold text-stone-700 uppercase tracking-wider mb-2">Featured Cover Image URL *</label>
-                <input type="text" name="featured_image" value="{{ old('featured_image', $tour->featured_image) }}" required placeholder="https://..." class="w-full bg-stone-50 border border-stone-300 rounded-xl p-3 font-mono text-xs outline-none focus:border-amber-500">
-            </div>
+            {{-- Featured Cover Image Section --}}
+            <div class="p-5 bg-stone-50/80 rounded-2xl border border-stone-200 space-y-4">
+                <span class="block font-bold text-stone-900 uppercase tracking-wider text-xs">Featured Cover Image *</span>
 
-            @if($tour->featured_image)
-            <div class="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-2">
-                <span class="block text-[10px] font-bold text-stone-500 uppercase">Cover Image Preview:</span>
-                <div class="w-full h-56 rounded-xl overflow-hidden bg-stone-900 border border-stone-200">
-                    <img src="{{ $tour->featured_image }}" class="w-full h-full object-cover">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {{-- Option A: Direct File Upload --}}
+                    <div class="p-4 bg-white rounded-xl border border-stone-200 space-y-2">
+                        <label class="block font-bold text-stone-700 text-[11px] uppercase">Option 1: Upload Image File</label>
+                        <input type="file" name="featured_image_upload" accept="image/*" class="w-full text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-900 hover:file:bg-amber-200 cursor-pointer">
+                        <p class="text-[10px] text-stone-400">JPG, PNG or WebP up to 10MB.</p>
+                    </div>
+
+                    {{-- Option B: Media Library / Image URL --}}
+                    <div class="p-4 bg-white rounded-xl border border-stone-200 space-y-2">
+                        <label class="block font-bold text-stone-700 text-[11px] uppercase">Option 2: Choose from Media Library or URL</label>
+                        <div class="flex gap-2">
+                            <input type="text" name="featured_image" id="featured_image_path" value="{{ old('featured_image', $tour->featured_image) }}" placeholder="e.g. tours/materuni.jpg or https://..." class="flex-1 bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-amber-500">
+                            <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-media-picker', {detail: {targetId: 'featured_image_path', previewId: 'featured-image-preview'}}))" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-xl font-bold text-[10px] uppercase tracking-wider transition-all shrink-0">
+                                Media Library
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-stone-400">Select an existing photo from the site library or enter an image path.</p>
+                    </div>
+                </div>
+
+                {{-- Live Preview --}}
+                <div class="space-y-2 pt-2 border-t border-stone-200">
+                    <span class="block text-[10px] font-bold text-stone-500 uppercase">Cover Image Preview:</span>
+                    <div class="w-full h-56 rounded-xl overflow-hidden bg-stone-900 border border-stone-200">
+                        <img id="featured-image-preview" src="{{ $tour->featured_image_url }}" class="w-full h-full object-cover">
+                    </div>
                 </div>
             </div>
-            @endif
 
             <div class="pt-6 border-t border-stone-100 flex justify-between items-center">
                 <button type="button" @click="prevStep('seo')" class="px-5 py-3 border border-stone-300 text-stone-700 rounded-xl font-bold">← Previous Step</button>

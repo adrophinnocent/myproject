@@ -100,4 +100,36 @@ class AdminSeoAndDayTripFixTest extends TestCase
         $editPage->assertOk();
         $editPage->assertSee('Chemka Hot Springs Day Trip Moshi');
     }
+
+    public function test_admin_can_upload_day_trip_cover_image_file(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = Category::create(['name' => 'Day Trips', 'slug' => 'day-trips-'.Str::lower(Str::random(6))]);
+
+        $tour = Tour::create([
+            'title' => 'Moshi Walking Tour',
+            'slug' => 'moshi-walking-tour-'.Str::lower(Str::random(6)),
+            'tour_type_enum' => 'day_trip',
+            'tour_type' => 'day_trip',
+            'category_id' => $category->id,
+            'price' => 50.00,
+            'duration_days' => 1,
+            'is_published' => true,
+        ]);
+
+        $file = \Illuminate\Http\UploadedFile::fake()->image('moshi_cover.jpg', 1200, 800);
+
+        $response = $this->actingAs($admin)->put(route('admin.day-trips.update', $tour->id), [
+            'title' => 'Moshi Walking Tour',
+            'slug' => $tour->slug,
+            'price' => 50.00,
+            'featured_image_upload' => $file,
+        ]);
+
+        $response->assertRedirect();
+        $tour->refresh();
+        $this->assertNotNull($tour->featured_image);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($tour->featured_image);
+    }
 }

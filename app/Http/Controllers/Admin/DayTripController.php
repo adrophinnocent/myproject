@@ -121,6 +121,7 @@ class DayTripController extends Controller
             'meta_description' => 'nullable|string|max:500',
             'meta_keywords' => 'nullable|string',
             'featured_image' => 'nullable|string',
+            'featured_image_upload' => 'nullable|image|max:10240',
         ]);
 
         $validated['confirmation_mode'] = $request->input('confirmation_mode') ?? 'instant';
@@ -139,7 +140,9 @@ class DayTripController extends Controller
             }
         }
 
-        if ($request->filled('featured_image')) {
+        if ($request->hasFile('featured_image_upload')) {
+            $validatedData['featured_image'] = $request->file('featured_image_upload')->store('tours', 'public');
+        } elseif ($request->filled('featured_image')) {
             $imgPath = (string) $request->input('featured_image');
             if (str_contains($imgPath, '/storage/')) {
                 $imgPath = Str::after($imgPath, '/storage/');
@@ -265,6 +268,7 @@ class DayTripController extends Controller
             'meta_description' => 'nullable|string|max:500',
             'meta_keywords' => 'nullable|string',
             'featured_image' => 'nullable|string',
+            'featured_image_upload' => 'nullable|image|max:10240',
         ]);
 
         $validated['slug'] = Str::slug($request->input('slug') ?: ($validated['title'] ?? $tour->title));
@@ -276,7 +280,12 @@ class DayTripController extends Controller
             }
         }
 
-        if ($request->filled('featured_image')) {
+        if ($request->hasFile('featured_image_upload')) {
+            if ($tour->featured_image && ! str_contains($tour->featured_image, 'media/')) {
+                Storage::disk('public')->delete($tour->featured_image);
+            }
+            $validatedData['featured_image'] = $request->file('featured_image_upload')->store('tours', 'public');
+        } elseif ($request->filled('featured_image')) {
             $imgPath = (string) $request->input('featured_image');
             if (str_contains($imgPath, '/storage/')) {
                 $imgPath = Str::after($imgPath, '/storage/');
