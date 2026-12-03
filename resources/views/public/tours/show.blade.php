@@ -204,7 +204,10 @@
     // into checkout, no matter which booking CTA the visitor uses.
     $rawAccOptions = is_array($tour->accommodation_options) ? $tour->accommodation_options : [];
     $activeAccOptions = array_values(array_filter($rawAccOptions, function ($opt) {
-        return is_array($opt) && (! isset($opt['is_active']) || ! empty($opt['is_active'])) && ! empty($opt['name']);
+        return is_array($opt)
+            && (! isset($opt['is_active']) || ! empty($opt['is_active']))
+            && ! empty($opt['name'])
+            && (float) ($opt['price'] ?? 0) > 0;
     }));
 
     $englishTierNames = [
@@ -298,7 +301,7 @@
                     <span x-text="saved ? 'Saved' : 'Save'">{{ __('Save') }}</span>
                 </button>
                 <div class="text-right ml-1">
-                    <span id="displayed-tour-price" class="text-2xl md:text-3xl font-black text-amber-600 leading-none">{{ $defaultAccOption ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : $tour->display_price_formatted }}</span>
+                    <span id="displayed-tour-price" class="text-2xl md:text-3xl font-black text-amber-600 leading-none">{{ $defaultAccOption && (float)($defaultAccOption['price'] ?? 0) > 0 ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : $tour->display_price_formatted }}</span>
                     <span class="text-[10px] uppercase font-bold text-stone-400 tracking-wider block mt-0.5">{{ __('FROM') }} {{ \App\Helpers\Currency::current() }}</span>
                     <span class="text-[9px] font-bold text-emerald-700 tracking-wide block mt-1">
                         {{ __(':percent% deposit today · balance :days days before departure', ['percent' => (int) \App\Models\Booking::DEPOSIT_PERCENTAGE, 'days' => \App\Models\Booking::BALANCE_DUE_DAYS_BEFORE_DEPARTURE]) }}
@@ -538,11 +541,17 @@
                      maximumFractionDigits: this.decimals
                  });
              },
+             get baseTourPrice() {
+                 return {{ (float) ($tour->price ?? 0) }};
+             },
              get selectedTier() {
                  return (this.tiers || []).find(o => String(o.id) === String(this.selectedTierId)) || null;
              },
              get currentTotalUsd() {
-                 return this.selectedTier ? parseFloat(this.selectedTier.price || 0) : 0;
+                 if (this.selectedTier && parseFloat(this.selectedTier.price) > 0) {
+                     return parseFloat(this.selectedTier.price);
+                 }
+                 return this.baseTourPrice;
              },
              get bookHref() {
                  return '{{ route('booking.create', $tour->slug) }}?tier=' + encodeURIComponent(this.selectedTierId);
@@ -827,7 +836,7 @@
 
                     <div class="sm:text-right shrink-0">
                         <span class="text-xs text-stone-400 block uppercase font-bold">{{ __('Selected Tier Price') }}</span>
-                        <span class="text-2xl md:text-3xl font-black text-amber-600 font-display" x-text="tierLabel(currentTotalUsd)">{{ $defaultAccOption ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : '' }}</span>
+                        <span class="text-2xl md:text-3xl font-black text-amber-600 font-display" x-text="tierLabel(currentTotalUsd)">{{ $defaultAccOption && (float) ($defaultAccOption['price'] ?? 0) > 0 ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : $tour->display_price_formatted }}</span>
                     </div>
                 </div>
 
@@ -887,7 +896,7 @@
 
                                 {{-- Price --}}
                                 <td class="p-3.5 text-right font-black text-amber-600 text-sm sm:text-base whitespace-nowrap">
-                                    ${{ number_format($ao['price']) }}
+                                    ${{ number_format((float) (($ao['price'] ?? 0) > 0 ? $ao['price'] : $tour->price)) }}
                                 </td>
 
                                 {{-- Day Columns --}}
@@ -912,7 +921,7 @@
                 <div class="mt-6 p-4 rounded-2xl bg-stone-100 border border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div>
                         <span class="text-xs text-stone-500 font-medium">Selected Package Tier:</span>
-                        <span class="font-black text-stone-900 text-sm sm:text-base ml-1" x-text="selectedTier ? selectedTier.name + ' (' + tierLabel(selectedTier.price) + ')' : ''">{{ $defaultAccOption ? $defaultAccOption['name'].' ('.\App\Helpers\Currency::format((float) $defaultAccOption['price']).')' : '' }}</span>
+                        <span class="font-black text-stone-900 text-sm sm:text-base ml-1" x-text="selectedTier ? selectedTier.name + ' (' + tierLabel(currentTotalUsd) + ')' : ''">{{ $defaultAccOption && (float) ($defaultAccOption['price'] ?? 0) > 0 ? $defaultAccOption['name'].' ('.\App\Helpers\Currency::format((float) $defaultAccOption['price']).')' : $tour->display_price_formatted }}</span>
                     </div>
                     <a :href="bookHref" href="{{ route('booking.create', $tour->slug) }}{{ $defaultSelectedId ? '?tier='.urlencode($defaultSelectedId) : '' }}"
                        class="w-full sm:w-auto bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-black px-8 py-3.5 rounded-xl text-xs uppercase tracking-widest shadow-md transition-all text-center hover:scale-105">
@@ -1824,7 +1833,7 @@ aria-modal="true" role="dialog">
     <div class="flex justify-between items-center gap-4 max-w-lg mx-auto">
         <div>
             <p class="text-[10px] text-gray-400 font-black uppercase tracking-widest">{{ __('From') }}</p>
-            <p id="mobile-tour-price" class="text-xl font-black text-gold-600 leading-none">{{ $defaultAccOption ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : $tour->formatted_price }}</p>
+            <p id="mobile-tour-price" class="text-xl font-black text-gold-600 leading-none">{{ $defaultAccOption && (float) ($defaultAccOption['price'] ?? 0) > 0 ? \App\Helpers\Currency::format((float) $defaultAccOption['price']) : $tour->display_price_formatted }}</p>
         </div>
         <a id="mobile-book-link" href="{{ route('booking.create', $tour->slug) }}{{ $defaultSelectedId ? '?tier='.urlencode($defaultSelectedId) : '' }}" class="flex-1 btn-gold py-4 rounded-2xl font-black uppercase text-xs tracking-widest shadow-lg">
             {{ __('Start Booking This Safari') }}
