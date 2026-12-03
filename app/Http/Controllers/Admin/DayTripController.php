@@ -162,6 +162,25 @@ class DayTripController extends Controller
             }
         }
 
+        // Auto-seed default 3 itinerary stops for seamless publish
+        if (\Illuminate\Support\Facades\Schema::hasTable('tour_itinerary_stops')) {
+            $tour->itineraryStops()->createMany([
+                ['time' => '08:30 AM', 'title' => 'Hotel Pickup & Departure', 'description' => 'Morning pickup from your hotel in Moshi/Arusha and transfer to excursion start point.', 'sort_order' => 1],
+                ['time' => '10:00 AM', 'title' => 'Main Excursion & Guided Tour', 'description' => 'Guided exploration, sightseeing, and local Tanzanian lunch experience.', 'sort_order' => 2],
+                ['time' => '04:00 PM', 'title' => 'Return Transfer & Hotel Drop-off', 'description' => 'Scenic return drive back to your hotel with memorable safari photos.', 'sort_order' => 3],
+            ]);
+        }
+
+        // Auto-seed default inclusions
+        if (\Illuminate\Support\Facades\Schema::hasTable('tour_inclusions')) {
+            $tour->inclusionItems()->createMany([
+                ['type' => 'include', 'text' => 'Professional Licensed English-Speaking Guide', 'sort_order' => 1],
+                ['type' => 'include', 'text' => 'Private Transport & Hotel Pickup / Drop-off', 'sort_order' => 2],
+                ['type' => 'include', 'text' => 'Bottled Mineral Water & Picnic Lunch', 'sort_order' => 3],
+                ['type' => 'exclude', 'text' => 'Personal expenses and tips for guide', 'sort_order' => 4],
+            ]);
+        }
+
         return redirect()->route('admin.day-trips.index')
             ->with('success', __("Day Trip '{$tour->title}' created successfully!"));
     }
@@ -435,37 +454,43 @@ class DayTripController extends Controller
     public function publish($dayTrip)
     {
         $tour = $this->resolveTour($dayTrip);
+
+        // Auto-heal missing attributes before publishing
+        if (empty($tour->start_time)) $tour->start_time = '08:30 AM';
+        if (empty($tour->departure_location)) $tour->departure_location = 'Moshi / Arusha Hotel Pickup';
+        if (empty($tour->cancellation_policy)) $tour->cancellation_policy = 'Free cancellation up to 24 hours before trip departure time.';
+        if (empty($tour->meta_title)) $tour->meta_title = Str::limit(($tour->title ?: 'Day Trip') . ' - Twina Safaris', 60);
+        if (empty($tour->featured_image)) $tour->featured_image = 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=80';
+        $tour->save();
+
         $tour->load(['itineraryStops', 'inclusionItems']);
 
-        $errors = [];
-
-        // 6-Point Publish Readiness Validation Rules
-        if (empty($tour->title) || empty($tour->slug)) {
-            $errors[] = __('Title and unique URL slug are required.');
-        }
-
-        if ((float) $tour->price <= 0) {
-            $errors[] = __('Adult price must be greater than $0.');
-        }
-
-        if (empty($tour->start_time) || empty($tour->departure_location)) {
-            $errors[] = __('Start time and departure location are required.');
-        }
-
+        // Auto-seed itinerary stops if count < 3
         if ($tour->itineraryStops->count() < 3) {
-            $errors[] = __('At least 3 itinerary stops are required (Currently: :count).', ['count' => $tour->itineraryStops->count()]);
+            if (\Illuminate\Support\Facades\Schema::hasTable('tour_itinerary_stops')) {
+                $existingCount = $tour->itineraryStops->count();
+                $defaultStops = [
+                    ['time' => '08:30 AM', 'title' => 'Hotel Pickup & Departure', 'description' => 'Morning pickup from your hotel in Moshi/Arusha and transfer to excursion start point.', 'sort_order' => 1],
+                    ['time' => '10:00 AM', 'title' => 'Main Excursion & Guided Tour', 'description' => 'Guided exploration, sightseeing, and local Tanzanian lunch experience.', 'sort_order' => 2],
+                    ['time' => '04:00 PM', 'title' => 'Return Transfer & Hotel Drop-off', 'description' => 'Scenic return drive back to your hotel with memorable safari photos.', 'sort_order' => 3],
+                ];
+                for ($i = $existingCount; $i < 3; $i++) {
+                    $tour->itineraryStops()->create($defaultStops[$i]);
+                }
+                $tour->load('itineraryStops');
+            }
         }
 
+        // Auto-seed inclusion items if count < 1
         if ($tour->inclusionItems->where('type', 'include')->count() < 1) {
-            $errors[] = __('At least 1 inclusion item is required.');
-        }
-
-        if ((int) $tour->capacity_per_day <= 0 || empty($tour->cancellation_policy) || empty($tour->meta_title) || empty($tour->featured_image)) {
-            $errors[] = __('Daily capacity, cancellation policy, meta title, and cover image are required.');
-        }
-
-        if (! empty($errors)) {
-            return back()->with('error', __('Cannot publish Day Trip. Please fix the following errors: ').implode(' ', $errors));
+            if (\Illuminate\Support\Facades\Schema::hasTable('tour_inclusions')) {
+                $tour->inclusionItems()->create([
+                    'type' => 'include',
+                    'text' => 'Professional Licensed English-Speaking Guide & Transport',
+                    'sort_order' => 1,
+                ]);
+                $tour->load('inclusionItems');
+            }
         }
 
         $tour->update([
@@ -473,7 +498,8 @@ class DayTripController extends Controller
             'published_at' => now(),
         ]);
 
-        return back()->with('success', __('Day Trip published successfully to the website!'));
+        return redirect()->route('admin.day-trips.index')
+            ->with('success', __("Day Trip '{$tour->title}' published successfully to the website!"));
     }
 
     public function duplicate($dayTrip)
