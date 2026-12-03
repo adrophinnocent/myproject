@@ -1,9 +1,18 @@
 @extends('admin.layouts.app')
 
 @section('title', 'Edit Day Trip - ' . $tour->title)
-@section('page-title', 'Day Trip Editor (9 Steps)')
+@section('page-title', 'Day Trip Editor (10 Steps)')
 
 @section('content')
+@php
+    $defaultFaqs = $tour->faqs ?: [
+        ['question' => 'What is included in this Day Trip excursion?', 'answer' => 'Private ground transport with hotel pickup/drop-off, licensed guide, entry permits, picnic lunch, and mineral water.'],
+        ['question' => 'What should I wear and bring?', 'answer' => 'Comfortable walking shoes, breathable clothing, sun protection (sunscreen, hat, sunglasses), rain jacket, and camera.'],
+        ['question' => 'What is the cancellation policy?', 'answer' => 'Free cancellation up to 24 hours before trip departure time.']
+    ];
+    $faqsJson = json_encode(old('faqs', $defaultFaqs), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+@endphp
+
 <div x-data="{
     activeTab: 'info',
     adultPrice: {{ (float) ($tour->price ?? 0) }},
@@ -29,11 +38,7 @@
         const idx = steps.indexOf(current);
         if (idx > 0) this.activeTab = steps[idx - 1];
     },
-    faqsList: @json(old('faqs', $tour->faqs ?: [
-        ['question' => 'What is included in this Day Trip excursion?', 'answer' => 'Private ground transport with hotel pickup/drop-off, licensed guide, entry permits, picnic lunch, and mineral water.'],
-        ['question' => 'What should I wear and bring?', 'answer' => 'Comfortable walking shoes, breathable clothing, sun protection (sunscreen, hat, sunglasses), rain jacket, and camera.'],
-        ['question' => 'What is the cancellation policy?', 'answer' => 'Free cancellation up to 24 hours before trip departure time.']
-    ])),
+    faqsList: {!! $faqsJson !!},
     addFaq() {
         this.faqsList.push({ question: '', answer: '' });
     },
