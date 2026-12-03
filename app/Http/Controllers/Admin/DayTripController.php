@@ -314,6 +314,36 @@ class DayTripController extends Controller
 
         // Sync Extras / Add-ons
         if ($request->has('extras_list')) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('tour_extras')) {
+                    \Illuminate\Support\Facades\Schema::table('tour_extras', function ($table) {
+                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'description')) {
+                            $table->text('description')->nullable();
+                        }
+                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'duration')) {
+                            $table->string('duration', 100)->nullable();
+                        }
+                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'image')) {
+                            $table->string('image', 2048)->nullable();
+                        }
+                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'inclusions')) {
+                            $table->json('inclusions')->nullable();
+                        }
+                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'child_pricing_mode')) {
+                            $table->string('child_pricing_mode', 20)->default('inherit');
+                        }
+                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'child_price')) {
+                            $table->decimal('child_price', 10, 2)->default(0.00);
+                        }
+                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'sort_order')) {
+                            $table->integer('sort_order')->default(0);
+                        }
+                    });
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Auto-adding tour_extras columns failed: ' . $e->getMessage());
+            }
+
             $tour->extraAddons()->delete();
             foreach ((array) $request->input('extras_list') as $ext) {
                 if (! empty($ext['name']) && isset($ext['price'])) {
@@ -321,7 +351,7 @@ class DayTripController extends Controller
                         ? $ext['child_pricing_mode']
                         : 'inherit';
 
-                    $tour->extraAddons()->create([
+                    $possibleData = [
                         'name' => $ext['name'],
                         'description' => $ext['description'] ?? null,
                         'duration' => $ext['duration'] ?? null,
@@ -332,7 +362,16 @@ class DayTripController extends Controller
                         'child_price' => max(0, (float) ($ext['child_price'] ?? 0)),
                         'max_qty' => max(1, (int) ($ext['max_qty'] ?? 10)),
                         'is_active' => ! empty($ext['is_active']),
-                    ]);
+                    ];
+
+                    $extraData = [];
+                    foreach ($possibleData as $k => $v) {
+                        if (\Illuminate\Support\Facades\Schema::hasColumn('tour_extras', $k)) {
+                            $extraData[$k] = $v;
+                        }
+                    }
+
+                    $tour->extraAddons()->create($extraData);
                 }
             }
         }

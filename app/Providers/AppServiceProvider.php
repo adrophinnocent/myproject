@@ -202,11 +202,42 @@ class AppServiceProvider extends ServiceProvider
                     $table->id();
                     $table->unsignedBigInteger('tour_id');
                     $table->string('name');
+                    $table->text('description')->nullable();
+                    $table->string('duration', 100)->nullable();
+                    $table->string('image', 2048)->nullable();
+                    $table->json('inclusions')->nullable();
                     $table->decimal('price', 10, 2)->default(0.00);
                     $table->string('price_type', 20)->default('per_person');
+                    $table->string('child_pricing_mode', 20)->default('inherit');
+                    $table->decimal('child_price', 10, 2)->default(0.00);
                     $table->integer('max_qty')->default(10);
                     $table->boolean('is_active')->default(true);
+                    $table->integer('sort_order')->default(0);
                     $table->timestamps();
+                });
+            } else {
+                Schema::table('tour_extras', function ($table) {
+                    if (! Schema::hasColumn('tour_extras', 'description')) {
+                        $table->text('description')->nullable()->after('name');
+                    }
+                    if (! Schema::hasColumn('tour_extras', 'duration')) {
+                        $table->string('duration', 100)->nullable()->after('description');
+                    }
+                    if (! Schema::hasColumn('tour_extras', 'image')) {
+                        $table->string('image', 2048)->nullable()->after('duration');
+                    }
+                    if (! Schema::hasColumn('tour_extras', 'inclusions')) {
+                        $table->json('inclusions')->nullable()->after('image');
+                    }
+                    if (! Schema::hasColumn('tour_extras', 'child_pricing_mode')) {
+                        $table->string('child_pricing_mode', 20)->default('inherit')->after('price_type');
+                    }
+                    if (! Schema::hasColumn('tour_extras', 'child_price')) {
+                        $table->decimal('child_price', 10, 2)->default(0.00)->after('child_pricing_mode');
+                    }
+                    if (! Schema::hasColumn('tour_extras', 'sort_order')) {
+                        $table->integer('sort_order')->default(0)->after('is_active');
+                    }
                 });
             }
 
