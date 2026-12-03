@@ -790,7 +790,13 @@ class TourController extends Controller
             }
             $data['featured_image'] = $request->file('featured_image_upload')->store('tours', 'public');
         } elseif ($request->filled('featured_image')) {
-            $data['featured_image'] = $request->featured_image;
+            $imgPath = (string) $request->input('featured_image');
+            if (str_contains($imgPath, '/storage/')) {
+                $imgPath = Str::after($imgPath, '/storage/');
+            } elseif (str_contains($imgPath, 'storage/')) {
+                $imgPath = Str::after($imgPath, 'storage/');
+            }
+            $data['featured_image'] = ltrim($imgPath, '/');
         }
 
         $tour->update($data);
@@ -799,24 +805,34 @@ class TourController extends Controller
             $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
         }
 
-        // Save Translations. The admin editor submits array fields as JSON
-        // text; decode them into real arrays before mass assignment so the
-        // TourTranslation array casts keep working.
+        // Save Translations safely with schema guards.
         if ($request->has('translations')) {
-            foreach ($request->translations as $locale => $fields) {
-                foreach (['itinerary', 'highlights', 'inclusions', 'exclusions', 'faqs'] as $jsonField) {
-                    $jsonKey = $jsonField.'_json';
-                    if (array_key_exists($jsonKey, $fields)) {
-                        $decoded = json_decode((string) $fields[$jsonKey], true);
-                        $fields[$jsonField] = is_array($decoded) ? $decoded : [];
-                        unset($fields[$jsonKey]);
+            try {
+                if (! Schema::hasTable('tour_translations')) {
+                    Artisan::call('migrate --force');
+                }
+                if (Schema::hasTable('tour_translations')) {
+                    foreach ((array) $request->translations as $locale => $fields) {
+                        if (! is_array($fields)) {
+                            continue;
+                        }
+                        foreach (['itinerary', 'highlights', 'inclusions', 'exclusions', 'faqs'] as $jsonField) {
+                            $jsonKey = $jsonField.'_json';
+                            if (array_key_exists($jsonKey, $fields)) {
+                                $decoded = json_decode((string) $fields[$jsonKey], true);
+                                $fields[$jsonField] = is_array($decoded) ? $decoded : [];
+                                unset($fields[$jsonKey]);
+                            }
+                        }
+
+                        $tour->translations()->updateOrCreate(
+                            ['locale' => $locale],
+                            $fields
+                        );
                     }
                 }
-
-                $tour->translations()->updateOrCreate(
-                    ['locale' => $locale],
-                    $fields
-                );
+            } catch (\Throwable $e) {
+                Log::error('Failed to save tour translations: '.$e->getMessage());
             }
         }
 

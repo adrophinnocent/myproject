@@ -435,36 +435,42 @@
                 <button type="button" @click="addExtra()" class="btn-gold px-4 py-2 rounded-xl font-bold text-xs">+ Add Extra</button>
             </div>
 
-            <div class="space-y-3">
+            <div class="space-y-4">
                 <template x-for="(ext, idx) in extras" :key="idx">
-                    <div class="p-4 bg-stone-50 border border-stone-200 rounded-2xl grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
-                        <div class="md:col-span-2">
-                            <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Add-on Name *</label>
-                            <input type="text" :name="'extras_list['+idx+'][name]'" x-model="ext.name" placeholder="e.g. Hot Local Lunch Upgrade" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-bold">
+                    <div class="p-4 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                        <div class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Add-on Name *</label>
+                                <input type="text" :name="'extras_list['+idx+'][name]'" x-model="ext.name" placeholder="e.g. Hot Local Lunch Upgrade" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Adult Price (USD) *</label>
+                                <input type="number" min="0" step="0.01" :name="'extras_list['+idx+'][price]'" x-model="ext.price" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-black text-amber-800">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Child Mode</label>
+                                <select :name="'extras_list['+idx+'][child_pricing_mode]'" x-model="ext.child_pricing_mode" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-bold">
+                                    <option value="inherit">Inherit Adult Rate</option>
+                                    <option value="full">Full Price</option>
+                                    <option value="fixed">Fixed Child Rate</option>
+                                    <option value="free">Free for Children</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Child Rate (USD)</label>
+                                <input type="number" min="0" step="0.01" :name="'extras_list['+idx+'][child_price]'" x-model="ext.child_price" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-bold">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <select :name="'extras_list['+idx+'][price_type]'" x-model="ext.price_type" class="bg-white border border-stone-300 rounded-lg p-2 font-bold">
+                                    <option value="per_person">Per Person</option>
+                                    <option value="per_booking">Per Booking</option>
+                                </select>
+                                <button type="button" @click="removeExtra(idx)" class="text-rose-600 font-bold px-2">✕</button>
+                            </div>
                         </div>
                         <div>
-                            <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Adult Price (USD) *</label>
-                            <input type="number" min="0" step="0.01" :name="'extras_list['+idx+'][price]'" x-model="ext.price" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-black text-amber-800">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Child Mode</label>
-                            <select :name="'extras_list['+idx+'][child_pricing_mode]'" x-model="ext.child_pricing_mode" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-bold">
-                                <option value="inherit">Inherit Adult Rate</option>
-                                <option value="full">Full Price</option>
-                                <option value="fixed">Fixed Child Rate</option>
-                                <option value="free">Free for Children</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Child Rate (USD)</label>
-                            <input type="number" min="0" step="0.01" :name="'extras_list['+idx+'][child_price]'" x-model="ext.child_price" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-bold">
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <select :name="'extras_list['+idx+'][price_type]'" x-model="ext.price_type" class="bg-white border border-stone-300 rounded-lg p-2 font-bold">
-                                <option value="per_person">Per Person</option>
-                                <option value="per_booking">Per Booking</option>
-                            </select>
-                            <button type="button" @click="removeExtra(idx)" class="text-rose-600 font-bold px-2">✕</button>
+                            <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Add-on Description</label>
+                            <input type="text" :name="'extras_list['+idx+'][description]'" x-model="ext.description" placeholder="e.g. Includes Chagga traditional dish, fresh coffee tasting & seasonal fruits" class="w-full bg-white border border-stone-300 rounded-lg p-2 font-medium text-xs">
                         </div>
                     </div>
                 </template>

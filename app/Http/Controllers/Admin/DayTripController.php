@@ -117,8 +117,9 @@ class DayTripController extends Controller
             'cancellation_policy' => 'nullable|string',
             'refund_policy' => 'nullable|string',
             'weather_policy' => 'nullable|string',
-            'meta_title' => 'nullable|string|max:60',
-            'meta_description' => 'nullable|string|max:160',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:500',
+            'meta_keywords' => 'nullable|string',
             'featured_image' => 'nullable|string',
         ]);
 
@@ -136,6 +137,16 @@ class DayTripController extends Controller
             if (\Illuminate\Support\Facades\Schema::hasColumn('tours', $key)) {
                 $validatedData[$key] = $val;
             }
+        }
+
+        if ($request->filled('featured_image')) {
+            $imgPath = (string) $request->input('featured_image');
+            if (str_contains($imgPath, '/storage/')) {
+                $imgPath = Str::after($imgPath, '/storage/');
+            } elseif (str_contains($imgPath, 'storage/')) {
+                $imgPath = Str::after($imgPath, 'storage/');
+            }
+            $validatedData['featured_image'] = ltrim($imgPath, '/');
         }
 
         $tour = Tour::create($validatedData);
@@ -231,8 +242,8 @@ class DayTripController extends Controller
             'cancellation_policy' => 'nullable|string',
             'refund_policy' => 'nullable|string',
             'weather_policy' => 'nullable|string',
-            'meta_title' => 'nullable|string|max:60',
-            'meta_description' => 'nullable|string|max:160',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:500',
             'meta_keywords' => 'nullable|string',
             'featured_image' => 'nullable|string',
         ]);
@@ -244,6 +255,16 @@ class DayTripController extends Controller
             if (\Illuminate\Support\Facades\Schema::hasColumn('tours', $key)) {
                 $validatedData[$key] = $val;
             }
+        }
+
+        if ($request->filled('featured_image')) {
+            $imgPath = (string) $request->input('featured_image');
+            if (str_contains($imgPath, '/storage/')) {
+                $imgPath = Str::after($imgPath, '/storage/');
+            } elseif (str_contains($imgPath, 'storage/')) {
+                $imgPath = Str::after($imgPath, 'storage/');
+            }
+            $validatedData['featured_image'] = ltrim($imgPath, '/');
         }
 
         $tour->update($validatedData);
