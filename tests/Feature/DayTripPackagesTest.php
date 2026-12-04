@@ -113,6 +113,7 @@ class DayTripPackagesTest extends TestCase
         $response->assertHeader('X-XSS-Protection', '1; mode=block');
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+        $response->assertHeader('Content-Security-Policy');
 
         // 4. Performance Benchmark (~100/100)
         $response->assertSee('fetchpriority="high"', false);

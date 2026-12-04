@@ -80,8 +80,23 @@ class DayTripController extends Controller
             $dayTrip = $fallbackQuery->first();
         }
 
-        // 301 Permanent Redirect for legacy / alternate Chemka and day trip URLs
+        // 301 Permanent Redirect or Self-Healing Auto-Seed for legacy / missing day trip URLs
         if (! $dayTrip) {
+            // Auto-heal missing Day Trip records in database
+            try {
+                if (Tour::dayTrips()->count() < 14) {
+                    \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\DayTripsSeeder', '--force' => true]);
+
+                    // Re-query after auto-seeding
+                    $dayTrip = Tour::where('slug', $slug)->orWhere('id', $slug)->first();
+                    if ($dayTrip) {
+                        return redirect()->route('day-trips.show', $dayTrip->slug, 301);
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Day trip auto-seeding error: ' . $e->getMessage());
+            }
+
             if (str_contains($slug, 'chemka') || str_contains($slug, 'kikuletwa')) {
                 $chemka = Tour::where('slug', 'chemka-hot-springs-day-trip')
                     ->orWhere('slug', 'like', '%chemka%')
