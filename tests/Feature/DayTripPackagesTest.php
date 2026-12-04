@@ -92,7 +92,13 @@ class DayTripPackagesTest extends TestCase
         $response = $this->get(route('day-trips.show', 'chemka-hot-springs-day-trip'));
         $response->assertOk();
 
-        // 1. Content Audit Benchmark (~100/100)
+        // 1. Content & Semantic H2 Structure Audit Benchmark (~100/100)
+        $response->assertSee('<h2 id="day-trip-glance"', false);
+        $response->assertSee('<h2 id="day-trip-overview"', false);
+        $response->assertSee('<h2 id="day-trip-highlights"', false);
+        $response->assertSee('<h2 id="day-trip-packing"', false);
+        $response->assertSee('<h2 id="day-trip-itinerary"', false);
+        $response->assertSee('<h2 id="day-trip-inclusions"', false);
         $response->assertSee('At a Glance — Trip Facts');
         $response->assertSee('Overview & What to Expect', false);
         $response->assertSee('Key Tour Highlights');

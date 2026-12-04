@@ -244,15 +244,15 @@
             </section>
 
             {{-- Overview --}}
-            <div class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4">
-                <h2 class="font-display text-2xl font-bold text-stone-900">Overview & What to Expect</h2>
+            <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4" aria-labelledby="day-trip-overview">
+                <h2 id="day-trip-overview" class="font-display text-2xl font-bold text-stone-900">{{ $dayTrip->title }} Overview & What to Expect</h2>
                 <p class="text-stone-700 text-sm md:text-base leading-relaxed font-medium">{{ $dayTrip->description }}</p>
-            </div>
+            </section>
 
             {{-- Trip Highlights --}}
-            <div class="bg-amber-50/60 border border-amber-200 rounded-3xl p-6 md:p-8 space-y-4 shadow-xs speakable-highlights">
+            <section class="bg-amber-50/60 border border-amber-200 rounded-3xl p-6 md:p-8 space-y-4 shadow-xs speakable-highlights" aria-labelledby="day-trip-highlights">
                 <div class="flex items-center justify-between border-b border-amber-200/80 pb-3">
-                    <h3 class="font-display text-xl font-bold text-stone-900">Key Tour Highlights</h3>
+                    <h2 id="day-trip-highlights" class="font-display text-xl md:text-2xl font-bold text-stone-900">Key Tour Highlights</h2>
                     <span class="text-[10px] font-black uppercase text-amber-800 tracking-wider">Top Experience</span>
                 </div>
                 <ul class="grid sm:grid-cols-2 gap-3 text-xs md:text-sm font-semibold text-stone-800">
@@ -277,11 +277,11 @@
                         <span>Small-group privacy with customized schedules and photo stops.</span>
                     </li>
                 </ul>
-            </div>
+            </section>
 
             {{-- What to Bring / Packing List --}}
-            <div class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4">
-                <h3 class="font-display text-xl font-bold text-stone-900">What to Bring & Packing Advice</h3>
+            <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4" aria-labelledby="day-trip-packing">
+                <h2 id="day-trip-packing" class="font-display text-xl md:text-2xl font-bold text-stone-900">What to Bring & Packing Advice</h2>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-semibold text-stone-700">
                     <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">🩱 Swimwear & Towel</div>
                     <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">👟 Comfortable Shoes / Sandals</div>
@@ -290,13 +290,13 @@
                     <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">🧥 Lightweight Jacket or Raincoat</div>
                     <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">💵 Small Cash (TZS/USD for tips)</div>
                 </div>
-            </div>
+            </section>
 
             {{-- Group Tier Discounts Card --}}
             @if($dayTrip->priceTiers->count() > 0)
-            <div class="bg-amber-50/60 border border-amber-200 rounded-3xl p-6 shadow-xs space-y-3">
+            <section class="bg-amber-50/60 border border-amber-200 rounded-3xl p-6 shadow-xs space-y-3" aria-labelledby="day-trip-pricing">
                 <span class="text-[10px] font-black uppercase tracking-wider text-amber-800 block">GROUP TIER DISCOUNTS</span>
-                <h3 class="font-display text-xl font-bold text-stone-900">Travel together and save more!</h3>
+                <h2 id="day-trip-pricing" class="font-display text-xl md:text-2xl font-bold text-stone-900">Pricing, Tiers & Group Discounts</h2>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     @foreach($dayTrip->priceTiers as $pt)
                     <div class="bg-white p-3 rounded-2xl border border-amber-200 text-center shadow-2xs">
@@ -305,13 +305,13 @@
                     </div>
                     @endforeach
                 </div>
-            </div>
+            </section>
             @endif
 
             {{-- Itinerary Timeline --}}
             @if($dayTrip->itineraryStops->count() > 0)
-            <div class="space-y-4 speakable-schedule">
-                <h2 class="font-display text-2xl font-bold text-stone-900">Step-by-Step Schedule & Itinerary</h2>
+            <section class="space-y-4 speakable-schedule" aria-labelledby="day-trip-itinerary">
+                <h2 id="day-trip-itinerary" class="font-display text-2xl font-bold text-stone-900">Step-by-Step Schedule & Itinerary</h2>
                 <div class="space-y-4">
                     @foreach($dayTrip->itineraryStops as $stop)
                     <div class="p-5 bg-white border border-stone-200/80 rounded-2xl shadow-xs flex items-start gap-4">
@@ -325,14 +325,14 @@
                     </div>
                     @endforeach
                 </div>
-            </div>
+            </section>
             @endif
 
             {{-- Inclusions & Exclusions --}}
             @if($dayTrip->inclusionItems->count() > 0)
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-6" aria-labelledby="day-trip-inclusions">
                 <div class="bg-emerald-50/60 border border-emerald-200 rounded-3xl p-6 space-y-3">
-                    <h3 class="font-bold text-emerald-900 text-sm uppercase tracking-wider">✓ What's Included</h3>
+                    <h2 id="day-trip-inclusions" class="font-bold text-emerald-900 text-sm uppercase tracking-wider">✓ What's Included in This Day Trip</h2>
                     <ul class="space-y-2 text-xs font-medium text-stone-700">
                         @foreach($dayTrip->inclusionItems->where('type', 'include') as $inc)
                             <li class="flex items-center gap-2">
@@ -354,7 +354,7 @@
                         @endforeach
                     </ul>
                 </div>
-            </div>
+            </section>
             @endif
 
             {{-- Frequently Asked Questions (FAQs) --}}
