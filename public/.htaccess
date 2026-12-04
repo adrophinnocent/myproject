@@ -10,6 +10,12 @@
     RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
     RewriteRule ^(.*)$ https://twinasafaris.com/$1 [R=301,L]
 
+    # Explicit 301 Redirects for Legacy & Alternate Chemka Hot Springs URLs
+    Redirect 301 /tours/chemka-hot-springs https://twinasafaris.com/day-trips/chemka-hot-springs-day-trip
+    Redirect 301 /tours/chemka-hot-springs-day-trip https://twinasafaris.com/day-trips/chemka-hot-springs-day-trip
+    Redirect 301 /day-trips/chemka-hot-springs https://twinasafaris.com/day-trips/chemka-hot-springs-day-trip
+    Redirect 301 /day-trips/chemka-hot-springs-day-tour https://twinasafaris.com/day-trips/chemka-hot-springs-day-trip
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

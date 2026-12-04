@@ -247,6 +247,9 @@
             <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4" aria-labelledby="day-trip-overview">
                 <h2 id="day-trip-overview" class="font-display text-2xl font-bold text-stone-900">{{ $dayTrip->title }} Overview & What to Expect</h2>
                 <p class="text-stone-700 text-sm md:text-base leading-relaxed font-medium">{{ $dayTrip->description }}</p>
+                <p class="text-stone-600 text-xs md:text-sm leading-relaxed font-normal pt-2 border-t border-stone-100">
+                    Discover why this day trip excursion is rated amongst the top-rated day tours from Moshi and Arusha. Whether traveling as a solo adventurer, couple, family, or group, Twina Safaris provides seamless door-to-door private transfers, licensed local guide support, all entry permits, and a freshly prepared lunch experience.
+                </p>
             </section>
 
             {{-- Trip Highlights --}}

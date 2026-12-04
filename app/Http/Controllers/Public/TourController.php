@@ -161,7 +161,25 @@ class TourController extends Controller
             $slug = str_replace('.html', '', $slug);
         }
 
-        $tour = $this->publishedTour($slug) ?? abort(404);
+        $tour = $this->publishedTour($slug);
+
+        // 301 Redirect for Chemka and 1-day Day Trips under /tours route to /day-trips route
+        if (! $tour) {
+            if (str_contains($slug, 'chemka') || str_contains($slug, 'kikuletwa')) {
+                $chemka = Tour::where('slug', 'chemka-hot-springs-day-trip')
+                    ->orWhere('slug', 'like', '%chemka%')
+                    ->first();
+                if ($chemka) {
+                    return redirect()->route('day-trips.show', $chemka->slug, 301);
+                }
+            }
+            abort(404);
+        }
+
+        if ($tour instanceof Tour && ($tour->tour_type_enum === 'day_trip' || $tour->tour_type === 'day_trip') && (int) $tour->duration_days === 1) {
+            return redirect()->route('day-trips.show', $tour->slug, 301);
+        }
+
         $preferredType = $this->tourType($tour);
 
         // Any /tours/{wrong-type}/... URL must 301 to the real model type,
