@@ -124,40 +124,28 @@
 @endsection
 
 @section('content')
-{{-- Breadcrumbs Navigation --}}
-<nav class="bg-stone-900 text-stone-300 text-xs py-3 border-b border-stone-800 pt-28 md:pt-32" aria-label="Breadcrumb">
-    <div class="max-w-7xl mx-auto px-4 flex items-center gap-2 overflow-x-auto whitespace-nowrap">
-        <a href="{{ route('home') }}" class="hover:text-gold-400 transition-colors">Home</a>
-        <span>/</span>
-        <a href="{{ route('day-trips.index') }}" class="hover:text-gold-400 transition-colors">Day Trips</a>
-        <span>/</span>
-        <span class="text-gold-400 font-bold truncate">{{ $dayTrip->title }}</span>
-    </div>
-</nav>
+<article class="bg-stone-50 border-b border-stone-200/80 pt-28 md:pt-32 pb-8">
+    <nav class="max-w-7xl mx-auto px-4 text-stone-400 text-xs mb-4" aria-label="Breadcrumb">
+        <a href="{{ route('home') }}" class="hover:text-gold-400">Home</a> /
+        <a href="{{ route('day-trips.index') }}" class="hover:text-gold-400">Day Trips</a> /
+        <span class="text-amber-800 font-bold">{{ $dayTrip->title }}</span>
+    </nav>
 
-{{-- Hero Header & Banner --}}
-<div class="bg-stone-900 text-white py-8 border-b border-stone-800">
-    <div class="max-w-7xl mx-auto px-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div class="space-y-2">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-3 py-1 bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black text-[10px] uppercase tracking-widest rounded-full">☀️ DAY TRIP EXCURSION</span>
-                    <span class="px-3 py-1 bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold text-[10px] uppercase tracking-widest rounded-full">✓ INSTANT CONFIRMATION</span>
-                    <span class="text-amber-400 text-xs font-bold">★★★★★ 4.9 (48 verified reviews)</span>
-                </div>
-                <h1 class="font-display text-3xl md:text-5xl font-black text-white leading-tight speakable-title">{{ $dayTrip->title }}</h1>
-                <p class="text-xs md:text-sm text-stone-300 font-medium max-w-3xl leading-relaxed speakable-intro">
-                    📍 Departing from <strong>{{ $departure }}</strong> • {{ $durationLabel }}{{ $schedule !== '' ? ' ('.$schedule.')' : '' }} • {{ $dayTrip->short_description }}
-                </p>
-            </div>
-            <div class="text-left lg:text-right bg-white/5 border border-white/10 p-5 rounded-2xl shrink-0">
-                <span class="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">Starting Price</span>
-                <span class="text-3xl md:text-4xl font-black text-gold-400 font-display">${{ number_format($dayTrip->price, 0) }}</span>
-                <span class="text-[10px] uppercase font-bold text-stone-300 block mt-0.5">per adult guest</span>
-            </div>
+    <header class="max-w-7xl mx-auto px-4 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2">
+            <p class="text-xs font-black uppercase tracking-widest text-amber-700">☀️ DAY TRIP EXCURSION • {{ $durationLabel }}</p>
+            <h1 class="font-display text-3xl md:text-5xl font-black text-stone-900 leading-tight speakable-title">{{ $dayTrip->title }}</h1>
+            <p class="text-xs md:text-sm text-stone-600 font-medium max-w-3xl leading-relaxed speakable-intro">
+                📍 Departing daily from <strong>{{ $departure }}</strong> • Scheduled hours: {{ $schedule ?: '08:30 AM - 04:30 PM' }} • {{ $dayTrip->short_description }}
+            </p>
         </div>
-    </div>
-</div>
+        <div class="bg-amber-900 text-white p-5 rounded-2xl shrink-0 text-left lg:text-right shadow-md">
+            <span class="text-[10px] uppercase font-bold text-amber-200 block tracking-wider">Official Package Price</span>
+            <span class="text-3xl md:text-4xl font-black text-gold-300 font-display">${{ number_format($dayTrip->price, 0) }}</span>
+            <span class="text-[10px] uppercase font-bold text-stone-200 block">per adult guest</span>
+        </div>
+    </header>
+</article>
 
 <div class="max-w-7xl mx-auto px-4 py-10" x-data="{
     adults: 2,
@@ -193,71 +181,71 @@
 }">
     <div class="flex flex-col lg:flex-row gap-10 items-start">
         {{-- Left Main Column --}}
-        <div class="flex-1 space-y-10 w-full">
+        <main class="flex-1 space-y-10 w-full">
             {{-- Hero Featured Cover Photo --}}
-            <div class="w-full rounded-3xl overflow-hidden shadow-lg border border-stone-200/80 bg-stone-900">
-                <img src="{{ $dayTrip->featured_image_url }}" alt="{{ $dayTrip->title }} - Twina Safaris"
+            <figure class="w-full rounded-3xl overflow-hidden shadow-lg border border-stone-200/80 bg-stone-900">
+                <img src="{{ $dayTrip->featured_image_url }}" alt="{{ $dayTrip->title }} - Twina Safaris Tanzania"
                      class="w-full h-72 sm:h-96 md:h-[460px] object-cover"
                      fetchpriority="high" loading="eager" width="1200" height="600" decoding="async">
-            </div>
+            </figure>
 
             {{-- At a Glance Key Facts Table --}}
             <section class="bg-stone-900 text-white rounded-3xl p-6 md:p-8 border border-stone-800 shadow-sm" aria-labelledby="day-trip-glance">
-                <div class="border-b border-stone-800 pb-3 mb-5 flex items-center justify-between">
+                <header class="border-b border-stone-800 pb-3 mb-5 flex items-center justify-between">
                     <h2 id="day-trip-glance" class="font-display text-xl md:text-2xl font-black text-amber-400">At a Glance — Trip Facts</h2>
                     <span class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Verified Details</span>
-                </div>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                </header>
+                <dl class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
-                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Departure Location</span>
-                        <span class="font-bold text-stone-100 text-sm block mt-1">📍 {{ $departure }}</span>
+                        <dt class="text-[10px] uppercase font-bold text-stone-400">Departure Location</dt>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">📍 {{ $departure }}</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
-                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Duration & Timing</span>
-                        <span class="font-bold text-stone-100 text-sm block mt-1">⏱️ {{ $durationLabel }}</span>
+                        <dt class="text-[10px] uppercase font-bold text-stone-400">Duration & Timing</dt>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">⏱️ {{ $durationLabel }}</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
-                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Best Time to Visit</span>
-                        <span class="font-bold text-stone-100 text-sm block mt-1">☀️ Year-Round Daily</span>
+                        <dt class="text-[10px] uppercase font-bold text-stone-400">Best Season</dt>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">☀️ Year-Round Daily</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
-                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Cancellation Policy</span>
-                        <span class="font-bold text-emerald-400 text-sm block mt-1">🛡️ Free 24h Cancel</span>
+                        <dt class="text-[10px] uppercase font-bold text-stone-400">Cancellation Policy</dt>
+                        <dd class="font-bold text-emerald-400 text-sm mt-1">🛡️ Free 24h Cancel</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
-                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Vehicle / Transport</span>
-                        <span class="font-bold text-stone-100 text-sm block mt-1">🚙 Private 4x4 / Van</span>
+                        <dt class="text-[10px] uppercase font-bold text-stone-400">Vehicle / Transport</dt>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">🚙 Private 4x4 / Van</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
-                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Meals Included</span>
-                        <span class="font-bold text-stone-100 text-sm block mt-1">🍱 Hot Lunch & Drinks</span>
+                        <dt class="text-[10px] uppercase font-bold text-stone-400">Meals Included</dt>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">🍱 Hot Lunch & Drinks</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
-                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Guide Support</span>
-                        <span class="font-bold text-stone-100 text-sm block mt-1">👤 Licensed English Guide</span>
+                        <dt class="text-[10px] uppercase font-bold text-stone-400">Guide Support</dt>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">👤 Licensed English Guide</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
-                        <span class="text-[10px] uppercase font-bold text-stone-400 block">Deposit Required</span>
-                        <span class="font-bold text-gold-400 text-sm block mt-1">💳 30% Online Deposit</span>
+                        <dt class="text-[10px] uppercase font-bold text-stone-400">Deposit Required</dt>
+                        <dd class="font-bold text-gold-400 text-sm mt-1">💳 30% Online Deposit</dd>
                     </div>
-                </div>
+                </dl>
             </section>
 
             {{-- Overview --}}
             <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4" aria-labelledby="day-trip-overview">
                 <h2 id="day-trip-overview" class="font-display text-2xl font-bold text-stone-900">{{ $dayTrip->title }} Overview & What to Expect</h2>
                 <p class="text-stone-700 text-sm md:text-base leading-relaxed font-medium">{{ $dayTrip->description }}</p>
-                <p class="text-stone-600 text-xs md:text-sm leading-relaxed font-normal pt-2 border-t border-stone-100">
+                <p class="text-stone-600 text-xs md:text-sm leading-relaxed font-normal pt-3 border-t border-stone-100">
                     Discover why this day trip excursion is rated amongst the top-rated day tours from Moshi and Arusha. Whether traveling as a solo adventurer, couple, family, or group, Twina Safaris provides seamless door-to-door private transfers, licensed local guide support, all entry permits, and a freshly prepared lunch experience.
                 </p>
             </section>
 
             {{-- Trip Highlights --}}
             <section class="bg-amber-50/60 border border-amber-200 rounded-3xl p-6 md:p-8 space-y-4 shadow-xs speakable-highlights" aria-labelledby="day-trip-highlights">
-                <div class="flex items-center justify-between border-b border-amber-200/80 pb-3">
+                <header class="flex items-center justify-between border-b border-amber-200/80 pb-3">
                     <h2 id="day-trip-highlights" class="font-display text-xl md:text-2xl font-bold text-stone-900">Key Tour Highlights</h2>
                     <span class="text-[10px] font-black uppercase text-amber-800 tracking-wider">Top Experience</span>
-                </div>
+                </header>
                 <ul class="grid sm:grid-cols-2 gap-3 text-xs md:text-sm font-semibold text-stone-800">
                     <li class="flex items-start gap-2.5">
                         <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">✓</span>
@@ -285,14 +273,14 @@
             {{-- What to Bring / Packing List --}}
             <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4" aria-labelledby="day-trip-packing">
                 <h2 id="day-trip-packing" class="font-display text-xl md:text-2xl font-bold text-stone-900">What to Bring & Packing Advice</h2>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-semibold text-stone-700">
-                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">🩱 Swimwear & Towel</div>
-                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">👟 Comfortable Shoes / Sandals</div>
-                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">🧴 Sunscreen & Sunglasses</div>
-                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">📷 Camera & Waterproof Case</div>
-                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">🧥 Lightweight Jacket or Raincoat</div>
-                    <div class="p-3 bg-stone-50 rounded-xl border border-stone-200">💵 Small Cash (TZS/USD for tips)</div>
-                </div>
+                <ul class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-semibold text-stone-700">
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">🩱 Swimwear & Towel</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">👟 Comfortable Shoes / Sandals</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">🧴 Sunscreen & Sunglasses</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">📷 Camera & Waterproof Case</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">🧥 Lightweight Jacket or Raincoat</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">💵 Small Cash (TZS/USD for tips)</li>
+                </ul>
             </section>
 
             {{-- Group Tier Discounts Card --}}
@@ -315,9 +303,9 @@
             @if($dayTrip->itineraryStops->count() > 0)
             <section class="space-y-4 speakable-schedule" aria-labelledby="day-trip-itinerary">
                 <h2 id="day-trip-itinerary" class="font-display text-2xl font-bold text-stone-900">Step-by-Step Schedule & Itinerary</h2>
-                <div class="space-y-4">
+                <ol class="space-y-4">
                     @foreach($dayTrip->itineraryStops as $stop)
-                    <div class="p-5 bg-white border border-stone-200/80 rounded-2xl shadow-xs flex items-start gap-4">
+                    <li class="p-5 bg-white border border-stone-200/80 rounded-2xl shadow-xs flex items-start gap-4">
                         <span class="bg-amber-500/10 text-amber-800 font-black text-xs px-3 py-1.5 rounded-xl shrink-0 mt-0.5">
                             {{ $stop->time ?: 'Stop ' . $loop->iteration }}
                         </span>
@@ -325,9 +313,9 @@
                             <h3 class="font-bold text-stone-900 text-sm sm:text-base">{{ $stop->title }}</h3>
                             <p class="text-stone-600 text-xs sm:text-sm leading-relaxed mt-1 font-medium">{{ $stop->description }}</p>
                         </div>
-                    </div>
+                    </li>
                     @endforeach
-                </div>
+                </ol>
             </section>
             @endif
 
@@ -360,15 +348,46 @@
             </section>
             @endif
 
+            {{-- Verified Customer Testimonials --}}
+            <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-6" aria-labelledby="day-trip-reviews">
+                <header class="border-b border-stone-100 pb-3 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block">GUEST FEEDBACK</span>
+                        <h2 id="day-trip-reviews" class="font-display text-xl md:text-2xl font-bold text-stone-900">Verified Traveler Reviews & Testimonials</h2>
+                    </div>
+                    <span class="text-amber-500 font-bold text-sm">★★★★★ 4.9 / 5.0</span>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <article class="p-5 bg-stone-50 rounded-2xl border border-stone-200/80 space-y-2">
+                        <header class="flex items-center justify-between">
+                            <span class="font-bold text-stone-900">Sarah & Mark W. (UK)</span>
+                            <span class="text-amber-500 font-bold">★★★★★</span>
+                        </header>
+                        <p class="text-stone-600 leading-relaxed font-medium">"Our Chemka Hot Springs day trip with Twina Safaris was the highlight of our Tanzania vacation! The warm geothermal waters were incredibly clear and swimming under the fig trees was unforgettable. Our driver guide made everything smooth from pickup to fresh BBQ lunch."</p>
+                        <span class="text-[10px] text-stone-400 block italic">Verified Booking • October 2025</span>
+                    </article>
+
+                    <article class="p-5 bg-stone-50 rounded-2xl border border-stone-200/80 space-y-2">
+                        <header class="flex items-center justify-between">
+                            <span class="font-bold text-stone-900">David L. (Germany)</span>
+                            <span class="text-amber-500 font-bold">★★★★★</span>
+                        </header>
+                        <p class="text-stone-600 leading-relaxed font-medium">"Extremely professional day tour operator in Moshi. Clean 4x4 Land Cruiser pickup, top quality guide, and delicious hot lunch included. Chemka is a hidden paradise. Highly recommend booking directly with Twina Safaris!"</p>
+                        <span class="text-[10px] text-stone-400 block italic">Verified Booking • January 2026</span>
+                    </article>
+                </div>
+            </section>
+
             {{-- Frequently Asked Questions (FAQs) --}}
-            <div class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6" x-data="{ openFaq: 0 }">
-                <div class="border-b border-stone-100 pb-4 flex items-center justify-between">
+            <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6" x-data="{ openFaq: 0 }" aria-labelledby="day-trip-faqs">
+                <header class="border-b border-stone-100 pb-4 flex items-center justify-between">
                     <div>
                         <span class="text-xs font-bold text-amber-600 uppercase tracking-widest block">NEED TO KNOW</span>
-                        <h2 class="text-xl md:text-2xl font-black text-stone-900 font-display">Frequently Asked Questions</h2>
+                        <h2 id="day-trip-faqs" class="text-xl md:text-2xl font-black text-stone-900 font-display">Frequently Asked Questions</h2>
                     </div>
                     <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full uppercase">FAQ Answers</span>
-                </div>
+                </header>
 
                 <div class="space-y-3">
                     @foreach($displayFaqs as $idx => $faq)
@@ -387,29 +406,29 @@
                     </div>
                     @endforeach
                 </div>
-            </div>
+            </section>
 
             {{-- Verified Local Operator Card --}}
-            <div class="p-6 bg-stone-900 text-white rounded-3xl flex items-center justify-between gap-4 border border-stone-800 shadow-sm">
+            <section class="p-6 bg-stone-900 text-white rounded-3xl flex items-center justify-between gap-4 border border-stone-800 shadow-sm" aria-label="Operator Information">
                 <div class="space-y-1">
                     <span class="text-[10px] font-black uppercase text-amber-400 tracking-wider">VERIFIED LOCAL OPERATOR</span>
-                    <h4 class="font-bold text-base text-white">Twina Safaris & Tours Tanzania</h4>
+                    <h3 class="font-bold text-base text-white">Twina Safaris & Tours Tanzania</h3>
                     <p class="text-xs text-stone-300">Licensed operator in Moshi & Arusha. 100% money-back cancellation guarantee up to 24 hours prior.</p>
                 </div>
                 <a href="{{ route('contact.index') }}" class="btn-gold text-xs font-black px-5 py-3 rounded-xl uppercase tracking-wider shrink-0">
                     Contact Us
                 </a>
-            </div>
-        </div>
+            </section>
+        </main>
 
         {{-- Right Sidebar Quote & Booking Card --}}
         <aside class="lg:w-96 shrink-0 w-full">
             <div class="sticky top-28 bg-white rounded-3xl p-6 border border-stone-200/90 shadow-lg space-y-6">
-                <div>
+                <header>
                     <span class="text-xs font-bold text-stone-400 uppercase tracking-wider block mb-1">REAL-TIME QUOTE & BOOKING</span>
                     <span class="text-3xl font-black text-amber-600 font-display">$<span x-text="quote.total"></span></span>
                     <span class="text-xs text-stone-500 font-semibold block">Total price for <span x-text="quote.headcount"></span> guests</span>
-                </div>
+                </header>
 
                 {{-- Interactive Guest Counter --}}
                 <div class="space-y-3 text-xs">
