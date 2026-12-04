@@ -10,42 +10,94 @@
         ['question' => 'What should I wear and bring?', 'answer' => 'Comfortable walking shoes, breathable clothing, sun protection (sunscreen, hat, sunglasses), rain jacket, and camera.'],
         ['question' => 'What is the cancellation policy?', 'answer' => 'Free cancellation up to 24 hours before trip departure time.']
     ];
-    $faqsJson = json_encode(old('faqs', $defaultFaqs), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 @endphp
 
-<div x-data="{
-    activeTab: 'info',
-    adultPrice: {{ (float) ($tour->price ?? 0) }},
-    netCost: {{ (float) ($tour->net_cost ?? 0) }},
-    pricingMode: '{{ $tour->pricing_mode ?: 'per_person' }}',
-    get marginAmount() {
-        return Math.round((this.adultPrice - this.netCost) * 100) / 100;
-    },
-    get marginPercent() {
-        return this.adultPrice > 0 ? Math.round((this.marginAmount / this.adultPrice) * 1000) / 10 : 0;
-    },
-    stepNumber(tab) {
-        const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'faqs', 'seo'];
-        return steps.indexOf(tab) + 1;
-    },
-    nextStep(current) {
-        const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'faqs', 'seo'];
-        const idx = steps.indexOf(current);
-        if (idx < steps.length - 1) this.activeTab = steps[idx + 1];
-    },
-    prevStep(current) {
-        const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'faqs', 'seo'];
-        const idx = steps.indexOf(current);
-        if (idx > 0) this.activeTab = steps[idx - 1];
-    },
-    faqsList: {!! $faqsJson !!},
-    addFaq() {
-        this.faqsList.push({ question: '', answer: '' });
-    },
-    removeFaq(idx) {
-        this.faqsList.splice(idx, 1);
-    }
-}" class="space-y-6 pb-28">
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('dayTripEditor', () => ({
+            activeTab: 'info',
+            adultPrice: {{ (float) ($tour->price ?? 0) }},
+            netCost: {{ (float) ($tour->net_cost ?? 0) }},
+            pricingMode: '{{ $tour->pricing_mode ?: 'per_person' }}',
+
+            // Clean JS array initialization
+            tiers: @js($tour->priceTiers->toArray()),
+            stops: @js($tour->itineraryStops->toArray()),
+            inclusions: @js($tour->inclusionItems->toArray()),
+            extras: @js($tour->extraAddons->toArray()),
+            faqsList: @js(old('faqs', $defaultFaqs)),
+
+            get marginAmount() {
+                return Math.round((this.adultPrice - this.netCost) * 100) / 100;
+            },
+            get marginPercent() {
+                return this.adultPrice > 0 ? Math.round((this.marginAmount / this.adultPrice) * 1000) / 10 : 0;
+            },
+            stepNumber(tab) {
+                const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'faqs', 'seo'];
+                return steps.indexOf(tab) + 1;
+            },
+            nextStep(current) {
+                const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'faqs', 'seo'];
+                const idx = steps.indexOf(current);
+                if (idx < steps.length - 1) this.activeTab = steps[idx + 1];
+            },
+            prevStep(current) {
+                const steps = ['info', 'schedule', 'pricing', 'itinerary', 'inclusions', 'extras', 'availability', 'policies', 'faqs', 'seo'];
+                const idx = steps.indexOf(current);
+                if (idx > 0) this.activeTab = steps[idx - 1];
+            },
+
+            // Tiers
+            addTier() {
+                if (!Array.isArray(this.tiers)) this.tiers = [];
+                const lastMax = this.tiers.length ? (parseInt(this.tiers[this.tiers.length - 1].max_people) || 1) : 1;
+                this.tiers.push({ min_people: lastMax + 1, max_people: lastMax + 4, discount_percent: 5 });
+            },
+            removeTier(idx) {
+                if (Array.isArray(this.tiers)) this.tiers.splice(idx, 1);
+            },
+
+            // Stops
+            addStop() {
+                if (!Array.isArray(this.stops)) this.stops = [];
+                this.stops.push({ time: '09:00 AM', title: '', description: '' });
+            },
+            removeStop(idx) {
+                if (Array.isArray(this.stops)) this.stops.splice(idx, 1);
+            },
+
+            // Inclusions
+            addInclusionItem(type) {
+                if (!Array.isArray(this.inclusions)) this.inclusions = [];
+                this.inclusions.push({ type: type, text: '' });
+            },
+            removeInclusionItem(idx) {
+                if (Array.isArray(this.inclusions)) this.inclusions.splice(idx, 1);
+            },
+
+            // Extras
+            addExtra() {
+                if (!Array.isArray(this.extras)) this.extras = [];
+                this.extras.push({ name: '', description: '', price: 15, price_type: 'per_person', child_pricing_mode: 'inherit', child_price: 0, max_qty: 10, is_active: 1 });
+            },
+            removeExtra(idx) {
+                if (Array.isArray(this.extras)) this.extras.splice(idx, 1);
+            },
+
+            // FAQs
+            addFaq() {
+                if (!Array.isArray(this.faqsList)) this.faqsList = [];
+                this.faqsList.push({ question: '', answer: '' });
+            },
+            removeFaq(idx) {
+                if (Array.isArray(this.faqsList)) this.faqsList.splice(idx, 1);
+            }
+        }));
+    });
+</script>
+
+<div x-data="dayTripEditor" class="space-y-6 pb-28">
 
     {{-- Top Header & Quick Actions --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-stone-200 shadow-sm">
@@ -76,11 +128,11 @@
         </div>
     </div>
 
-    {{-- Overall 9-Step Completion Progress Bar --}}
+    {{-- Overall 10-Step Completion Progress Bar --}}
     <div class="bg-white p-5 rounded-3xl border border-stone-200 shadow-xs space-y-2">
         <div class="flex items-center justify-between text-xs">
             <span class="font-bold text-stone-700">Editor Completion Progress: {{ $tabCompletion['completed_count'] }}/{{ $tabCompletion['total_tabs'] }} Steps Completed</span>
-            <span class="font-black text-amber-800" x-text="'Step ' + stepNumber(activeTab) + ' of 9 (' + {{ $tabCompletion['percentage'] }} + '%)'"></span>
+            <span class="font-black text-amber-800" x-text="'Step ' + stepNumber(activeTab) + ' of 10 (' + {{ $tabCompletion['percentage'] }} + '%)'"></span>
         </div>
         <div class="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
             <div class="bg-gradient-to-r from-amber-500 to-amber-600 h-full rounded-full transition-all duration-500" style="width: {{ $tabCompletion['percentage'] }}%"></div>
@@ -102,7 +154,7 @@
         </div>
     @endif
 
-    {{-- 9-Step Tab Navigation Header --}}
+    {{-- 10-Step Tab Navigation Header --}}
     <div class="bg-white rounded-3xl border border-stone-200 shadow-xs overflow-x-auto no-scrollbar">
         <div class="flex border-b border-stone-200 text-xs font-bold whitespace-nowrap min-w-[900px]">
             @php
@@ -143,7 +195,7 @@
         <div x-show="activeTab === 'info'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="border-b border-stone-100 pb-3 flex justify-between items-center">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 1 of 9</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 1 of 10</span>
                     <h2 class="text-xl font-bold text-stone-900">Basic Information</h2>
                 </div>
                 <span class="px-3 py-1 bg-stone-100 rounded-full font-bold text-[10px] text-stone-600 uppercase">Core Details</span>
@@ -209,7 +261,7 @@
         <div x-show="activeTab === 'schedule'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="border-b border-stone-100 pb-3 flex justify-between items-center">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 2 of 9</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 2 of 10</span>
                     <h2 class="text-xl font-bold text-stone-900">Operating Schedule & Departure Location</h2>
                 </div>
                 <span class="px-3 py-1 bg-stone-100 rounded-full font-bold text-[10px] text-stone-600 uppercase">Timing & Meeting Points</span>
@@ -255,7 +307,7 @@
         <div x-show="activeTab === 'pricing'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="border-b border-stone-100 pb-3 flex justify-between items-center">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 3 of 9</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 3 of 10</span>
                     <h2 class="text-xl font-bold text-stone-900">Pricing & Tiered Discounts</h2>
                 </div>
                 <span class="px-3 py-1 bg-amber-100 text-amber-900 font-bold rounded-full text-[10px] uppercase">Currency: USD ($)</span>
@@ -300,15 +352,7 @@
             </div>
 
             {{-- Group Price Discount Tiers --}}
-            <div class="pt-4 border-t border-stone-100 space-y-4" x-data="{
-                tiers: @js($tour->priceTiers->toArray()),
-                addTier() {
-                    this.tiers.push({ min_people: this.tiers.length ? (this.tiers[this.tiers.length - 1].max_people + 1) : 2, max_people: 5, discount_percent: 5 });
-                },
-                removeTier(index) {
-                    this.tiers.splice(index, 1);
-                }
-            }">
+            <div class="pt-4 border-t border-stone-100 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-sm font-bold text-stone-900">Group Size Discount Tiers</h3>
@@ -347,18 +391,10 @@
         </div>
 
         {{-- STEP 4: ITINERARY STOPS --}}
-        <div x-show="activeTab === 'itinerary'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs" x-data="{
-            stops: @js($tour->itineraryStops->toArray()),
-            addStop() {
-                this.stops.push({ time: '09:00 AM', title: '', description: '' });
-            },
-            removeStop(idx) {
-                this.stops.splice(idx, 1);
-            }
-        }">
+        <div x-show="activeTab === 'itinerary'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="flex items-center justify-between border-b border-stone-100 pb-3">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 4 of 9</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 4 of 10</span>
                     <h2 class="text-xl font-bold text-stone-900">Day Trip Itinerary Stops (Minimum 3 Stops Required)</h2>
                 </div>
                 <button type="button" @click="addStop()" class="btn-gold px-4 py-2 rounded-xl font-bold text-xs">+ Add Stop</button>
@@ -395,23 +431,15 @@
         </div>
 
         {{-- STEP 5: INCLUSIONS & EXCLUSIONS --}}
-        <div x-show="activeTab === 'inclusions'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs" x-data="{
-            inclusions: @js($tour->inclusionItems->toArray()),
-            addItem(type) {
-                this.inclusions.push({ type: type, text: '' });
-            },
-            removeItem(idx) {
-                this.inclusions.splice(idx, 1);
-            }
-        }">
+        <div x-show="activeTab === 'inclusions'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="flex items-center justify-between border-b border-stone-100 pb-3">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 5 of 9</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 5 of 10</span>
                     <h2 class="text-xl font-bold text-stone-900">What's Included & Excluded</h2>
                 </div>
                 <div class="flex gap-2">
-                    <button type="button" @click="addItem('include')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3.5 py-2 rounded-xl">+ Included Item</button>
-                    <button type="button" @click="addItem('exclude')" class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-3.5 py-2 rounded-xl">+ Excluded Item</button>
+                    <button type="button" @click="addInclusionItem('include')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3.5 py-2 rounded-xl">+ Included Item</button>
+                    <button type="button" @click="addInclusionItem('exclude')" class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-3.5 py-2 rounded-xl">+ Excluded Item</button>
                 </div>
             </div>
 
@@ -423,7 +451,7 @@
                             <option value="exclude">Excluded</option>
                         </select>
                         <input type="text" :name="'inclusions['+idx+'][text]'" x-model="item.text" placeholder="Item detail..." class="flex-1 bg-white border border-stone-300 rounded-lg p-2 font-semibold">
-                        <button type="button" @click="removeItem(idx)" class="text-rose-600 font-bold px-2">✕</button>
+                        <button type="button" @click="removeInclusionItem(idx)" class="text-rose-600 font-bold px-2">✕</button>
                     </div>
                 </template>
             </div>
@@ -435,18 +463,10 @@
         </div>
 
         {{-- STEP 6: OPTIONAL ADD-ONS & EXTRAS --}}
-        <div x-show="activeTab === 'extras'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs" x-data="{
-            extras: @js($tour->extraAddons->toArray()),
-            addExtra() {
-                this.extras.push({ name: '', price: 15, price_type: 'per_person', child_pricing_mode: 'inherit', child_price: 0, max_qty: 10, is_active: true });
-            },
-            removeExtra(idx) {
-                this.extras.splice(idx, 1);
-            }
-        }">
+        <div x-show="activeTab === 'extras'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="flex items-center justify-between border-b border-stone-100 pb-3">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 6 of 9</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 6 of 10</span>
                     <h2 class="text-xl font-bold text-stone-900">Optional Add-ons & Extras</h2>
                 </div>
                 <button type="button" @click="addExtra()" class="btn-gold px-4 py-2 rounded-xl font-bold text-xs">+ Add Extra</button>
@@ -503,7 +523,7 @@
         <div x-show="activeTab === 'availability'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="border-b border-stone-100 pb-3 flex justify-between items-center">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 7 of 9</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 7 of 10</span>
                     <h2 class="text-xl font-bold text-stone-900">Availability & Daily Capacity</h2>
                 </div>
                 <span class="px-3 py-1 bg-stone-100 rounded-full font-bold text-[10px] text-stone-600 uppercase">Operating Rules</span>
@@ -539,7 +559,7 @@
         <div x-show="activeTab === 'policies'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="border-b border-stone-100 pb-3 flex justify-between items-center">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 8 of 9</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 block">Step 8 of 10</span>
                     <h2 class="text-xl font-bold text-stone-900">Booking & Cancellation Policies</h2>
                 </div>
                 <span class="px-3 py-1 bg-stone-100 rounded-full font-bold text-[10px] text-stone-600 uppercase">Terms & Conditions</span>
@@ -551,13 +571,8 @@
             </div>
 
             <div>
-                <label class="block font-bold text-stone-700 uppercase tracking-wider mb-2">Refund Policy</label>
-                <textarea name="refund_policy" rows="3" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-4 font-medium outline-none focus:border-amber-500" placeholder="Standard deposit refund conditions...">{{ old('refund_policy', $tour->refund_policy) }}</textarea>
-            </div>
-
-            <div>
-                <label class="block font-bold text-stone-700 uppercase tracking-wider mb-2">Weather & Rescheduling Policy</label>
-                <textarea name="weather_policy" rows="3" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-4 font-medium outline-none focus:border-amber-500" placeholder="Rescheduling terms due to heavy weather conditions...">{{ old('weather_policy', $tour->weather_policy) }}</textarea>
+                <label class="block font-bold text-stone-700 uppercase tracking-wider mb-2">Weather Policy</label>
+                <textarea name="weather_policy" rows="3" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-4 font-medium outline-none focus:border-amber-500" placeholder="Instructions in case of severe weather or heavy rainfall...">{{ old('weather_policy', $tour->weather_policy) }}</textarea>
             </div>
 
             <div class="pt-6 border-t border-stone-100 flex justify-between items-center">
@@ -566,7 +581,7 @@
             </div>
         </div>
 
-        {{-- STEP 9: FREQUENTLY ASKED QUESTIONS (FAQs) --}}
+        {{-- STEP 9: FAQS --}}
         <div x-show="activeTab === 'faqs'" class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200 shadow-sm space-y-6 text-xs">
             <div class="border-b border-stone-100 pb-3 flex justify-between items-center">
                 <div>
@@ -627,6 +642,11 @@
                     <label class="block font-bold uppercase tracking-wider text-stone-700 mb-2">Meta Description (Max 160 chars)</label>
                     <input type="text" name="meta_description" value="{{ old('meta_description', $tour->meta_description) }}" maxlength="160" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-3 font-semibold outline-none focus:border-amber-500">
                 </div>
+            </div>
+
+            <div>
+                <label class="block font-bold uppercase tracking-wider text-stone-700 mb-2">SEO Keywords</label>
+                <input type="text" name="meta_keywords" value="{{ old('meta_keywords', $tour->meta_keywords) }}" placeholder="e.g. Chemka hot springs, Kikuletwa, Moshi day trip" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-3 font-medium outline-none focus:border-amber-500">
             </div>
 
             {{-- Featured Cover Image Section --}}
@@ -693,6 +713,7 @@
         </div>
     </form>
 
+    {{-- Hidden Separate Form for Publishing --}}
     <form method="POST" action="{{ route('admin.day-trips.publish', $tour) }}" id="publish-form" class="hidden">
         @csrf
     </form>
