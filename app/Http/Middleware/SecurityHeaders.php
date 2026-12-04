@@ -64,10 +64,8 @@ class SecurityHeaders
 
             $response->headers->set('Content-Security-Policy', $csp);
 
-            // HSTS (Strict Transport Security)
-            if ($request->isSecure()) {
-                $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
-            }
+            // HSTS (Strict Transport Security) - Enforced site-wide
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
         }
 
         return $response;

@@ -80,8 +80,33 @@ class DayTripController extends Controller
             $dayTrip = $fallbackQuery->first();
         }
 
+        // 301 Permanent Redirect for legacy / alternate Chemka and day trip URLs
         if (! $dayTrip) {
+            if (str_contains($slug, 'chemka') || str_contains($slug, 'kikuletwa')) {
+                $chemka = Tour::where('slug', 'chemka-hot-springs-day-trip')
+                    ->orWhere('slug', 'like', '%chemka%')
+                    ->first();
+                if ($chemka) {
+                    return redirect()->route('day-trips.show', $chemka->slug, 301);
+                }
+            }
+
+            $keywords = ['materuni', 'marangu', 'mandara', 'chala', 'rau', 'mkomazi', 'maasai', 'hadzabe', 'coffee', 'tarangire', 'manyara', 'arusha', 'moshi'];
+            foreach ($keywords as $kw) {
+                if (str_contains($slug, $kw)) {
+                    $matched = Tour::where('slug', 'like', "%{$kw}%")->first();
+                    if ($matched) {
+                        return redirect()->route('day-trips.show', $matched->slug, 301);
+                    }
+                }
+            }
+
             abort(404);
+        }
+
+        // If accessed by ID or non-canonical slug, 301 redirect to primary canonical slug
+        if ($dayTrip->slug !== $slug && ! request()->is('admin*')) {
+            return redirect()->route('day-trips.show', $dayTrip->slug, 301);
         }
 
         // Calculate initial sample quote for 2 adults

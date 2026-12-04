@@ -112,11 +112,24 @@ class DayTripPackagesTest extends TestCase
         $response->assertHeader('X-Content-Type-Options', 'nosniff');
         $response->assertHeader('X-XSS-Protection', '1; mode=block');
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
 
         // 4. Performance Benchmark (~100/100)
         $response->assertSee('fetchpriority="high"', false);
         $response->assertSee('loading="eager"', false);
         $response->assertSee('width="1200"', false);
         $response->assertSee('height="600"', false);
+    }
+
+    public function test_legacy_chemka_urls_301_redirect_to_canonical_and_send_hsts_header(): void
+    {
+        $legacyResponse = $this->get('/day-trips/chemka-hot-springs-day-tour');
+        $legacyResponse->assertRedirect(route('day-trips.show', 'chemka-hot-springs-day-trip'));
+        $legacyResponse->assertStatus(301);
+        $legacyResponse->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+
+        $canonicalResponse = $this->get(route('day-trips.show', 'chemka-hot-springs-day-trip'));
+        $canonicalResponse->assertOk();
+        $canonicalResponse->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
     }
 }
