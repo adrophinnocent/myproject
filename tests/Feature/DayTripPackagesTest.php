@@ -138,5 +138,12 @@ class DayTripPackagesTest extends TestCase
         $canonicalResponse = $this->get(route('day-trips.show', 'chemka-hot-springs-day-trip'));
         $canonicalResponse->assertOk();
         $canonicalResponse->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+
+        // Verify 404 responses carry full X-Frame-Options and Security Headers
+        $notFoundResponse = $this->get('/non-existent-random-page-12345');
+        $notFoundResponse->assertStatus(404);
+        $notFoundResponse->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $notFoundResponse->assertHeader('X-Content-Type-Options', 'nosniff');
+        $notFoundResponse->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
     }
 }

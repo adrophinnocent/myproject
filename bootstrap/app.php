@@ -35,13 +35,15 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->use([
+            SecurityHeaders::class,
+        ]);
         $middleware->alias([
             'admin' => IsAdmin::class,
         ]);
         $middleware->web(append: [
             RedirectWww::class,
             SetLocale::class,
-            SecurityHeaders::class,
             NegotiateMarkdown::class,
             DiscoveryHeaders::class,
         ]);
