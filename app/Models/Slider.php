@@ -20,7 +20,24 @@ class Slider extends Model
 
     public function getImageUrlAttribute()
     {
-        return $this->image ? asset('storage/'.$this->image) : null;
+        if (empty($this->image)) {
+            return 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1920&q=80';
+        }
+
+        $img = trim((string) $this->image);
+        if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
+            return $img;
+        }
+
+        if (str_starts_with($img, '/storage/')) {
+            return asset(ltrim($img, '/'));
+        }
+
+        if (str_starts_with($img, 'storage/')) {
+            return asset($img);
+        }
+
+        return asset('storage/'.$img);
     }
 
     /**
