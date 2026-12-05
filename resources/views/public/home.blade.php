@@ -77,12 +77,18 @@
                             <source src="{{ $slide->image_url }}" type="video/mp4">
                         </video>
                     @else
-                        <img src="{{ $slide->image_url }}" width="1920" height="1080" class="w-full h-full object-cover" alt="" loading="{{ $index === 0 ? 'eager' : 'lazy' }}" fetchpriority="{{ $index === 0 ? 'high' : 'auto' }}" decoding="async">
+                        <picture class="block w-full h-full">
+                            <source media="(max-width: 767px)" srcset="https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=768&q=80">
+                            <img src="{{ $slide->image_url ?: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1920&q=80' }}" width="1920" height="1080" class="w-full h-full object-cover" alt="Serengeti Sunrise Tanzania Safari - Twina Safaris" loading="{{ $index === 0 ? 'eager' : 'lazy' }}" fetchpriority="{{ $index === 0 ? 'high' : 'auto' }}" decoding="async">
+                        </picture>
                     @endif
                 </div>
             @endforeach
         @else
-            <img src="{{ asset('images/banners/hero_fallback.webp') }}" width="1920" height="1080" class="w-full h-full object-cover opacity-60" alt="Tanzania safari landscape" loading="eager" fetchpriority="high" decoding="async">
+            <picture class="block w-full h-full">
+                <source media="(max-width: 767px)" srcset="https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=768&q=80">
+                <img src="https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1920&q=80" width="1920" height="1080" class="w-full h-full object-cover opacity-80" alt="Serengeti Sunrise Tanzania Safari" loading="eager" fetchpriority="high" decoding="async">
+            </picture>
         @endif
     </div>
 
