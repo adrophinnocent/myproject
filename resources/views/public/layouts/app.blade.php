@@ -59,9 +59,9 @@
 
     {{-- Favicon / PWA icons. CSP is sent once by SecurityHeaders middleware. --}}
     @php $favicon = \App\Helpers\AssetHelper::getFaviconUrl(); @endphp
-    <link rel="icon" type="image/x-icon" href="{{ $favicon }}">
-    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('icons/icon-192.png') }}">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('icons/icon-192.png') }}">
+    <link rel="icon" href="{{ $favicon }}">
+    <link rel="shortcut icon" href="{{ $favicon }}">
+    <link rel="apple-touch-icon" href="{{ $favicon }}">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
     <meta name="theme-color" content="#D4AF37">
 

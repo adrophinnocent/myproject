@@ -352,19 +352,45 @@ class AssetHelper
     public static function getFaviconUrl()
     {
         try {
-            // 1. Prioritize Admin Setting
-            $settingValue = Setting::get('favicon');
-            if ($settingValue && is_string($settingValue)) {
-                return asset('storage/'.$settingValue);
+            // 1. Prioritize Admin Setting Favicon
+            $favicon = Setting::get('favicon');
+            if ($favicon && is_string($favicon)) {
+                $path = trim($favicon);
+                if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                    return $path;
+                }
+                if (str_starts_with($path, '/storage/')) {
+                    return asset(ltrim($path, '/'));
+                }
+                if (str_starts_with($path, 'storage/')) {
+                    return asset($path);
+                }
+                return asset('storage/'.$path);
             }
 
-            // 2. Check public/uploads
+            // 2. Fallback to Main Logo Setting if available
+            $logo = Setting::get('logo') ?: Setting::get('footer_logo');
+            if ($logo && is_string($logo)) {
+                $path = trim($logo);
+                if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                    return $path;
+                }
+                if (str_starts_with($path, '/storage/')) {
+                    return asset(ltrim($path, '/'));
+                }
+                if (str_starts_with($path, 'storage/')) {
+                    return asset($path);
+                }
+                return asset('storage/'.$path);
+            }
+
+            // 3. Check public/uploads
             if (file_exists(public_path('uploads/favicon.ico'))) {
                 return asset('uploads/favicon.ico');
             }
 
-            // 3. Fallback to local files
-            $paths = ['favicon.ico', 'images/logos/favicon.ico', 'images/favicon.ico'];
+            // 4. Fallback to local files
+            $paths = ['favicon.ico', 'images/logos/favicon.ico', 'images/favicon.ico', 'images/logo.png'];
             foreach ($paths as $path) {
                 if (file_exists(public_path($path)) && filesize(public_path($path)) > 0) {
                     return asset($path);
