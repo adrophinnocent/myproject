@@ -449,6 +449,21 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
+            if (Schema::hasTable('settings')) {
+                try {
+                    $fb = \App\Models\Setting::get('facebook_url');
+                    if (empty($fb) || $fb === '#') {
+                        \App\Models\Setting::set('facebook_url', 'https://www.facebook.com/twinasafaris');
+                    }
+                    $tt = \App\Models\Setting::get('tiktok_url');
+                    if (empty($tt) || $tt === '#') {
+                        \App\Models\Setting::set('tiktok_url', 'https://www.tiktok.com/@twinasafaris3');
+                    }
+                } catch (\Throwable $e) {
+                    // Ignore if settings table unready
+                }
+            }
+
             if (Schema::hasTable('users')) {
                 if (! Schema::hasColumn('users', 'is_admin')) {
                     Schema::table('users', function ($table) {

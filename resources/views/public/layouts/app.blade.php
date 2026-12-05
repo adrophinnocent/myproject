@@ -49,11 +49,12 @@
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     @endif
 
+    {{-- Page-specific critical resources: the home hero preload lives here so
+         the image request starts before the stylesheet/module graph. --}}
+    @yield('preload')
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
-    <link rel="dns-prefetch" href="https://connect.facebook.net">
-    <link rel="dns-prefetch" href="https://www.google-analytics.com">
     <link rel="dns-prefetch" href="https://fonts.googleapis.com">
 
     {{-- Favicon / PWA icons. CSP is sent once by SecurityHeaders middleware. --}}
@@ -209,37 +210,121 @@
     @json([$organizationSchema, $webSiteSchema, $webPageSchema], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
     </script>
 
-    {{-- Analytics & Pixels --}}
+    {{-- Analytics & Pixels: consent-gated so third-party code never blocks the
+         first paint or the LCP image. --}}
     @php
         $gaId = \App\Models\Setting::get('google_analytics_id');
         $fbPixel = \App\Models\Setting::get('facebook_pixel_id');
+        $captchaService = app(\App\Services\CaptchaService::class);
+        $recaptchaSiteKey = $captchaService->provider() === 'recaptcha' ? $captchaService->siteKey() : null;
     @endphp
 
-    @if($gaId)
-        <script async src="https://www.googletagmanager.com/gtag/js?id={{ $gaId }}"></script>
+    @if($gaId || $fbPixel)
         <script>
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', '{{ $gaId }}');
+        window.TwinaAnalytics = (function () {
+            var config = { ga: @json($gaId), fb: @json($fbPixel) };
+            var loaded = false;
+
+            function load() {
+                if (loaded) return;
+                loaded = true;
+
+                if (config.ga) {
+                    var ga = document.createElement('script');
+                    ga.async = true;
+                    ga.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(config.ga);
+                    document.head.appendChild(ga);
+
+                    window.dataLayer = window.dataLayer || [];
+                    window.gtag = function () { window.dataLayer.push(arguments); };
+                    window.gtag('js', new Date());
+                    window.gtag('config', config.ga);
+                }
+
+                if (config.fb) {
+                    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+                    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+                    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+                    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+                    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+                    window.fbq('init', config.fb);
+                    window.fbq('track', 'PageView');
+                }
+            }
+
+            function loadIfConsented() {
+                try {
+                    if (localStorage.getItem('cookieConsent') === 'accepted') {
+                        load();
+                    }
+                } catch (e) {
+                    // Storage can be unavailable in private browsing modes.
+                }
+            }
+
+            function schedule() {
+                if ('requestIdleCallback' in window) {
+                    window.requestIdleCallback(loadIfConsented, { timeout: 4000 });
+                } else {
+                    setTimeout(loadIfConsented, 1500);
+                }
+            }
+
+            if (document.readyState === 'complete') {
+                schedule();
+            } else {
+                window.addEventListener('load', schedule, { once: true });
+            }
+
+            return { load: load, config: config };
+        })();
         </script>
     @endif
 
-    @if($fbPixel)
+    @if($recaptchaSiteKey)
         <script>
-          !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-          n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
-          n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
-          t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
-          document,'script','https://connect.facebook.net/en_US/fbevents.js');
-          fbq('init', '{{ $fbPixel }}');
-          fbq('track', 'PageView');
-        </script>
-    @endif
+        window.twinaRecaptcha = (function () {
+            var siteKey = @json($recaptchaSiteKey);
+            var promise = null;
 
-    @php($captchaService = app(\App\Services\CaptchaService::class))
-    @if($captchaService->provider() === 'recaptcha' && $captchaService->siteKey())
-        <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+            return function () {
+                if (window.grecaptcha && window.grecaptcha.ready) {
+                    return new Promise(function (resolve) {
+                        window.grecaptcha.ready(function () { resolve(window.grecaptcha); });
+                    });
+                }
+
+                if (!promise) {
+                    promise = new Promise(function (resolve, reject) {
+                        var script = document.createElement('script');
+                        script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(siteKey);
+                        script.async = true;
+                        script.defer = true;
+                        script.onload = function () {
+                            window.grecaptcha.ready(function () { resolve(window.grecaptcha); });
+                        };
+                        script.onerror = function () {
+                            promise = null;
+                            reject(new Error('reCAPTCHA failed to load'));
+                        };
+                        document.head.appendChild(script);
+                    });
+                }
+
+                return promise;
+            };
+        })();
+
+        function warmRecaptcha(event) {
+            var form = event.target && event.target.form;
+            if (form && form.querySelector('[name="g-recaptcha-response"]') && window.twinaRecaptcha) {
+                window.twinaRecaptcha();
+            }
+        }
+
+        document.addEventListener('focusin', warmRecaptcha, { passive: true });
+        document.addEventListener('pointerdown', warmRecaptcha, { passive: true });
+        </script>
     @endif
 
     {{-- Custom Header Scripts --}}
@@ -462,7 +547,7 @@
             </div>
         </div>
         <div class="flex items-center gap-2 justify-end pt-1">
-            <button @click="localStorage.getItem('cookieConsent') ? null : localStorage.setItem('cookieConsent', 'accepted'); accepted = true"
+            <button @click="localStorage.setItem('cookieConsent', 'accepted'); accepted = true; window.TwinaAnalytics?.load()"
                     class="min-h-[44px] px-5 py-2 bg-gold-500 hover:bg-gold-600 text-safari-dark font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow">
                 Accept Cookies
             </button>
@@ -476,18 +561,26 @@
     <script>
     const nav = document.getElementById('main-nav');
     const isHome = {{ request()->routeIs('home') ? 'true' : 'false' }};
+    let navScrolled = null;
+    let navTicking = false;
 
     function updateNavbar() {
         if (!nav) return;
-        if (window.scrollY > 60 || !isHome) {
-            nav.classList.add('nav-scrolled');
-            nav.classList.remove('nav-transparent');
-        } else {
-            nav.classList.remove('nav-scrolled');
-            nav.classList.add('nav-transparent');
-        }
+        const shouldScroll = window.scrollY > 60 || !isHome;
+        if (shouldScroll === navScrolled) return;
+        navScrolled = shouldScroll;
+        nav.classList.toggle('nav-scrolled', shouldScroll);
+        nav.classList.toggle('nav-transparent', !shouldScroll);
     }
-    window.addEventListener('scroll', updateNavbar, { passive: true });
+
+    window.addEventListener('scroll', function () {
+        if (navTicking) return;
+        navTicking = true;
+        window.requestAnimationFrame(function () {
+            updateNavbar();
+            navTicking = false;
+        });
+    }, { passive: true });
     updateNavbar();
 
     // Global Conversion & Analytics Event Tracking Helpers

@@ -42,7 +42,7 @@ class AssetHelper
      * Returns an empty string when no variants are available, so templates can
      * omit the attribute safely.
      */
-    public static function responsiveSrcset(?string $storagePath, int $fallbackWidth = 2000): string
+    public static function responsiveSrcset(?string $storagePath, int $fallbackWidth = 0): string
     {
         $storagePath = ltrim((string) $storagePath, '/');
         if ($storagePath === '') {
@@ -66,6 +66,11 @@ class AssetHelper
             if ($sources === []) {
                 return '';
             }
+
+            if ($fallbackWidth < 1) {
+                $fallbackWidth = self::imageDimensions($storagePath)[0] ?? 2000;
+            }
+
             $sources[] = Storage::disk('public')->url($storagePath).' '.$fallbackWidth.'w';
 
             return implode(', ', $sources);
@@ -77,9 +82,58 @@ class AssetHelper
     }
 
     /**
+     * Read the intrinsic dimensions of a stored image without loading it into
+     * memory. Used to keep the fallback srcset descriptor honest.
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    public static function imageDimensions(?string $storagePath): ?array
+    {
+        static $cache = [];
+
+        $storagePath = ltrim((string) $storagePath, '/');
+        if ($storagePath === '') {
+            return null;
+        }
+
+        if (array_key_exists($storagePath, $cache)) {
+            return $cache[$storagePath];
+        }
+
+        $candidates = [
+            public_path('storage/'.$storagePath),
+            storage_path('app/public/'.$storagePath),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate)) {
+                $info = @getimagesize($candidate);
+
+                return $cache[$storagePath] = $info
+                    ? [(int) $info[0], (int) $info[1]]
+                    : null;
+            }
+        }
+
+        try {
+            if (Storage::disk('public')->exists($storagePath)) {
+                $info = @getimagesize(Storage::disk('public')->path($storagePath));
+
+                return $cache[$storagePath] = $info
+                    ? [(int) $info[0], (int) $info[1]]
+                    : null;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('AssetHelper image dimensions error: '.$e->getMessage());
+        }
+
+        return $cache[$storagePath] = null;
+    }
+
+    /**
      * Convenience wrapper for templates that already hold a storage URL.
      */
-    public static function responsiveSrcsetFromUrl(?string $url, int $fallbackWidth = 2000): string
+    public static function responsiveSrcsetFromUrl(?string $url, int $fallbackWidth = 0): string
     {
         $path = parse_url((string) $url, PHP_URL_PATH) ?: '';
         $prefix = '/storage/';
@@ -90,13 +144,15 @@ class AssetHelper
     }
 
     /**
-     * Locate a generated WebP variant such as "hero-960.webp" for a stored
-     * JPEG/PNG/WebP source. Returns null when the variant has not been built.
+     * Locate a generated variant such as "hero-960.webp" or
+     * "hero-mobile-768.avif" for a stored JPEG/PNG/WebP source.
      */
-    public static function webpVariantPath(?string $storagePath, int $width): ?string
+    public static function imageVariantPath(?string $storagePath, int $width, string $format = 'webp', string $suffix = ''): ?string
     {
         $storagePath = ltrim((string) $storagePath, '/');
-        if ($storagePath === '' || $width < 1) {
+        $format = strtolower($format);
+
+        if ($storagePath === '' || $width < 1 || ! in_array($format, ['webp', 'avif'], true)) {
             return null;
         }
 
@@ -107,16 +163,36 @@ class AssetHelper
         }
 
         $directory = ($info['dirname'] ?? '.') === '.' ? '' : $info['dirname'].'/';
-        $variant = $directory.($info['filename'] ?? '').'-'.$width.'.webp';
+        $variant = $directory.($info['filename'] ?? '').$suffix.'-'.$width.'.'.$format;
 
         return self::storedFileExists($variant) ? $variant : null;
     }
 
-    public static function webpVariantUrl(?string $storagePath, int $width): ?string
+    public static function imageVariantUrl(?string $storagePath, int $width, string $format = 'webp', string $suffix = ''): ?string
     {
-        $variant = self::webpVariantPath($storagePath, $width);
+        $variant = self::imageVariantPath($storagePath, $width, $format, $suffix);
 
         return $variant ? Storage::disk('public')->url($variant) : null;
+    }
+
+    public static function webpVariantPath(?string $storagePath, int $width, string $suffix = ''): ?string
+    {
+        return self::imageVariantPath($storagePath, $width, 'webp', $suffix);
+    }
+
+    public static function webpVariantUrl(?string $storagePath, int $width, string $suffix = ''): ?string
+    {
+        return self::imageVariantUrl($storagePath, $width, 'webp', $suffix);
+    }
+
+    public static function avifVariantPath(?string $storagePath, int $width, string $suffix = ''): ?string
+    {
+        return self::imageVariantPath($storagePath, $width, 'avif', $suffix);
+    }
+
+    public static function avifVariantUrl(?string $storagePath, int $width, string $suffix = ''): ?string
+    {
+        return self::imageVariantUrl($storagePath, $width, 'avif', $suffix);
     }
 
     /**
@@ -125,7 +201,25 @@ class AssetHelper
      *
      * @param  array<int, int>  $widths
      */
-    public static function webpSrcset(?string $storagePath, array $widths = [480, 960, 1440]): string
+    public static function webpSrcset(?string $storagePath, array $widths = [480, 960, 1440], string $suffix = ''): string
+    {
+        return self::variantSrcset($storagePath, $widths, 'webp', $suffix);
+    }
+
+    /**
+     * Build an AVIF srcset from generated variants.
+     *
+     * @param  array<int, int>  $widths
+     */
+    public static function avifSrcset(?string $storagePath, array $widths = [480, 960, 1440], string $suffix = ''): string
+    {
+        return self::variantSrcset($storagePath, $widths, 'avif', $suffix);
+    }
+
+    /**
+     * @param  array<int, int>  $widths
+     */
+    private static function variantSrcset(?string $storagePath, array $widths, string $format, string $suffix): string
     {
         $sources = [];
 
@@ -135,7 +229,7 @@ class AssetHelper
                 continue;
             }
 
-            $url = self::webpVariantUrl($storagePath, $width);
+            $url = self::imageVariantUrl($storagePath, $width, $format, $suffix);
             if ($url !== null) {
                 $sources[] = $url.' '.$width.'w';
             }

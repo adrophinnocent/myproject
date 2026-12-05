@@ -497,3 +497,84 @@ figcaption {
     }
 }
 
+/* ==========================================================================
+   HOMEPAGE HERO
+   The first slide is deliberately animation-free: it is the LCP element and
+   must paint as soon as the preloaded image is decoded. Later slides fade in
+   only after the visitor asks for them.
+   ========================================================================== */
+@keyframes hero-slide-fade {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(1.01);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.hero-slide-in {
+    animation: hero-slide-fade 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes season-pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.35;
+        transform: scale(0.92);
+    }
+}
+
+.blink-green,
+.blink-yellow,
+.blink-red {
+    animation: season-pulse 2s ease-in-out infinite;
+    transform-origin: center;
+    will-change: opacity, transform;
+}
+
+.blink-green {
+    color: #22c55e;
+    box-shadow: 0 0 14px currentColor;
+}
+
+.blink-yellow {
+    color: #eab308;
+    box-shadow: 0 0 14px currentColor;
+}
+
+.blink-red {
+    color: #ef4444;
+    box-shadow: 0 0 14px currentColor;
+}
+
+.season-tooltip {
+    opacity: 0;
+    transform: translateX(10px);
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.season-light:hover .season-tooltip,
+.season-light:focus-within .season-tooltip {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+    visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-slide-in,
+    .blink-green,
+    .blink-yellow,
+    .blink-red {
+        animation: none;
+    }
+}
+
+

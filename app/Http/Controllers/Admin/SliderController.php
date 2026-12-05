@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Slider;
+use App\Services\SliderImageOptimizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class SliderController extends Controller
 {
+    public function __construct(private readonly SliderImageOptimizer $imageOptimizer) {}
+
     public function index()
     {
         $sliders = Slider::orderBy('order')->get();
@@ -63,6 +66,10 @@ class SliderController extends Controller
 
         $slider->save();
 
+        if ($slider->type === 'image') {
+            $this->imageOptimizer->optimize($slider->image);
+        }
+
         return redirect()->route('admin.sliders.index')->with('success', 'Slider created successfully!');
     }
 
@@ -95,6 +102,7 @@ class SliderController extends Controller
 
         if ($request->hasFile('image_upload')) {
             if ($slider->image && ! str_contains($slider->image, 'media/')) {
+                $this->imageOptimizer->deleteVariants($slider->image);
                 Storage::disk('public')->delete($slider->image);
             }
             $file = $request->file('image_upload');
@@ -109,12 +117,17 @@ class SliderController extends Controller
 
         $slider->save();
 
+        if ($slider->type === 'image') {
+            $this->imageOptimizer->optimize($slider->image);
+        }
+
         return redirect()->route('admin.sliders.index')->with('success', 'Slider updated successfully!');
     }
 
     public function destroy(Slider $slider)
     {
         if ($slider->image) {
+            $this->imageOptimizer->deleteVariants($slider->image);
             Storage::disk('public')->delete($slider->image);
         }
         $slider->delete();

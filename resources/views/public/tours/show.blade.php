@@ -1677,17 +1677,28 @@
         const turnstile = turnstileInput && turnstileInput.value ? turnstileInput.value : '';
         const recaptchaSiteKey = this.$root.dataset.recaptchaSiteKey;
 
-        if (turnstile || !recaptchaSiteKey || typeof grecaptcha === 'undefined') {
+        if (turnstile || !recaptchaSiteKey) {
             return Promise.resolve({ turnstile, recaptcha: '' });
         }
 
-        return new Promise((resolve) => {
-            grecaptcha.ready(() => {
-                grecaptcha.execute(recaptchaSiteKey, { action: 'brochure_lead' })
+        const execute = () => new Promise((resolve) => {
+            if (!window.grecaptcha || typeof window.grecaptcha.ready !== 'function') {
+                resolve({ turnstile: '', recaptcha: '' });
+                return;
+            }
+
+            window.grecaptcha.ready(() => {
+                window.grecaptcha.execute(recaptchaSiteKey, { action: 'brochure_lead' })
                     .then((token) => resolve({ turnstile: '', recaptcha: token }))
                     .catch(() => resolve({ turnstile: '', recaptcha: '' }));
             });
         });
+
+        if (window.twinaRecaptcha) {
+            return window.twinaRecaptcha().then(execute).catch(() => ({ turnstile: '', recaptcha: '' }));
+        }
+
+        return execute();
     },
     async submitLead() {
         if (!this.name || !this.email || !this.language) {
@@ -1737,7 +1748,7 @@
         }
     }
 }"
-@open-brochure-modal.window="open = true"
+@open-brochure-modal.window="open = true; window.twinaTurnstile && window.twinaTurnstile()"
 x-show="open"
 x-cloak
 class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"

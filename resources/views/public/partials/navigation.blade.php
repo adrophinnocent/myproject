@@ -142,7 +142,7 @@
                 </div>
 
                 <a href="{{ route('day-trips.index') }}" class="px-3 py-2 text-sm font-bold text-amber-400 hover:text-gold-300 transition-colors rounded-lg flex items-center gap-1 {{ request()->routeIs('day-trips.*') ? 'text-gold-400 bg-white/10' : '' }}">
-                    <span>☀️</span> {{ __('Day Trips') }}
+                    {{ __('Day Trips') }}
                 </a>
                 <a href="{{ route('destinations.index') }}" class="px-3 py-2 text-sm font-medium text-white/90 hover:text-gold-400 transition-colors rounded-lg {{ request()->routeIs('destinations.*') ? 'text-gold-400' : '' }}">{{ __('Destinations') }}</a>
                 <a href="{{ route('guides.best-time') }}" class="px-3 py-2 text-sm font-medium text-white/90 hover:text-gold-400 transition-colors rounded-lg {{ request()->routeIs('guides.best-time') ? 'text-gold-400' : '' }}">{{ __('Best Time') }}</a>
@@ -215,7 +215,7 @@
                 </div>
 
                 <a href="{{ route('day-trips.index') }}" @click="mobileMenuOpen = false" class="flex items-center min-h-[44px] px-4 py-3 text-amber-400 hover:text-gold-300 hover:bg-white/5 rounded-xl transition-colors text-base font-bold gap-2 {{ request()->routeIs('day-trips.*') ? 'bg-white/5' : '' }}">
-                    <span>☀️</span> <span>{{ __('Day Trips & Excursions') }}</span>
+                    <span>{{ __('Day Trips & Excursions') }}</span>
                 </a>
                 <a href="{{ route('destinations.index') }}" @click="mobileMenuOpen = false" class="flex items-center min-h-[44px] px-4 py-3 text-gray-200 hover:text-gold-400 hover:bg-white/5 rounded-xl transition-colors text-base font-medium {{ request()->routeIs('destinations.*') ? 'text-gold-400 bg-white/5' : '' }}">{{ __('Destinations') }}</a>
                 <a href="{{ route('guides.best-time') }}" @click="mobileMenuOpen = false" class="flex items-center min-h-[44px] px-4 py-3 text-gray-200 hover:text-gold-400 hover:bg-white/5 rounded-xl transition-colors text-base font-medium">{{ __('Best Time') }}</a>

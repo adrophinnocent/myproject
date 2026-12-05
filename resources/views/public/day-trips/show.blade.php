@@ -133,10 +133,10 @@
 
     <header class="max-w-7xl mx-auto px-4 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div class="space-y-2">
-            <p class="text-xs font-black uppercase tracking-widest text-amber-700">☀️ DAY TRIP EXCURSION • {{ $durationLabel }}</p>
+            <p class="text-xs font-black uppercase tracking-widest text-amber-700">DAY TRIP EXCURSION • {{ $durationLabel }}</p>
             <h1 class="font-display text-3xl md:text-5xl font-black text-stone-900 leading-tight speakable-title">{{ $dayTrip->title }}</h1>
             <p class="text-xs md:text-sm text-stone-600 font-medium max-w-3xl leading-relaxed speakable-intro">
-                📍 Departing daily from <strong>{{ $departure }}</strong> • Scheduled hours: {{ $schedule ?: '08:30 AM - 04:30 PM' }} • {{ $dayTrip->short_description }}
+                Departing daily from <strong>{{ $departure }}</strong> • Scheduled hours: {{ $schedule ?: '08:30 AM - 04:30 PM' }} • {{ $dayTrip->short_description }}
             </p>
         </div>
         <div class="bg-amber-900 text-white p-5 rounded-2xl shrink-0 text-left lg:text-right shadow-md">
@@ -198,35 +198,35 @@
                 <dl class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
                         <dt class="text-[10px] uppercase font-bold text-stone-400">Departure Location</dt>
-                        <dd class="font-bold text-stone-100 text-sm mt-1">📍 {{ $departure }}</dd>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">{{ $departure }}</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
                         <dt class="text-[10px] uppercase font-bold text-stone-400">Duration & Timing</dt>
-                        <dd class="font-bold text-stone-100 text-sm mt-1">⏱️ {{ $durationLabel }}</dd>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">{{ ucfirst($durationLabel) }}</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
                         <dt class="text-[10px] uppercase font-bold text-stone-400">Best Season</dt>
-                        <dd class="font-bold text-stone-100 text-sm mt-1">☀️ Year-Round Daily</dd>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">Year-Round Daily</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
                         <dt class="text-[10px] uppercase font-bold text-stone-400">Cancellation Policy</dt>
-                        <dd class="font-bold text-emerald-400 text-sm mt-1">🛡️ Free 24h Cancel</dd>
+                        <dd class="font-bold text-emerald-400 text-sm mt-1">Free 24h Cancel</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
                         <dt class="text-[10px] uppercase font-bold text-stone-400">Vehicle / Transport</dt>
-                        <dd class="font-bold text-stone-100 text-sm mt-1">🚙 Private 4x4 / Van</dd>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">Private 4x4 / Van</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
                         <dt class="text-[10px] uppercase font-bold text-stone-400">Meals Included</dt>
-                        <dd class="font-bold text-stone-100 text-sm mt-1">🍱 Hot Lunch & Drinks</dd>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">Hot Lunch & Drinks</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
                         <dt class="text-[10px] uppercase font-bold text-stone-400">Guide Support</dt>
-                        <dd class="font-bold text-stone-100 text-sm mt-1">👤 Licensed English Guide</dd>
+                        <dd class="font-bold text-stone-100 text-sm mt-1">Licensed English Guide</dd>
                     </div>
                     <div class="p-3 bg-white/5 rounded-2xl border border-white/10">
                         <dt class="text-[10px] uppercase font-bold text-stone-400">Deposit Required</dt>
-                        <dd class="font-bold text-gold-400 text-sm mt-1">💳 30% Online Deposit</dd>
+                        <dd class="font-bold text-amber-400 text-sm mt-1">30% Online Deposit</dd>
                     </div>
                 </dl>
             </section>
@@ -274,12 +274,12 @@
             <section class="bg-white rounded-3xl p-6 md:p-8 border border-stone-200/80 shadow-sm space-y-4" aria-labelledby="day-trip-packing">
                 <h2 id="day-trip-packing" class="font-display text-xl md:text-2xl font-bold text-stone-900">What to Bring & Packing Advice</h2>
                 <ul class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-semibold text-stone-700">
-                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">🩱 Swimwear & Towel</li>
-                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">👟 Comfortable Shoes / Sandals</li>
-                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">🧴 Sunscreen & Sunglasses</li>
-                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">📷 Camera & Waterproof Case</li>
-                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">🧥 Lightweight Jacket or Raincoat</li>
-                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">💵 Small Cash (TZS/USD for tips)</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">Swimwear & Towel</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">Comfortable Walking Shoes</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">Sunscreen & Sunglasses</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">Camera & Waterproof Case</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">Lightweight Rain Jacket</li>
+                    <li class="p-3 bg-stone-50 rounded-xl border border-stone-200">Small Cash (TZS / USD)</li>
                 </ul>
             </section>
 
@@ -453,7 +453,7 @@
 
                 {{-- Tier Applied Notice --}}
                 <div x-show="quote.discount_percent > 0" class="p-3 bg-amber-100/70 border border-amber-300 rounded-xl text-xs font-bold text-amber-900">
-                    🎉 Group Discount Applied: <span x-text="quote.discount_percent + '% OFF'"></span>
+                    Group Discount Applied: <span x-text="quote.discount_percent + '% OFF'"></span>
                 </div>
 
                 {{-- Extras Checkboxes --}}
@@ -491,7 +491,7 @@
                 </a>
 
                 <div class="text-[10px] text-stone-500 text-center space-y-1">
-                    <p class="font-bold text-emerald-700">🔒 256-Bit SSL Encrypted Checkout</p>
+                    <p class="font-bold text-emerald-700">256-Bit SSL Encrypted Checkout</p>
                     <p class="italic">Instant confirmation & digital voucher sent to email.</p>
                 </div>
             </div>

@@ -9,26 +9,32 @@ class SliderSeeder extends Seeder
 {
     public function run(): void
     {
-        Slider::create([
-            'title' => 'Unforgettable Safaris',
-            'subtitle' => 'Explore the wild heart of Africa',
-            'image' => 'sliders/safari-hero.jpg',
-            'page' => 'home',
-            'cta_text' => 'Book Now',
-            'cta_url' => '/tours',
-            'order' => 1,
-            'active' => true,
-        ]);
+        Slider::updateOrCreate(
+            ['order' => 1, 'page' => 'home'],
+            [
+                'title' => 'Discover the Wild Beauty of Tanzania',
+                'subtitle' => 'Unforgettable Safaris, Mount Kilimanjaro Adventures & Zanzibar Escapes',
+                'image' => 'sliders/serengeti-balloon-hero-2560.jpg',
+                'type' => 'image',
+                'mime_type' => 'image/jpeg',
+                'cta_text' => 'Explore Our Safaris',
+                'cta_url' => '/tours',
+                'active' => true,
+            ]
+        );
 
-        Slider::create([
-            'title' => 'Mount Kilimanjaro',
-            'subtitle' => 'Conquer the roof of Africa',
-            'image' => 'sliders/kili-hero.jpg',
-            'page' => 'home',
-            'cta_text' => 'Plan Your Climb',
-            'cta_url' => '/tours?category=kilimanjaro',
-            'order' => 2,
-            'active' => true,
-        ]);
+        Slider::updateOrCreate(
+            ['order' => 2, 'page' => 'home'],
+            [
+                'title' => 'Conquer Mount Kilimanjaro',
+                'subtitle' => 'Trek the Roof of Africa with Expert Local Guides',
+                'image' => 'sliders/kili-hero.jpg',
+                'type' => 'image',
+                'mime_type' => 'image/jpeg',
+                'cta_text' => 'Plan Your Climb',
+                'cta_url' => '/tours?category=kilimanjaro',
+                'active' => true,
+            ]
+        );
     }
 }
