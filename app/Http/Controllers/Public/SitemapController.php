@@ -27,7 +27,7 @@ class SitemapController extends Controller
             Destination::active()->max('updated_at'),
         ];
         $latest = collect($staticTimestamps)->filter()->max();
-        $staticLastmod = $latest ? Carbon::parse($latest)->toAtomString() : null;
+        $staticLastmod = $latest ? Carbon::parse($latest)->toAtomString() : Carbon::now()->toAtomString();
 
         $urls = [
             ['loc' => $siteUrl.'/', 'lastmod' => $staticLastmod, 'changefreq' => 'daily', 'priority' => '1.0'],

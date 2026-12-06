@@ -102,7 +102,7 @@
 
         $organizationSchema = [
             '@context' => 'https://schema.org',
-            '@type' => 'TravelAgency',
+            '@type' => ['Organization', 'LocalBusiness', 'TravelAgency'],
             '@id' => $siteUrl.'/#organization',
             'name' => 'Twina Safaris & Tours',
             'alternateName' => 'Twina Safaris',

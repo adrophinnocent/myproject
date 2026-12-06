@@ -42,8 +42,9 @@ class DiscoveryHeaders
 
         $links[] = '<'.$site.'/sitemap.xml>; rel="sitemap"; type="application/xml"';
 
-        if ($request->is('/')) {
-            $links[] = '<'.$site.'/llms.txt>; rel="alternate"; type="text/plain"; title="llms.txt"';
+        if ($request->routeIs('home') || $request->path() === '/' || $request->getRequestUri() === '/') {
+            $links[] = '<'.$site.'/llms.txt>; rel="llms-txt"';
+            $links[] = '<'.$site.'/llms.txt>; rel="describedby"; type="text/plain"; title="llms.txt"';
         }
 
         $response->headers->set('Link', implode(', ', $links));

@@ -45,6 +45,7 @@ class RobotsController extends Controller
         $lines = [
             '# robots.txt for '.parse_url($site, PHP_URL_HOST),
             '# Generated dynamically by Laravel so the sitemap and host stay in sync.',
+            'Content-Signal: search=yes, ai-train=no',
             '',
             '# Search engines (including Googlebot and Bingbot) and all other crawlers.',
             'User-agent: *',
@@ -77,6 +78,7 @@ class RobotsController extends Controller
 
         return response(implode("\n", $lines), 200, [
             'Content-Type' => 'text/plain; charset=utf-8',
+            'Content-Signal' => 'search=yes, ai-train=no',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'public, max-age=3600',
         ]);

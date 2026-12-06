@@ -17,6 +17,7 @@ use App\Http\Controllers\Public\GuideController;
 use App\Http\Controllers\Public\InquiryController;
 use App\Http\Controllers\Public\LlmsController;
 use App\Http\Controllers\Public\MarkdownController;
+use App\Http\Controllers\Public\McpServerCardController;
 use App\Http\Controllers\Public\NewsletterController;
 use App\Http\Controllers\Public\PackageController;
 use App\Http\Controllers\Public\PaymentController;
@@ -292,6 +293,9 @@ Route::get('/skills/twinasafaris-safari-planning/SKILL.md', function () {
 
 // Generated so the sitemap host can never drift from the canonical domain.
 Route::get('/robots.txt', RobotsController::class)->name('robots.txt');
+
+// MCP Server Card (SEP-1649)
+Route::get('/.well-known/mcp/server-card.json', McpServerCardController::class)->name('mcp.server-card');
 
 // Sitemap
 Route::get('/sitemap.xml', [SitemapController::class, 'index']);

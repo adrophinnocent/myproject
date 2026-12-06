@@ -328,7 +328,8 @@ class AiReadinessTest extends TestCase
             $data = json_decode(trim($json), true);
             $nodes = is_array($data) && array_is_list($data) ? $data : [$data];
             foreach ($nodes as $node) {
-                if (($node['@type'] ?? null) === 'TravelAgency') {
+                $type = $node['@type'] ?? null;
+                if ($type === 'TravelAgency' || (is_array($type) && in_array('TravelAgency', $type, true))) {
                     $organization = $node;
                 }
             }
@@ -345,8 +346,14 @@ class AiReadinessTest extends TestCase
         $this->assertStringNotContainsString('igsh', (string) json_encode($organization['sameAs']));
     }
 
-    public function test_no_mcp_card_or_catalog_is_published_without_a_real_endpoint(): void
+    public function test_mcp_server_card_is_published_and_valid(): void
     {
+        $response = $this->get('/.well-known/mcp/server-card.json');
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/json; charset=utf-8');
+        $response->assertJsonPath('name', 'Twina Safaris Tourism Booking Platform');
+        $response->assertJsonPath('endpoints.llms', 'https://twinasafaris.com/llms.txt');
+
         $this->get('/.well-known/mcp.json')->assertNotFound();
         $this->get('/.well-known/ai-catalog.json')->assertNotFound();
         $this->get('/mcp')->assertNotFound();
