@@ -187,6 +187,17 @@
                            placeholder="e.g. Luxury Serengeti Lodges – 7 Days"
                            class="{{ $inputClass }}">
                     @error('name')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="name"
+                        minCount="20"
+                        maxCount="65"
+                        theme="dark"
+                        what="Enter a descriptive, enticing package title specifying main destinations, comfort level, and duration."
+                        why="Travelers search for specific safari experiences (e.g. 'Serengeti & Ngorongoro 7 Days'). Search engines and AI crawlers rely on precise titles."
+                        guidelines="Keep titles between 20–65 characters. Include core national park names or unique experience keywords."
+                        example="Luxury Serengeti & Ngorongoro Crater Safari – 7 Days"
+                        mistakes="Avoid vague titles like 'Tour Package #1' or repetitive keyword stuffing."
+                    />
                 </div>
 
                 <div>
@@ -196,6 +207,14 @@
                            class="{{ $inputClass }} font-mono">
                     <p class="{{ $helpClass }}">Optional. The slug only has to be unique inside the selected parent Tour or Safari.</p>
                     @error('slug')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="slug"
+                        theme="dark"
+                        what="URL-friendly identifier used in the browser address bar."
+                        why="Creates clean, SEO-friendly web addresses for search engines and direct sharing."
+                        guidelines="Use lowercase letters, numbers, and hyphens only. Auto-generated from title if left blank."
+                        example="luxury-serengeti-ngorongoro-safari-7-days"
+                    />
                 </div>
 
                 <div>
@@ -205,6 +224,17 @@
                            class="{{ $inputClass }}">
                     <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour.</p>
                     @error('tagline')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="tagline"
+                        minCount="30"
+                        maxCount="120"
+                        theme="dark"
+                        what="A single compelling sentence summarizing the unique selling proposition of this package."
+                        why="Appears on package cards, search engine snippets, and PDF brochures to capture guest interest immediately."
+                        guidelines="Keep it concise (30–120 characters). Highlight the primary emotional benefit or luxury highlight."
+                        example="Witness the Great Migration from luxury fly-camps with private 4x4 game drives."
+                        mistakes="Avoid generic statements like 'Best tour in Tanzania'."
+                    />
                 </div>
 
                 <div class="md:col-span-2">
@@ -214,6 +244,17 @@
                               class="{{ $inputClass }}">{{ $value('short_description') }}</textarea>
                     <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour.</p>
                     @error('short_description')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="short_description"
+                        minCount="100"
+                        maxCount="350"
+                        theme="dark"
+                        what="A concise 2–3 sentence overview summarizing the journey, key parks, and accommodation standard."
+                        why="Displays on tour listing cards, social media cards (OpenGraph), and search engine result pages."
+                        guidelines="Recommended target: 100–350 characters (30–60 words). State destinations visited, vehicle comfort, and major highlights."
+                        example="Embark on an unforgettable 7-day safari through Tarangire's elephant herds, Serengeti plains, and the dramatic Ngorongoro Crater staying in luxury lodges."
+                        mistakes="Do not copy the full itinerary here; focus on a quick high-level summary."
+                    />
                 </div>
 
                 <div class="md:col-span-2">
@@ -223,6 +264,18 @@
                               class="{{ $inputClass }}">{{ $value('description') }}</textarea>
                     <p class="{{ $helpClass }}">Leave blank to inherit content from the parent Tour. Basic HTML is allowed.</p>
                     @error('description')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="description"
+                        minCount="150"
+                        maxCount="1500"
+                        countType="words"
+                        theme="dark"
+                        what="Comprehensive storytelling overview detailing the full safari experience from arrival to final departure."
+                        why="Crucial for booking conversions, answering traveler doubts, Google ranking, and AI search answer citations."
+                        guidelines="Target 150–800+ words. Describe scenery, wildlife encounters, cultural stops, meals, and evening lodge atmosphere."
+                        example="This immersive expedition takes you deep into Tanzania's premier wildlife sanctuaries. Travelling in a custom 4x4 Land Cruiser with pop-up roof..."
+                        mistakes="Avoid thin 1-line descriptions or repetitive keyword stuffing."
+                    />
                 </div>
             </div>
         </div>
@@ -341,27 +394,67 @@
                     <label class="{{ $labelClass }}" for="highlights">Highlights</label>
                     <textarea id="highlights" name="highlights" rows="5" placeholder="One highlight per line" class="{{ $inputClass }}">{{ $listText('highlights') }}</textarea>
                     @error('highlights')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="highlights"
+                        theme="dark"
+                        what="List of 4–8 key experience highlights offered by this package."
+                        why="Travelers skim bullet points first when comparing packages on booking platforms."
+                        guidelines="Enter one highlight per line. Begin with action verbs or famous landmarks."
+                        example="• Private 4x4 game drives in Serengeti National Park&#10;• Full-day crater floor wildlife safari in Ngorongoro&#10;• Sunset campfire dinners at luxury tented camps&#10;• Airport pickup and dropoff included"
+                    />
                 </div>
                 <div>
                     <label class="{{ $labelClass }}" for="inclusions">Inclusions</label>
                     <textarea id="inclusions" name="inclusions" rows="5" placeholder="One inclusion per line" class="{{ $inputClass }}">{{ $listText('inclusions') }}</textarea>
                     @error('inclusions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="inclusions"
+                        theme="dark"
+                        what="Exhaustive list of all services, park fees, meals, and arrangements included in the package price."
+                        why="Eliminates unexpected guest expenses, builds traveler trust, and prevents post-arrival billing disputes."
+                        guidelines="One inclusion per line. Explicitly list national park fees, crater service fees, guide fees, meals, and drinking water."
+                        example="• All national park and conservation fees&#10;• Professional English-speaking safari driver-guide&#10;• Private 4x4 safari vehicle with pop-up roof & unlimited mileage&#10;• Full board accommodation (Breakfast, Lunch, Dinner)&#10;• Unlimited bottled mineral water during game drives"
+                    />
                 </div>
                 <div>
                     <label class="{{ $labelClass }}" for="exclusions">Exclusions</label>
                     <textarea id="exclusions" name="exclusions" rows="5" placeholder="One exclusion per line" class="{{ $inputClass }}">{{ $listText('exclusions') }}</textarea>
                     @error('exclusions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="exclusions"
+                        theme="dark"
+                        what="Clear list of items not included in the trip price that guests must arrange or pay separately."
+                        why="Prevents misunderstandings and sets accurate financial expectations for international guests."
+                        guidelines="One item per line. Include international flights, visas, tips, travel insurance, and personal items."
+                        example="• International flights to/from Tanzania&#10;• Tanzania entry visa ($50-$100 per person)&#10;• Travel and medical insurance (mandatory)&#10;• Tips for safari guide and lodge staff&#10;• Optional hot air balloon safari ($599/person)"
+                    />
                 </div>
                 <div>
                     <label class="{{ $labelClass }}" for="what_to_bring">What to bring</label>
                     <textarea id="what_to_bring" name="what_to_bring" rows="5" placeholder="One item per line" class="{{ $inputClass }}">{{ $listText('what_to_bring') }}</textarea>
                     @error('what_to_bring')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="what_to_bring"
+                        theme="dark"
+                        what="Packing checklist and clothing advice suitable for the safari climate and activities."
+                        why="Helps guests prepare properly for dust, temperature variations, and luggage constraints."
+                        guidelines="Specify neutral-colored clothing, comfortable shoes, sun protection, and soft luggage rules."
+                        example="• Neutral-colored light clothing (khaki, tan, green)&#10;• Warm fleece jacket for cool crater mornings&#10;• Wide-brim hat, sunglasses & SPF 50 sunblock&#10;• High-quality binoculars (8x42 or 10x42)&#10;• Soft duffel bags (max 15kg per person)"
+                    />
                 </div>
                 <div>
                     <label class="{{ $labelClass }}" for="good_to_know">Important information</label>
                     <textarea id="good_to_know" name="good_to_know" rows="5" placeholder="One important note per line" class="{{ $inputClass }}">{{ $listText('good_to_know') }}</textarea>
                     <p class="{{ $helpClass }}">Visa notes, health advice, luggage limits or anything guests must know before travelling.</p>
                     @error('good_to_know')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="good_to_know"
+                        theme="dark"
+                        what="Essential travel policies, health requirements, luggage limits, and safety advisories."
+                        why="Protects guests and the operator by clearly communicating regulatory, health, and logistical conditions."
+                        guidelines="Cover yellow fever vaccination notes, currency preferences, power socket types, and plastic bag bans."
+                        example="• Yellow fever vaccination certificate required if arriving from endemic zones&#10;• Tanzania bans single-use plastic carrier bags&#10;• US Dollars printed before 2009 are not accepted in Tanzania&#10;• Power sockets use UK 3-pin plugs (Type G)"
+                    />
                 </div>
                 <div>
                     <label class="{{ $labelClass }}" for="extras">Optional extras</label>
@@ -966,16 +1059,46 @@
                     <label class="{{ $labelClass }}" for="meta_title">Meta title</label>
                     <input id="meta_title" type="text" name="meta_title" value="{{ $value('meta_title') }}" maxlength="255" placeholder="Search result title" class="{{ $inputClass }}">
                     @error('meta_title')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="meta_title"
+                        minCount="50"
+                        maxCount="60"
+                        theme="dark"
+                        what="Search engine result title displayed on Google SERPs and browser tab headers."
+                        why="Primary ranking signal and headline that attracts travelers to click from search engine results."
+                        guidelines="Target 50–60 characters. Include primary keyword, location, duration, and brand."
+                        example="7-Day Serengeti & Ngorongoro Luxury Safari | Twina Safaris"
+                        mistakes="Avoid exceeding 60 characters or repeating keywords pointlessly."
+                    />
                 </div>
                 <div class="lg:col-span-2">
                     <label class="{{ $labelClass }}" for="meta_description">Meta description</label>
                     <textarea id="meta_description" name="meta_description" rows="3" maxlength="500" placeholder="Search result description" class="{{ $inputClass }}">{{ $value('meta_description') }}</textarea>
                     @error('meta_description')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="meta_description"
+                        minCount="140"
+                        maxCount="160"
+                        theme="dark"
+                        what="A compelling 1–2 sentence snippet shown under your page title in Google search results."
+                        why="Encourages searchers to click your link over competitor listings."
+                        guidelines="Target 140–160 characters. Provide a clear value proposition and call to action."
+                        example="Experience Tanzania's wild heart on a 7-day luxury safari to Serengeti and Ngorongoro. Private 4x4 drives & top lodges. Inquire today!"
+                        mistakes="Do not write generic descriptions without mentioning specific destinations."
+                    />
                 </div>
                 <div class="lg:col-span-2">
                     <label class="{{ $labelClass }}" for="meta_keywords">Meta keywords</label>
                     <input id="meta_keywords" type="text" name="meta_keywords" value="{{ $value('meta_keywords') }}" maxlength="500" placeholder="serengeti, luxury safari, tanzania" class="{{ $inputClass }}">
                     @error('meta_keywords')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <x-admin.field-guidance
+                        targetId="meta_keywords"
+                        theme="dark"
+                        what="Comma-separated search phrases relevant to the package topic."
+                        why="Used internally for search indexing, tag matching, and AI content categorizations."
+                        guidelines="Enter 5–10 specific, relevant search phrases. Do not repeat the same keyword endlessly."
+                        example="serengeti luxury safari, ngorongoro crater tour, tanzania 7 day safari, private wildlife safari arusha"
+                    />
                 </div>
                 <div>
                     <label class="{{ $labelClass }}" for="video_url">Video URL</label>

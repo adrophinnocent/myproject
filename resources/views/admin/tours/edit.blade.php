@@ -82,20 +82,60 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Package Title</label>
                     <input type="text" id="tour-title" name="title" value="{{ old('title', $tour->title) }}" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <x-admin.field-guidance
+                        targetId="tour-title"
+                        minCount="20"
+                        maxCount="65"
+                        theme="light"
+                        what="Enter a descriptive tour title specifying main destinations, duration, and experience type."
+                        why="Crucial headline for search engines, social media links, and guest booking decisions."
+                        guidelines="Keep titles between 20–65 characters. Include main destination names."
+                        example="5-Day Serengeti & Ngorongoro Crater Safari Expedition"
+                        mistakes="Avoid vague titles or arbitrary internal codes."
+                    />
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Slug</label>
                     <input type="text" id="tour-slug" name="slug" value="{{ old('slug', $tour->slug) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                     <p class="mt-1 text-xs text-gray-500">Leave blank to auto-generate from title</p>
+                    <x-admin.field-guidance
+                        targetId="tour-slug"
+                        theme="light"
+                        what="URL-friendly text identifier used in browser web addresses."
+                        why="Ensures human-readable, SEO-optimized canonical web URLs."
+                        guidelines="Use lowercase letters, numbers, and hyphens only."
+                        example="5-day-serengeti-ngorongoro-safari-expedition"
+                    />
                 </div>
             </div>
             <div class="mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Short Description</label>
-                <textarea name="short_description" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('short_description', $tour->short_description) }}</textarea>
+                <textarea id="tour-short-description" name="short_description" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('short_description', $tour->short_description) }}</textarea>
+                <x-admin.field-guidance
+                    targetId="tour-short-description"
+                    minCount="100"
+                    maxCount="350"
+                    theme="light"
+                    what="A concise 2–3 sentence overview of the tour experience."
+                    why="Used on search listing cards, category views, and OpenGraph previews."
+                    guidelines="Target 100–350 characters. Mention destinations visited, guide service, and vehicle style."
+                    example="Discover Tanzania's wildlife highlights on a 5-day safari exploring Lake Manyara's flamingos, Serengeti's endless plains, and Ngorongoro Crater."
+                />
             </div>
             <div class="mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Full Description</label>
-                <textarea name="description" rows="10" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('description', $tour->description) }}</textarea>
+                <textarea id="tour-description" name="description" rows="10" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('description', $tour->description) }}</textarea>
+                <x-admin.field-guidance
+                    targetId="tour-description"
+                    minCount="150"
+                    maxCount="1500"
+                    countType="words"
+                    theme="light"
+                    what="Comprehensive storytelling description detailing the full tour journey."
+                    why="Essential for traveler booking conversions, Google search authority, and AI search indexing."
+                    guidelines="Target 150–800+ words. Describe landscapes, wildlife, accommodation comfort, and daily pace."
+                    example="This 5-day safari offers an extraordinary journey into northern Tanzania's iconic wilderness sanctuaries..."
+                />
             </div>
             <div class="mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Highlights</label>
@@ -826,15 +866,43 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1">Meta Title</label>
-                    <input type="text" name="meta_title" value="{{ old('meta_title', $tour->meta_title) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <input type="text" id="tour-meta-title" name="meta_title" value="{{ old('meta_title', $tour->meta_title) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <x-admin.field-guidance
+                        targetId="tour-meta-title"
+                        minCount="50"
+                        maxCount="60"
+                        theme="light"
+                        what="Title snippet displayed on Google search results and browser headers."
+                        why="Primary search engine snippet headline that drives traveler click-through rate."
+                        guidelines="Target 50–60 characters. Include tour title, destination, and Twina Safaris brand."
+                        example="5-Day Serengeti & Ngorongoro Safari Expedition | Twina Safaris"
+                    />
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1">Meta Description</label>
-                    <textarea name="meta_description" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meta_description', $tour->meta_description) }}</textarea>
+                    <textarea id="tour-meta-description" name="meta_description" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meta_description', $tour->meta_description) }}</textarea>
+                    <x-admin.field-guidance
+                        targetId="tour-meta-description"
+                        minCount="140"
+                        maxCount="160"
+                        theme="light"
+                        what="A 1–2 sentence search snippet summary shown under the title on Google."
+                        why="Encourages searchers to choose Twina Safaris over competitor search results."
+                        guidelines="Target 140–160 characters. Highlight key parks, private 4x4 drives, and a clear call to action."
+                        example="Explore Tanzania's Serengeti and Ngorongoro Crater on a 5-day safari with private 4x4 Land Cruisers and expert guides. Reserve today!"
+                    />
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1">Meta Keywords</label>
-                    <textarea name="meta_keywords" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meta_keywords', $tour->meta_keywords) }}</textarea>
+                    <textarea id="tour-meta-keywords" name="meta_keywords" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meta_keywords', $tour->meta_keywords) }}</textarea>
+                    <x-admin.field-guidance
+                        targetId="tour-meta-keywords"
+                        theme="light"
+                        what="Comma-separated primary and secondary search phrases."
+                        why="Used for internal site search, related tour recommendations, and AI content categorizations."
+                        guidelines="Enter 5–10 relevant, non-repetitive keywords."
+                        example="serengeti safari, ngorongoro crater tour, 5 day tanzania safari, arusha wildlife safari"
+                    />
                 </div>
             </div>
         </div>
