@@ -131,6 +131,20 @@ class AiReadinessTest extends TestCase
         $html->assertSee('<link rel="canonical" href="https://twinasafaris.com/tours/tour/luxury-serengeti-safari.html">', false);
     }
 
+    public function test_homepage_negotiates_markdown_when_requested(): void
+    {
+        $markdown = $this->get('/', ['Accept' => 'text/markdown']);
+        $markdown->assertOk();
+        $markdown->assertHeader('Content-Type', 'text/markdown; charset=utf-8');
+        $markdown->assertSee('# Twina Safaris & Tours', false);
+        $markdown->assertSee('Canonical page: https://twinasafaris.com/');
+
+        $html = $this->get('/', ['Accept' => 'text/html,application/xhtml+xml']);
+        $html->assertOk();
+        $html->assertHeader('Content-Type', 'text/html; charset=utf-8');
+        $html->assertSee('<!DOCTYPE html>', false);
+    }
+
     public function test_html_pages_advertise_canonical_markdown_and_sitemap_via_link_headers(): void
     {
         $this->makeTour();
@@ -354,7 +368,10 @@ class AiReadinessTest extends TestCase
         $response->assertJsonPath('name', 'Twina Safaris Tourism Booking Platform');
         $response->assertJsonPath('endpoints.llms', 'https://twinasafaris.com/llms.txt');
 
-        $this->get('/.well-known/mcp.json')->assertNotFound();
+        $mcpJson = $this->get('/.well-known/mcp.json');
+        $mcpJson->assertOk();
+        $mcpJson->assertHeader('Content-Type', 'application/json; charset=utf-8');
+
         $this->get('/.well-known/ai-catalog.json')->assertNotFound();
         $this->get('/mcp')->assertNotFound();
     }

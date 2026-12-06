@@ -43,6 +43,50 @@ class MarkdownController extends Controller
 
     public function __construct(private readonly HtmlToMarkdown $markdown) {}
 
+    public function home(): Response
+    {
+        $site = SeoHelper::siteUrl();
+        $name = 'Twina Safaris & Tours';
+        $email = Setting::publicEmail();
+        $phone = Setting::get('site_phone', '+255 795 482 197');
+
+        $lines = [
+            '# '.$name.' — Tanzania Safaris, Kilimanjaro Treks & Zanzibar Holidays',
+            '',
+            'Canonical page: '.$site.'/',
+            '',
+            '> Twina Safaris is a locally owned tour operator based in Moshi, Kilimanjaro, Tanzania. '
+                .'We organize private wildlife safaris, Mount Kilimanjaro climbing expeditions, Zanzibar beach escapes, '
+                .'cultural excursions, and day trips with licensed local guides.',
+            '',
+            '## Featured Journeys & Services',
+            '',
+            '- Private & Small-Group Safaris in Serengeti, Ngorongoro Crater, Tarangire, Lake Manyara & Arusha NP.',
+            '- Mount Kilimanjaro Trekking (Machame, Marangu, Lemosho, Rongai routes).',
+            '- Zanzibar Beach Holidays & Cultural Excursions.',
+            '- Day Trips & Excursions from Moshi and Arusha.',
+            '',
+            '## Quick Navigation Links',
+            '',
+            '- [All Safari Packages]('.$site.'/tours)',
+            '- [Destinations]('.$site.'/destinations)',
+            '- [Day Trips]('.$site.'/day-trips)',
+            '- [About Us]('.$site.'/about)',
+            '- [Contact & Inquiries]('.$site.'/contact)',
+            '- [Frequently Asked Questions]('.$site.'/faqs)',
+            '- [Booking Policies]('.$site.'/booking/policies)',
+            '',
+            '## Contact & Booking Inquiries',
+            '',
+            '- Email: '.$email,
+            '- Phone / WhatsApp: '.$phone,
+            '- Address: Moshi, Kilimanjaro, Tanzania',
+            '',
+        ];
+
+        return $this->response(implode("\n", $lines), $site.'/');
+    }
+
     public function tours(): Response
     {
         $site = SeoHelper::siteUrl();

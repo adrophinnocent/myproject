@@ -35,6 +35,7 @@ class NegotiateMarkdown
         $controller = app(MarkdownController::class);
 
         $response = match (true) {
+            $routeName === 'home' => $controller->home(),
             $routeName === 'tours.index' => $controller->tours(),
             $routeName === 'tours.show' => $controller->tour((string) ($params['type'] ?? ''), (string) ($params['slug'] ?? '')),
             $routeName === 'itineraries.show' => $controller->tourBySlug((string) ($params['slug'] ?? '')),

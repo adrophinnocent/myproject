@@ -296,6 +296,7 @@ Route::get('/robots.txt', RobotsController::class)->name('robots.txt');
 
 // MCP Server Card (SEP-1649)
 Route::get('/.well-known/mcp/server-card.json', McpServerCardController::class)->name('mcp.server-card');
+Route::get('/.well-known/mcp.json', McpServerCardController::class);
 
 // Sitemap
 Route::get('/sitemap.xml', [SitemapController::class, 'index']);

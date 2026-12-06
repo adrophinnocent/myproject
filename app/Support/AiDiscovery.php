@@ -16,6 +16,7 @@ final class AiDiscovery
 {
     /** Route names that have a Markdown representation. */
     private const MARKDOWN_ROUTES = [
+        'home',
         'tours.index',
         'tours.show',
         'itineraries.show',
