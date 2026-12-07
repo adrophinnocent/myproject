@@ -637,11 +637,11 @@ function addItineraryDay() {
     dayCount++;
     const container = document.getElementById('itinerary-days-container');
     const div = document.createElement('div');
-    div.className = 'p-4 border border-gray-200 rounded-xl bg-gray-50 space-y-3';
+    div.className = 'p-5 border border-gray-200 rounded-2xl bg-gray-50 space-y-4';
     div.innerHTML = `
         <div class="flex items-center justify-between">
             <span class="font-bold text-xs uppercase tracking-wider text-amber-800">Step / Day #${dayCount}</span>
-            <button type="button" onclick="this.closest('.p-4').remove()" class="text-red-600 hover:text-red-800 text-xs font-bold uppercase">Remove</button>
+            <button type="button" onclick="this.closest('.p-5').remove()" class="text-red-600 hover:text-red-800 text-xs font-bold uppercase">Remove</button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
@@ -655,6 +655,26 @@ function addItineraryDay() {
             <div class="md:col-span-4">
                 <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Description</label>
                 <textarea name="itinerary[${dayCount - 1}][description]" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></textarea>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Meals Included</label>
+                <input type="text" name="itinerary[${dayCount - 1}][meals]" value="Breakfast, Lunch, Dinner" placeholder="e.g. Breakfast, Lunch, Dinner" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Overnight Accommodation</label>
+                <input type="text" name="itinerary[${dayCount - 1}][accommodation]" value="" placeholder="e.g. Safari Lodge / Camp" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Travel Distance</label>
+                <input type="text" name="itinerary[${dayCount - 1}][distance]" value="" placeholder="e.g. 150 km" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Drive / Trek Duration</label>
+                <input type="text" name="itinerary[${dayCount - 1}][drive_time]" value="" placeholder="e.g. 3-4 hours" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div class="md:col-span-4">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Day Photo Upload</label>
+                <input type="file" name="itinerary_images[${dayCount - 1}]" class="text-xs file:bg-gray-100 file:border-none file:px-3 file:py-1.5 file:rounded-lg file:font-bold">
             </div>
         </div>
     `;
