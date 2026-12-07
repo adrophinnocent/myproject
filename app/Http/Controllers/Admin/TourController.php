@@ -394,9 +394,12 @@ class TourController extends Controller
         $data['is_bestseller'] = $request->has('is_bestseller') ? 1 : 0;
         $data['is_new'] = $request->has('is_new') ? 1 : 0;
         $data['limited_offer'] = $request->has('limited_offer') ? 1 : 0;
-        $data['pickup_included'] = $request->has('pickup_included') ? 1 : 0;
-        $data['airport_pickup'] = $request->has('airport_pickup') ? 1 : 0;
-        $data['transport_included'] = $request->has('transport_included') ? 1 : 0;
+        // Legacy flags are derived from the unified pickup_options checkboxes
+        // (the old pickup_included / airport_pickup checkboxes were removed
+        // from the form to avoid duplicated fields).
+        $pickupOptions = (array) $request->input('pickup_options', []);
+        $data['pickup_included'] = count(array_intersect($pickupOptions, ['hotel_pickup', 'airport_pickup', 'twina_office', 'designated_meeting_point', 'custom_location'])) > 0 ? 1 : 0;
+        $data['airport_pickup'] = in_array('airport_pickup', $pickupOptions, true) ? 1 : 0;
 
         if ($request->hasFile('featured_image_upload')) {
             $image = $request->file('featured_image_upload');
@@ -816,9 +819,12 @@ class TourController extends Controller
         $data['is_bestseller'] = $request->has('is_bestseller') ? 1 : 0;
         $data['is_new'] = $request->has('is_new') ? 1 : 0;
         $data['limited_offer'] = $request->has('limited_offer') ? 1 : 0;
-        $data['pickup_included'] = $request->has('pickup_included') ? 1 : 0;
-        $data['airport_pickup'] = $request->has('airport_pickup') ? 1 : 0;
-        $data['transport_included'] = $request->has('transport_included') ? 1 : 0;
+        // Legacy flags are derived from the unified pickup_options checkboxes
+        // (the old pickup_included / airport_pickup checkboxes were removed
+        // from the form to avoid duplicated fields).
+        $pickupOptions = (array) $request->input('pickup_options', []);
+        $data['pickup_included'] = count(array_intersect($pickupOptions, ['hotel_pickup', 'airport_pickup', 'twina_office', 'designated_meeting_point', 'custom_location'])) > 0 ? 1 : 0;
+        $data['airport_pickup'] = in_array('airport_pickup', $pickupOptions, true) ? 1 : 0;
 
         if ($request->hasFile('featured_image_upload')) {
             if ($tour->featured_image && ! str_contains($tour->featured_image, 'media/')) {

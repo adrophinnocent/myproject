@@ -24,7 +24,7 @@
     <form method="POST" action="{{ route('admin.tours.store') }}" enctype="multipart/form-data">
         @csrf
 
-        <!-- Tabs Navigation -->
+        <!-- Tabs Navigation (All 18 Distinct Tabs) -->
         <div class="border-b border-gray-200 mb-6 overflow-x-auto no-scrollbar">
             <nav class="flex space-x-6 min-w-max">
                 <button type="button" onclick="showTab('basic')" id="tab-basic" class="tab-btn pb-4 border-b-2 font-medium text-sm border-[#D4AF37] text-[#D4AF37]">Basic Info</button>
@@ -34,7 +34,7 @@
                 <button type="button" onclick="showTab('experience')" id="tab-experience" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Experience</button>
                 <button type="button" onclick="showTab('itinerary')" id="tab-itinerary" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Itinerary</button>
                 <button type="button" onclick="showTab('route-map')" id="tab-route-map" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Route Map</button>
-                <button type="button" onclick="showTab('pickup')" id="tab-pickup" class="tab-btn pb-4 border-b-2 font-bold text-sm border-transparent text-amber-700 hover:text-amber-800 hover:border-amber-400">📍 Meeting Point & Pickup</button>
+                <button type="button" onclick="showTab('pickup')" id="tab-pickup" class="tab-btn pb-4 border-b-2 font-bold text-sm border-transparent text-amber-700 hover:text-amber-800 hover:border-amber-400">📍 Meeting Point &amp; Pickup</button>
                 <button type="button" onclick="showTab('inclusions')" id="tab-inclusions" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Inclusions/Exclusions</button>
                 <button type="button" onclick="showTab('extras')" id="tab-extras" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Optional Extras</button>
                 <button type="button" onclick="showTab('accommodations')" id="tab-accommodations" class="tab-btn pb-4 border-b-2 font-medium text-sm border-transparent text-amber-600 hover:text-amber-700 hover:border-amber-400">🏨 Accommodation Tiers</button>
@@ -48,7 +48,7 @@
             </nav>
         </div>
 
-        <!-- Tab Contents -->
+        <!-- 1. TAB: BASIC INFO -->
         <div id="content-basic" class="tab-content">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
@@ -61,26 +61,23 @@
                     <p class="mt-1 text-xs text-gray-500">Leave blank to auto-generate from title</p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Primary Category</label>
                     <select name="category_id" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                         <option value="">Select Category</option>
-                        @foreach($categories as $category)
-                        <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
+                        @foreach(\App\Models\Category::all() as $cat)
+                            <option value="{{ $cat->id }}" {{ old('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Destination</label>
-                    <select name="destination_id" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <option value="">Select Destination</option>
-                        @foreach($destinations as $dest)
-                        <option value="{{ $dest->id }}" {{ old('destination_id') == $dest->id ? 'selected' : '' }}>{{ $dest->name }}, {{ $dest->country }}</option>
-                        @endforeach
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Tour Category Type</label>
+                    <select name="tour_type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        <option value="safari" {{ old('tour_type') == 'safari' ? 'selected' : '' }}>Wildlife Safari</option>
+                        <option value="kilimanjaro-trekking" {{ old('tour_type') == 'kilimanjaro-trekking' ? 'selected' : '' }}>Kilimanjaro Trekking</option>
+                        <option value="day-trip" {{ old('tour_type') == 'day-trip' ? 'selected' : '' }}>Day Trip Excursion</option>
+                        <option value="zanzibar-vacation" {{ old('tour_type') == 'zanzibar-vacation' ? 'selected' : '' }}>Zanzibar Beach Escape</option>
+                        <option value="cultural-experience" {{ old('tour_type') == 'cultural-experience' ? 'selected' : '' }}>Cultural Experience</option>
                     </select>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Meeting Point</label>
-                    <input type="text" name="meeting_point" value="{{ old('meeting_point') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]" placeholder="e.g. Arusha Airport or Hotel Lobby">
                 </div>
             </div>
             <div class="mb-6">
@@ -91,20 +88,13 @@
                 <label class="block text-sm font-medium text-gray-700 mb-1">Full Description</label>
                 <textarea name="description" rows="10" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('description') }}</textarea>
             </div>
-            <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Highlights</label>
-                <div id="highlights-container" class="space-y-2">
-                    <div class="flex gap-2">
-                        <input type="text" name="highlights[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <button type="button" onclick="addHighlight()" class="px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg">+</button>
-                    </div>
-                </div>
-            </div>
         </div>
+
+        <!-- 2. TAB: PRICING -->
         <div id="content-pricing" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Price (USD / TZS)</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Price per Adult (USD / TZS)</label>
                     <input type="number" step="0.01" name="price" value="{{ old('price') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
@@ -112,288 +102,330 @@
                     <input type="number" step="0.01" name="child_price" value="{{ old('child_price') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Group Discount</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Group Discount / Resident Price</label>
                     <input type="number" step="0.01" name="group_discount" value="{{ old('group_discount') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Deposit (%)</label>
-                    <input type="number" name="deposit_percent" value="{{ old('deposit_percent') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <input type="number" name="deposit_percent" value="{{ old('deposit_percent', 30) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Currency</label>
                     <select name="currency" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <option value="USD" {{ old('currency') == 'USD' ? 'selected' : '' }}>USD</option>
+                        <option value="USD" {{ old('currency', 'USD') == 'USD' ? 'selected' : '' }}>USD</option>
                         <option value="TZS" {{ old('currency') == 'TZS' ? 'selected' : '' }}>TZS</option>
                     </select>
                 </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Price Note / Basis</label>
+                    <input type="text" name="price_note" value="{{ old('price_note') }}" placeholder="e.g. per person sharing" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                </div>
             </div>
         </div>
-        <div id="content-destination" class="hidden">
+
+        <!-- 3. TAB: DESTINATION -->
+        <div id="content-destination" class="tab-content hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Primary Destination</label>
+                    <select name="destination_id" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        <option value="">Select Destination</option>
+                        @foreach(\App\Models\Destination::all() as $dest)
+                            <option value="{{ $dest->id }}" {{ old('destination_id') == $dest->id ? 'selected' : '' }}>{{ $dest->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Departure / Start City</label>
+                    <input type="text" name="departure_location" value="{{ old('departure_location') }}" placeholder="e.g. Moshi / Arusha" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Return / Dropoff City</label>
+                    <input type="text" name="return_location" value="{{ old('return_location') }}" placeholder="e.g. Moshi / Arusha / JRO Airport" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                </div>
+            </div>
         </div>
+
+        <!-- 4. TAB: DURATION -->
         <div id="content-duration" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Number of Days</label>
-                    <input type="number" name="duration_days" value="{{ old('duration_days') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Duration Days</label>
+                    <input type="number" name="duration_days" value="{{ old('duration_days', 1) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Number of Nights</label>
-                    <input type="number" name="duration_nights" value="{{ old('duration_nights') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Duration Nights</label>
+                    <input type="number" name="duration_nights" value="{{ old('duration_nights', 0) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Duration Type</label>
+                    <select name="duration_type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        <option value="multi_day" {{ old('duration_type') == 'multi_day' ? 'selected' : '' }}>Multi-day Tour</option>
+                        <option value="full_day" {{ old('duration_type') == 'full_day' ? 'selected' : '' }}>Full Day Excursion</option>
+                        <option value="half_day" {{ old('duration_type') == 'half_day' ? 'selected' : '' }}>Half Day Excursion</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Daily Start Time</label>
+                    <input type="text" name="start_time" value="{{ old('start_time', '07:30 AM') }}" placeholder="e.g. 07:30 AM" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Daily End Time</label>
+                    <input type="text" name="end_time" value="{{ old('end_time', '05:30 PM') }}" placeholder="e.g. 05:30 PM" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
             </div>
         </div>
+
+        <!-- 5. TAB: EXPERIENCE -->
         <div id="content-experience" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Physical Intensity / Difficulty</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Difficulty Level</label>
                     <select name="difficulty_level" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <option value="">Select Intensity</option>
-                        <option value="low" {{ old('difficulty_level') == 'low' || old('difficulty_level') == 'easy' ? 'selected' : '' }}>Low Intensity (Light Activity)</option>
-                        <option value="moderate" {{ old('difficulty_level') == 'moderate' ? 'selected' : '' }}>Moderate Intensity</option>
-                        <option value="hard" {{ old('difficulty_level') == 'hard' ? 'selected' : '' }}>High / Strenuous Intensity</option>
+                        <option value="easy" {{ old('difficulty_level') == 'easy' ? 'selected' : '' }}>Easy</option>
+                        <option value="moderate" {{ old('difficulty_level', 'moderate') == 'moderate' ? 'selected' : '' }}>Moderate</option>
+                        <option value="challenging" {{ old('difficulty_level') == 'challenging' ? 'selected' : '' }}>Challenging</option>
+                        <option value="strenuous" {{ old('difficulty_level') == 'strenuous' ? 'selected' : '' }}>Strenuous</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Tour Type / Grouping</label>
-                    <select name="tour_type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <option value="">Select Type</option>
-                        <option value="group" {{ old('tour_type') == 'group' ? 'selected' : '' }}>Group Tour</option>
-                        <option value="private" {{ old('tour_type') == 'private' ? 'selected' : '' }}>Private Tour</option>
-                        <option value="luxury" {{ old('tour_type') == 'luxury' ? 'selected' : '' }}>Luxury Safari</option>
-                        <option value="budget" {{ old('tour_type') == 'budget' ? 'selected' : '' }}>Budget Safari</option>
-                    </select>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Accommodation Preference Type</label>
+                    <input type="text" name="accommodation_type" value="{{ old('accommodation_type') }}" placeholder="e.g. Luxury Lodge / Tented Camp" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Minimum Group Size</label>
-                    <input type="number" name="group_size_min" value="{{ old('group_size_min', 2) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]" placeholder="e.g. 2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Group Size Min</label>
+                    <input type="number" name="group_size_min" value="{{ old('group_size_min', 1) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Maximum Group Size</label>
-                    <input type="number" name="group_size_max" value="{{ old('group_size_max', 6) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]" placeholder="e.g. 6">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Group Size Max</label>
+                    <input type="number" name="group_size_max" value="{{ old('group_size_max', 12) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Accommodation Type</label>
-                    <select name="accommodation_type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <option value="">Select</option>
-                        <option value="lodge" {{ old('accommodation_type') == 'lodge' ? 'selected' : '' }}>Lodge</option>
-                        <option value="camping" {{ old('accommodation_type') == 'camping' ? 'selected' : '' }}>Camping</option>
-                        <option value="hotel" {{ old('accommodation_type') == 'hotel' ? 'selected' : '' }}>Hotel</option>
-                    </select>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Minimum Age</label>
+                    <input type="number" name="min_age" value="{{ old('min_age', 5) }}" placeholder="e.g. 5" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Transport Type</label>
-                    <select name="transport_type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <option value="">Select</option>
-                        <option value="4x4" {{ old('transport_type') == '4x4' ? 'selected' : '' }}>4x4 Jeep</option>
-                        <option value="flight" {{ old('transport_type') == 'flight' ? 'selected' : '' }}>Flight</option>
-                        <option value="boat" {{ old('transport_type') == 'boat' ? 'selected' : '' }}>Boat</option>
-                    </select>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Maximum Age</label>
+                    <input type="number" name="max_age" value="{{ old('max_age', 80) }}" placeholder="e.g. 80" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Languages Offered</label>
+                    <input type="text" name="languages_offered" value="{{ old('languages_offered', 'English, Kiswahili') }}" placeholder="e.g. English, Kiswahili, French, German" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Assigned Lead Guide</label>
+                    <input type="text" name="assigned_guide" value="{{ old('assigned_guide') }}" placeholder="e.g. Lead Safari Specialist" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Special Experience Notes</label>
+                    <textarea name="special_notes" rows="3" placeholder="e.g. Great Migration seasonal highlight notes..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('special_notes') }}</textarea>
                 </div>
             </div>
         </div>
+
+        <!-- 6. TAB: ITINERARY -->
         <div id="content-itinerary" class="tab-content hidden">
-            <div x-data="{ mode: 'builder' }">
-                <input type="hidden" name="itinerary_mode" :value="mode">
-                <div class="flex items-center justify-between mb-6">
-                    <div class="flex bg-gray-100 p-1 rounded-xl">
-                        <button type="button" @click="mode = 'builder'" :class="mode === 'builder' ? 'bg-white shadow-sm text-amber-600' : 'text-gray-500'" class="px-4 py-2 rounded-lg text-xs font-bold uppercase transition-all">Manual Builder</button>
-                        <button type="button" @click="mode = 'code'" :class="mode === 'code' ? 'bg-white shadow-sm text-amber-600' : 'text-gray-500'" class="px-4 py-2 rounded-lg text-xs font-bold uppercase transition-all">Magic Code Mode (ChatGPT)</button>
-                    </div>
-                    <button x-show="mode === 'builder'" type="button" id="add-itinerary-day" class="bg-[#D4AF37] hover:bg-[#b8920d] text-[#1a1209] font-semibold px-4 py-2 rounded-lg text-sm transition-colors">+ Add Day</button>
-                </div>
-
-                {{-- Manual Builder UI --}}
-                <div x-show="mode === 'builder'" id="itinerary-container" class="space-y-4 mb-6"></div>
-
-                {{-- Magic Code Mode UI --}}
-                <div x-show="mode === 'code'" x-cloak class="space-y-4">
-                    <div class="bg-indigo-50 border border-indigo-200 p-6 rounded-2xl text-xs text-indigo-800">
-                        <p class="font-black mb-3 uppercase tracking-widest flex items-center gap-2">
-                            <span class="text-lg">🚀</span> Super Magic Mode (All-in-One)
-                        </p>
-                        <p class="mb-4 leading-relaxed">Unaweza kubandika kodi moja inayojumuisha <strong>Itinerary</strong>, <strong>Inclusions</strong>, <strong>Exclusions</strong>, na <strong>FAQs</strong> kwa pamoja. ChatGPT atakupa kila kitu kwa mpigo mmoja!</p>
-                        <div class="bg-white/50 p-3 rounded-lg font-mono text-[10px]">
-                            { "itinerary": [...], "inclusions": [...], "exclusions": [...], "faqs": [...] }
-                        </div>
-                    </div>
-                    <label class="block text-sm font-bold text-gray-700 mb-1">Raw JSON Package Data</label>
-                    <textarea name="itinerary_raw" rows="20" class="w-full font-mono text-xs bg-gray-900 text-green-400 p-6 rounded-2xl focus:outline-none border-none shadow-2xl" placeholder="Paste the full JSON object from ChatGPT here...">{
-  "itinerary": [
-    {
-      "title": "Day 1: Arrival & Briefing",
-      "description": "Pickup from the airport and transfer to your hotel for briefing...",
-      "accommodation": "Luxury Safari Lodge",
-      "meals": "Lunch, Dinner",
-      "distance": "10km",
-      "hiking_time": "3-4 hours",
-      "habitat": "Rainforest",
-      "elevation": "1800m to 2500m",
-      "activities": ["Airport Pickup", "Briefing", "City Tour"]
-    }
-  ],
-  "highlights": [
-    "Witness the Great Migration",
-    "Stay in luxury tented camps",
-    "Expert-led game drives"
-  ],
-  "inclusions": [
-    "Professional English-speaking guide",
-    "4x4 Safari Land Cruiser",
-    "All Park fees and VAT",
-    "Bottled drinking water"
-  ],
-  "exclusions": [
-    "International Flights",
-    "Tips for guides and porters",
-    "Personal insurance"
-  ],
-  "faqs": [
-    {
-      "question": "What is the best time to visit?",
-      "answer": "June to October is the peak season for wildlife viewing."
-    }
-  ],
-  "what_to_bring": [
-    "Sunscreen",
-    "Binoculars",
-    "Comfortable hiking boots"
-  ],
-  "good_to_know": [
-    "Yellow Fever vaccination is required",
-    "Tipping is customary in Tanzania"
-  ]
-}</textarea>
-                </div>
+            <div class="mb-4 flex items-center justify-between">
+                <h3 class="text-base font-bold text-gray-900">Step-by-Step Schedule &amp; Itinerary Builder</h3>
+                <button type="button" onclick="addItineraryDay()" class="bg-[#D4AF37] hover:bg-[#b8920d] text-white font-bold px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-all">+ Add Step / Day</button>
             </div>
+            <div id="itinerary-days-container" class="space-y-4"></div>
         </div>
-        <div id="content-inclusions" class="tab-content hidden">
+
+        <!-- 7. TAB: ROUTE MAP -->
+        <div id="content-route-map" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">What's Included</label>
-                    <div id="inclusions-container" class="space-y-2">
-                        <div class="flex gap-2">
-                            <input type="text" name="inclusions[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                            <button type="button" onclick="addInclusion()" class="px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg">+</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">What's Not Included</label>
-                    <div id="exclusions-container" class="space-y-2">
-                        <div class="flex gap-2">
-                            <input type="text" name="exclusions[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                            <button type="button" onclick="addExclusion()" class="px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg">+</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">What to Bring</label>
-                    <div id="what-to-bring-container" class="space-y-2">
-                        <div class="flex gap-2">
-                            <input type="text" name="what_to_bring[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                            <button type="button" onclick="addWhatToBring()" class="px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg">+</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Good to Know</label>
-                    <div id="good-to-know-container" class="space-y-2">
-                        <div class="flex gap-2">
-                            <input type="text" name="good_to_know[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                            <button type="button" onclick="addGoodToKnow()" class="px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg">+</button>
-                        </div>
-                    </div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Map Embed Code / Iframe</label>
+                    <textarea id="map-location" name="map_location" rows="3" placeholder='<iframe src="https://www.google.com/maps/embed?..." ...></iframe>' class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('map_location') }}</textarea>
                 </div>
             </div>
+            <div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                <h3 class="text-base font-bold text-gray-900">Route Map Pins &amp; Coordinates</h3>
+                <p class="mt-1 text-xs text-gray-600">Add verified GPS coordinates for each map pin. Route lines connect visible stops in sequential order.</p>
+            </div>
+            <div class="flex items-center justify-between mb-3">
+                <h4 class="text-sm font-bold text-gray-800">Map Pins</h4>
+                <button type="button" onclick="addRouteStop()" class="px-3 py-2 rounded-lg bg-[#D4AF37] text-white text-xs font-bold">+ Add Map Pin</button>
+            </div>
+            <div id="route-stops-container" class="space-y-3"></div>
         </div>
 
-        <!-- Tab: Optional Extras -->
-        <div id="content-extras" class="tab-content hidden">
-            <div class="p-6 bg-white border border-gray-200 rounded-xl shadow-xs">
-                <div class="flex items-center justify-between mb-4 pb-3 border-b border-gray-200">
+        <!-- 8. TAB: MEETING POINT & PICKUP (100% UNIFIED, ZERO DUPLICATES) -->
+        <div id="content-pickup" class="tab-content hidden">
+            <div class="p-6 bg-white border border-gray-200 rounded-xl shadow-xs space-y-8">
+                {{-- Section 1: Meeting Point --}}
+                <div class="border-b border-gray-200 pb-6 space-y-4">
+                    <h3 class="text-base font-black text-gray-900 uppercase tracking-wider flex items-center gap-2">
+                        <span>📍</span> 1. Official Tour Meeting Point
+                    </h3>
+                    <p class="text-xs text-gray-500">Specify where the tour group officially gathers prior to departure.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Meeting Point Name</label>
+                            <input type="text" name="default_meeting_point_name" value="{{ old('default_meeting_point_name', 'Twina Safaris Departure Hub') }}" placeholder="e.g. Twina Safaris Office — Arusha Hub" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Google Maps Location URL</label>
+                            <input type="url" name="meeting_point_google_maps_url" value="{{ old('meeting_point_google_maps_url') }}" placeholder="https://maps.google.com/?q=..." class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Full Physical Address</label>
+                            <textarea name="meeting_point_address" rows="2" placeholder="e.g. Plot 12, Boma Road, Arusha / Moshi, Tanzania" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meeting_point_address', 'Arusha Road, Moshi, Kilimanjaro, Tanzania') }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Meeting Point Latitude</label>
+                            <input type="text" name="meeting_point_latitude" value="{{ old('meeting_point_latitude', '-3.3444') }}" placeholder="-3.3675" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Meeting Point Longitude</label>
+                            <input type="text" name="meeting_point_longitude" value="{{ old('meeting_point_longitude', '37.3344') }}" placeholder="36.6853" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Section 2: Supported Pickup Options & Pricing --}}
+                <div class="border-b border-gray-200 pb-6 space-y-4">
+                    <h3 class="text-base font-black text-gray-900 uppercase tracking-wider flex items-center gap-2">
+                        <span>🚙</span> 2. Supported Pickup Options &amp; Pricing
+                    </h3>
+
                     <div>
-                        <h3 class="text-base font-bold text-gray-900">Optional Extras</h3>
-                        <p class="text-xs text-gray-500">Add add-on services or activities (e.g., Hot Air Balloon Safari, Airport Transfer, Single Supplement) that guests can select during booking.</p>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Enabled Pickup Options for Guests</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            @php
+                                $currentOpts = (array) old('pickup_options', ['hotel_pickup', 'airport_pickup', 'twina_office', 'designated_meeting_point']);
+                            @endphp
+                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
+                                <input type="checkbox" name="pickup_options[]" value="hotel_pickup" {{ in_array('hotel_pickup', $currentOpts) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded">
+                                <span class="text-sm font-medium text-gray-700">Hotel Pickup</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
+                                <input type="checkbox" name="pickup_options[]" value="airport_pickup" {{ in_array('airport_pickup', $currentOpts) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded">
+                                <span class="text-sm font-medium text-gray-700">Airport Pickup (JRO/ARK)</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
+                                <input type="checkbox" name="pickup_options[]" value="twina_office" {{ in_array('twina_office', $currentOpts) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded">
+                                <span class="text-sm font-medium text-gray-700">Twina Safaris Office</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
+                                <input type="checkbox" name="pickup_options[]" value="designated_meeting_point" {{ in_array('designated_meeting_point', $currentOpts) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded">
+                                <span class="text-sm font-medium text-gray-700">Designated Meeting Point</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
+                                <input type="checkbox" name="pickup_options[]" value="custom_location" {{ in_array('custom_location', $currentOpts) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded">
+                                <span class="text-sm font-medium text-gray-700">Custom Pickup Location</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
+                                <input type="checkbox" name="pickup_options[]" value="own_transport" {{ in_array('own_transport', $currentOpts) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded">
+                                <span class="text-sm font-medium text-gray-700">Guest Arranges Own Transport</span>
+                            </label>
+                        </div>
                     </div>
-                    <button type="button" onclick="addTourExtra()" class="px-4 py-2 bg-[#D4AF37] hover:bg-[#b8920d] text-white font-bold text-xs uppercase tracking-wider rounded-lg shadow transition-all">+ Add Extra</button>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Pricing Type</label>
+                            <select name="pickup_pricing_type" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                                <option value="included" {{ old('pickup_pricing_type', 'included') === 'included' ? 'selected' : '' }}>Included in tour price ($0.00)</option>
+                                <option value="additional_charge" {{ old('pickup_pricing_type') === 'additional_charge' ? 'selected' : '' }}>Additional transfer fee applies</option>
+                                <option value="area_based_free_or_charge" {{ old('pickup_pricing_type') === 'area_based_free_or_charge' ? 'selected' : '' }}>Free within operating area, extra charge outside</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Service Fee (USD)</label>
+                            <input type="number" step="0.01" name="pickup_fee" value="{{ old('pickup_fee', 0) }}" min="0" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Free Operating Area</label>
+                            <input type="text" name="pickup_area_name" value="{{ old('pickup_area_name', 'Moshi / Arusha Town Center (15km radius)') }}" placeholder="e.g. Moshi Town Central Radius (15km)" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Time Window</label>
+                            <input type="text" name="pickup_time_info" value="{{ old('pickup_time_info', '07:00 AM - 08:00 AM') }}" placeholder="e.g. 07:00 AM - 08:00 AM" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Drop-off Arrangements</label>
+                            <textarea name="dropoff_arrangements" rows="2" placeholder="e.g. Hotel drop-off in Moshi/Arusha or Kilimanjaro Airport transfer" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('dropoff_arrangements', 'Hotel drop-off or airport drop-off at tour conclusion') }}</textarea>
+                        </div>
+                    </div>
                 </div>
 
-                <div id="extras-container" class="space-y-4">
-                    {{-- Dynamically added extras --}}
+                {{-- Section 3: Guest Instructions --}}
+                <div class="space-y-4">
+                    <h3 class="text-base font-black text-gray-900 uppercase tracking-wider flex items-center gap-2">
+                        <span>📝</span> 3. Guest Pickup Instructions &amp; Identification
+                    </h3>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Guest-Facing Instructions</label>
+                        <textarea name="pickup_instructions" rows="4" placeholder="e.g. Please wait in the hotel lobby 10 minutes prior to pickup time. Driver guide will carry a Twina Safaris sign board." class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('pickup_instructions', 'Please wait in your hotel lobby or designated meeting point 10 minutes prior to pickup time. Our driver guide will identify themselves with a Twina Safaris sign board.') }}</textarea>
+                    </div>
                 </div>
             </div>
         </div>
+
+        <!-- 9. TAB: INCLUSIONS/EXCLUSIONS -->
+        <div id="content-inclusions" class="tab-content hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">What's Included</label>
+                    <textarea name="inclusions_raw" rows="6" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('inclusions_raw') }}</textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">What's Excluded</label>
+                    <textarea name="exclusions_raw" rows="6" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('exclusions_raw') }}</textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">What to Bring</label>
+                    <textarea name="what_to_bring_raw" rows="4" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('what_to_bring_raw') }}</textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Good to Know</label>
+                    <textarea name="good_to_know_raw" rows="4" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('good_to_know_raw') }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. TAB: OPTIONAL EXTRAS -->
+        <div id="content-extras" class="tab-content hidden">
+            <div class="mb-4 flex items-center justify-between">
+                <h3 class="text-base font-bold text-gray-900">Optional Extra Addons</h3>
+                <button type="button" onclick="addExtraAddon()" class="bg-[#D4AF37] hover:bg-[#b8920d] text-white font-bold px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-all">+ Add Extra Addon</button>
+            </div>
+            <div id="extras-container" class="space-y-4"></div>
+        </div>
+
+        <!-- 11. TAB: ACCOMMODATION TIERS -->
+        <div id="content-accommodations" class="tab-content hidden">
+            <div class="mb-4 flex items-center justify-between">
+                <h3 class="text-base font-bold text-gray-900">Accommodation Package Tiers</h3>
+                <button type="button" onclick="addAccomOption()" class="bg-[#D4AF37] hover:bg-[#b8920d] text-white font-bold px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-all">+ Add Accommodation Tier</button>
+            </div>
+            <div id="accommodations-container" class="space-y-4"></div>
+        </div>
+
+        <!-- 12. TAB: FAQS -->
         <div id="content-faqs" class="tab-content hidden">
-            <div class="mb-6">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-semibold text-gray-900">Tour FAQs</h3>
-                    <button type="button" id="add-faq" class="bg-[#D4AF37] hover:bg-[#b8920d] text-[#1a1209] font-semibold px-4 py-2 rounded-lg text-sm transition-colors">+ Add FAQ</button>
-                </div>
-                <div id="faqs-container" class="space-y-4">
-                </div>
+            <div class="mb-4 flex items-center justify-between">
+                <h3 class="text-base font-bold text-gray-900">Frequently Asked Questions</h3>
+                <button type="button" onclick="addFaq()" class="bg-[#D4AF37] hover:bg-[#b8920d] text-white font-bold px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-all">+ Add FAQ</button>
             </div>
+            <div id="faqs-container" class="space-y-4"></div>
         </div>
+
+        <!-- 13. TAB: MEDIA -->
         <div id="content-media" class="tab-content hidden">
             <div class="mb-8 p-6 border border-gray-100 rounded-2xl bg-gray-50">
-                <h3 class="text-lg font-bold text-gray-900 mb-4">Main Featured Image</h3>
-
-                <div class="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-2xl p-8 bg-white" id="featured-image-container">
-                    <img id="featured-preview" src="" class="hidden w-full max-w-md h-64 object-cover rounded-xl mb-4 shadow-md">
-                    <div id="featured-placeholder" class="text-center py-10">
-                        <div class="text-4xl mb-2">📸</div>
-                        <p class="text-xs text-gray-400 font-bold uppercase tracking-widest">No Image Selected</p>
-                    </div>
-
-                    <input type="hidden" name="featured_image" id="featured_image_path">
-
-                    <div class="flex gap-3">
-                        <button type="button"
-                                onclick="window.dispatchEvent(new CustomEvent('open-media-picker', {detail: {targetId: 'featured_image_path', previewId: 'featured-preview'}}))"
-                                class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all">
-                            Choose from Library
-                        </button>
-                        <p class="text-[10px] text-gray-400 self-center">OR</p>
-                        <input type="file" name="featured_image_upload" class="text-xs file:bg-gray-100 file:border-none file:px-4 file:py-2 file:rounded-lg file:font-black file:uppercase">
-                    </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-4">Main Featured Cover Image</h3>
+                <div class="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-2xl p-8 bg-white">
+                    <input type="file" name="featured_image_upload" class="text-xs file:bg-gray-100 file:border-none file:px-4 file:py-2 file:rounded-lg file:font-black file:uppercase">
                 </div>
-                <p class="text-[10px] text-gray-400 mt-4 italic">Tip: Use the Library to pick images that are already optimized for WebP and SEO.</p>
             </div>
 
             <div class="mb-8 p-6 border border-gray-100 rounded-2xl bg-gray-50">
-                <h3 class="text-lg font-bold text-gray-900 mb-4">Gallery Images (Multiple)</h3>
-
-                <div x-data="{ libraryImages: [] }" class="space-y-4">
-                    <div class="flex flex-wrap gap-3 mb-4" x-show="libraryImages.length > 0">
-                        <template x-for="(img, index) in libraryImages" :key="index">
-                            <div class="relative w-24 h-24">
-                                <img :src="'/storage/' + img" class="w-full h-full object-cover rounded-lg shadow-md border border-amber-500">
-                                <input type="hidden" name="gallery_library[]" :value="img">
-                                <button type="button" @click="libraryImages.splice(index, 1)" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
-                                </button>
-                            </div>
-                        </template>
-                    </div>
-
-                    <div class="flex gap-3">
-                        <button type="button"
-                                @click="window.dispatchEvent(new CustomEvent('open-media-picker', {detail: {targetId: 'temp_gallery_path', previewId: 'temp_gallery_preview'}}))"
-                                class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-widest transition-all">
-                            Add from Library
-                        </button>
-                        {{-- Hidden elements for picker logic --}}
-                        <input type="hidden" id="temp_gallery_path" @change="libraryImages.push($el.value); $el.value = ''">
-                        <img id="temp_gallery_preview" src="" class="hidden">
-
-                        <div class="h-10 w-px bg-gray-200 mx-1"></div>
-
-                        <input type="file" name="gallery_images[]" id="gallery_upload_input" multiple accept="image/*" class="hidden" onchange="updateGalleryUploadCount(this)">
-                        <button type="button" onclick="document.getElementById('gallery_upload_input').click()" class="bg-white border border-gray-200 text-gray-500 px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-gray-50">
-                            Upload New Files <span id="gallery-upload-count" class="ml-1 text-amber-600"></span>
-                        </button>
-                    </div>
-                </div>
-                <p class="text-[10px] text-gray-400 mt-4 italic">Tip: You can pick images from the library OR upload multiple new files. We recommend 4-5 high-quality images.</p>
+                <h3 class="text-lg font-bold text-gray-900 mb-4">Gallery Images</h3>
+                <input type="file" name="gallery_images[]" multiple accept="image/*" class="text-xs file:bg-gray-100 file:border-none file:px-4 file:py-2 file:rounded-lg file:font-black file:uppercase">
             </div>
 
             <div class="mb-6 p-6 border border-gray-100 rounded-2xl bg-gray-50">
@@ -402,6 +434,8 @@
                 <input type="url" name="video_url" value="{{ old('video_url') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]" placeholder="https://www.youtube.com/watch?v=...">
             </div>
         </div>
+
+        <!-- 14. TAB: AVAILABILITY -->
         <div id="content-availability" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
@@ -413,21 +447,21 @@
                     <input type="date" name="end_date" value="{{ old('end_date') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Available Slots</label>
-                    <input type="number" name="available_slots" value="{{ old('available_slots') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Available Slots per Day</label>
+                    <input type="number" name="available_slots" value="{{ old('available_slots', 10) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Seasonal Tag</label>
                     <select name="seasonal_tag" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <option value="">Select</option>
+                        <option value="">Select Season</option>
                         <option value="high" {{ old('seasonal_tag') == 'high' ? 'selected' : '' }}>High Season</option>
                         <option value="low" {{ old('seasonal_tag') == 'low' ? 'selected' : '' }}>Low Season</option>
-                        <option value="year-round" {{ old('seasonal_tag') == 'year-round' ? 'selected' : '' }}>Year-round</option>
+                        <option value="year-round" {{ old('seasonal_tag', 'year-round') == 'year-round' ? 'selected' : '' }}>Year-round</option>
                     </select>
                 </div>
                 <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Booking Deadline (Days)</label>
-                    <input type="number" name="booking_deadline_days" value="{{ old('booking_deadline_days') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Booking Cutoff Deadline (Days in Advance)</label>
+                    <input type="number" name="booking_deadline_days" value="{{ old('booking_deadline_days', 2) }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1">Availability Notes</label>
@@ -435,55 +469,55 @@
                 </div>
             </div>
         </div>
+
+        <!-- 15. TAB: MARKETING -->
         <div id="content-marketing" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div class="md:col-span-2 flex flex-wrap gap-4">
                     <label class="flex items-center gap-2">
-                        <input type="checkbox" name="is_published" {{ old('is_published', true) ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
-                        <span class="text-sm text-gray-700">Published</span>
+                        <input type="checkbox" name="is_published" value="1" {{ old('is_published', true) ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
+                        <span class="text-sm font-bold text-gray-700">Published</span>
                     </label>
                     <label class="flex items-center gap-2">
-                        <input type="checkbox" name="is_featured" {{ old('is_featured') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
-                        <span class="text-sm text-gray-700">Featured Package</span>
+                        <input type="checkbox" name="is_featured" value="1" {{ old('is_featured') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
+                        <span class="text-sm font-bold text-gray-700">Featured Package</span>
                     </label>
                     <label class="flex items-center gap-2">
-                        <input type="checkbox" name="is_bestseller" {{ old('is_bestseller') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
-                        <span class="text-sm text-gray-700">Bestseller</span>
+                        <input type="checkbox" name="is_bestseller" value="1" {{ old('is_bestseller') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
+                        <span class="text-sm font-bold text-gray-700">Bestseller Badge</span>
                     </label>
                     <label class="flex items-center gap-2">
-                        <input type="checkbox" name="is_new" {{ old('is_new') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
-                        <span class="text-sm text-gray-700">New Package</span>
+                        <input type="checkbox" name="is_new" value="1" {{ old('is_new') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
+                        <span class="text-sm font-bold text-gray-700">New Package Badge</span>
                     </label>
                     <label class="flex items-center gap-2">
-                        <input type="checkbox" name="limited_offer" {{ old('limited_offer') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
-                        <span class="text-sm text-gray-700">Limited Offer</span>
+                        <input type="checkbox" name="limited_offer" value="1" {{ old('limited_offer') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
+                        <span class="text-sm font-bold text-gray-700">Limited Offer Tag</span>
                     </label>
                 </div>
             </div>
         </div>
+
+        <!-- 16. TAB: SEO -->
         <div id="content-seo" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1">Meta Title</label>
-                    <input type="text" name="meta_title" value="{{ old('meta_title') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                    <p class="mt-1 text-xs text-gray-500">Search engine title (recommended: 20–65 characters).</p>
+                    <input type="text" id="tour-meta-title" name="meta_title" value="{{ old('meta_title') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1">Meta Description</label>
-                    <textarea name="meta_description" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meta_description') }}</textarea>
-                    <p class="mt-1 text-xs text-gray-500">Search engine description (recommended: 120–158 characters).</p>
+                    <textarea id="tour-meta-description" name="meta_description" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meta_description') }}</textarea>
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-1">Meta Keywords</label>
-                    <textarea name="meta_keywords" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meta_keywords') }}</textarea>
-                    <p class="mt-1 text-xs text-gray-500">Comma-separated keywords for search engines.</p>
+                    <textarea id="tour-meta-keywords" name="meta_keywords" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meta_keywords') }}</textarea>
                 </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 border-t border-gray-100 pt-6">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Advanced SEO — Canonical URL</label>
                     <input type="text" name="canonical_url" value="{{ old('canonical_url') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]" placeholder="https://twinasafaris.com/tours/slug">
-                    <p class="mt-1 text-xs text-gray-500">Leave blank to use the auto-generated canonical URL.</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Advanced SEO — Robots Indexing</label>
@@ -493,544 +527,263 @@
                         <option value="index, nofollow" {{ old('robots_indexing') === 'index, nofollow' ? 'selected' : '' }}>index, nofollow</option>
                         <option value="noindex, nofollow" {{ old('robots_indexing') === 'noindex, nofollow' ? 'selected' : '' }}>noindex, nofollow</option>
                     </select>
-                    <p class="mt-1 text-xs text-gray-500">Default: index, follow.</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Social Media SEO — OG Title</label>
                     <input type="text" name="og_title" value="{{ old('og_title') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                    <p class="mt-1 text-xs text-gray-500">Open Graph title for Facebook, LinkedIn, WhatsApp shares.</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Social Media SEO — OG Description</label>
                     <textarea name="og_description" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('og_description') }}</textarea>
-                    <p class="mt-1 text-xs text-gray-500">Open Graph description for social media previews.</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Social Media SEO — OG Image</label>
-                    <input type="text" name="og_image" value="{{ old('og_image') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]" placeholder="https://example.com/image.jpg or /storage/.../image.jpg">
-                    <p class="mt-1 text-xs text-gray-500">Image URL shown when the page is shared on social media.</p>
+                    <input type="text" name="og_image" value="{{ old('og_image') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Focus Keyword</label>
                     <input type="text" name="focus_keyword" value="{{ old('focus_keyword') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                    <p class="mt-1 text-xs text-gray-500">Primary keyword this page targets.</p>
                 </div>
             </div>
         </div>
+
+        <!-- 17. TAB: LOGISTICS -->
         <div id="content-logistics" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Departure Location</label>
-                    <input type="text" name="departure_location" value="{{ old('departure_location') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Departure Time</label>
-                    <input type="text" name="departure_time" value="{{ old('departure_time') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div class="md:col-span-2 flex flex-wrap gap-4">
-                    <label class="flex items-center gap-2">
-                        <input type="checkbox" name="pickup_included" {{ old('pickup_included') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
-                        <span class="text-sm text-gray-700">Pickup Included</span>
-                    </label>
-                    <label class="flex items-center gap-2">
-                        <input type="checkbox" name="airport_pickup" {{ old('airport_pickup') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
-                        <span class="text-sm text-gray-700">Airport Pickup</span>
-                    </label>
-                    <label class="flex items-center gap-2">
-                        <input type="checkbox" name="transport_included" {{ old('transport_included') ? 'checked' : '' }} class="w-4 h-4 text-[#D4AF37] rounded">
-                        <span class="text-sm text-gray-700">Transport Included</span>
-                    </label>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Location Name</label>
-                    <input type="text" id="location-name" name="location_name" value="{{ old('location_name') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
-                    <input type="text" id="latitude" name="latitude" value="{{ old('latitude') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
-                    <input type="text" id="longitude" name="longitude" value="{{ old('longitude') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div class="md:col-span-2 flex gap-2">
-                    <button type="button" id="generate-map" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">Generate Map Iframe</button>
-                    <button type="button" id="find-coords" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm">Find Coordinates</button>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle / Transport Type</label>
+                    <select name="transport_type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        <option value="">Select Transport</option>
+                        <option value="4x4" {{ old('transport_type', '4x4') == '4x4' ? 'selected' : '' }}>4x4 Land Cruiser</option>
+                        <option value="flight" {{ old('transport_type') == 'flight' ? 'selected' : '' }}>Domestic Flight</option>
+                        <option value="boat" {{ old('transport_type') == 'boat' ? 'selected' : '' }}>Speed Boat / Ferry</option>
+                    </select>
                 </div>
                 <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Map Iframe</label>
-                    <textarea id="map-location" name="map_location" rows="4" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('map_location') }}</textarea>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Operator Internal Notes</label>
+                    <textarea name="internal_notes" rows="4" placeholder="Confidential operational notes for staff and guides only..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('internal_notes') }}</textarea>
                 </div>
                 <div class="md:col-span-2">
-                    <div id="map-preview" class="w-full h-64 border border-gray-300 rounded-lg overflow-hidden"></div>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Assigned Guide</label>
-                    <input type="text" name="assigned_guide" value="{{ old('assigned_guide') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Minimum Age</label>
-                    <input type="number" name="min_age" value="{{ old('min_age') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Maximum Age</label>
-                    <input type="number" name="max_age" value="{{ old('max_age') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Cancellation Policy</label>
+                    <textarea name="cancellation_policy" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('cancellation_policy') }}</textarea>
                 </div>
                 <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Languages Offered</label>
-                    <div id="languages-container" class="space-y-2">
-                        <div class="flex gap-2">
-                            <input type="text" name="languages_offered[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                            <button type="button" onclick="addLanguage()" class="px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg">+</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Special Notes</label>
-                    <textarea name="special_notes" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('special_notes') }}</textarea>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Refund Policy</label>
+                    <textarea name="refund_policy" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('refund_policy') }}</textarea>
                 </div>
             </div>
+        </div>
 
-            {{-- ===== PICKUP & MEETING POINT ===== --}}
-            <div class="border-t border-gray-100 pt-8 mb-6">
-                <h3 class="text-lg font-black text-gray-900 mb-6 flex items-center gap-2">
-                    <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    Pickup &amp; Meeting Point Settings
-                </h3>
-                <p class="text-xs text-gray-500 mb-6">Configure the pickup arrangements available for this tour. Booking-specific selections are stored separately per booking.</p>
+        <!-- 18. TAB: TRANSLATIONS -->
+        <div id="content-translate" class="tab-content hidden" x-data="{ lang: 'sw' }">
+            <div class="flex gap-2 mb-8 border-b border-gray-100 pb-4 overflow-x-auto">
+                @foreach(['sw' => '🇰🇪 Kiswahili', 'de' => '🇩🇪 German', 'fr' => '🇫🇷 French', 'es' => '🇪🇸 Spanish', 'it' => '🇮🇹 Italian', 'zh' => '🇨🇳 Chinese', 'nl' => '🇳🇱 Dutch'] as $code => $label)
+                    <button type="button" @click="lang = '{{ $code }}'" :class="lang === '{{ $code }}' ? 'bg-gold-50 border-gold-500 text-gold-700' : 'bg-white text-gray-400 border-gray-100'" class="px-4 py-2 rounded-lg border font-bold text-xs transition-all">
+                        {{ $label }}
+                    </button>
+                @endforeach
+            </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Supported Pickup Options</label>
-                        <p class="text-xs text-gray-500 mb-3">Select which pickup arrangements are available for customers booking this tour.</p>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="hotel_pickup" {{ in_array('hotel_pickup', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
-                                <span class="text-sm font-medium text-gray-700">Hotel Pickup</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="airport_pickup" {{ in_array('airport_pickup', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
-                                <span class="text-sm font-medium text-gray-700">Airport Pickup</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="twina_office" {{ in_array('twina_office', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
-                                <span class="text-sm font-medium text-gray-700">Twina Safaris Office</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="designated_meeting_point" {{ in_array('designated_meeting_point', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
-                                <span class="text-sm font-medium text-gray-700">Designated Meeting Point</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="custom_location" {{ in_array('custom_location', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
-                                <span class="text-sm font-medium text-gray-700">Custom Pickup Location</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="own_transport" {{ in_array('own_transport', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
-                                <span class="text-sm font-medium text-gray-700">Guest Arranges Own Transport</span>
-                            </label>
-                        </div>
-                        <p class="mt-2 text-xs text-gray-500">At least one option should be selected. Customers will see only the options you enable here.</p>
-                    </div>
+            @foreach(['sw', 'de', 'fr', 'es', 'it', 'zh', 'nl'] as $locale)
+            <div x-show="lang === '{{ $locale }}'" class="space-y-6">
+                <div>
+                    <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Title ({{ strtoupper($locale) }})</label>
+                    <input type="text" name="translations[{{ $locale }}][title]" value="" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none">
                 </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Default Meeting Point Name</label>
-                        <input type="text" name="default_meeting_point_name" value="{{ old('default_meeting_point_name', ($tour ?? null)?->default_meeting_point_name) }}" placeholder="e.g. Twina Safaris Office — Arusha" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <p class="mt-1 text-xs text-gray-500">Shown to customers who select "Designated Meeting Point" or "Own Transport".</p>
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Full Physical Address</label>
-                        <textarea name="meeting_point_address" rows="2" placeholder="e.g. Plot 12, Boma Road, Arusha, Tanzania" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meeting_point_address', ($tour ?? null)?->meeting_point_address) }}</textarea>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Google Maps Location Link</label>
-                        <input type="text" name="meeting_point_google_maps_url" value="{{ old('meeting_point_google_maps_url', ($tour ?? null)?->meeting_point_google_maps_url) }}" placeholder="https://maps.google.com/?q=..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                    </div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
-                            <input type="text" name="meeting_point_latitude" value="{{ old('meeting_point_latitude', ($tour ?? null)?->meeting_point_latitude) }}" placeholder="-3.3675" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
-                            <input type="text" name="meeting_point_longitude" value="{{ old('meeting_point_longitude', ($tour ?? null)?->meeting_point_longitude) }}" placeholder="36.6853" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        </div>
-                    </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Short Description ({{ strtoupper($locale) }})</label>
+                    <textarea name="translations[{{ $locale }}][short_description]" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none"></textarea>
                 </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Pricing Type</label>
-                        <select name="pickup_pricing_type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                            <option value="included" {{ old('pickup_pricing_type', ($tour ?? null)?->pickup_pricing_type ?? 'included') === 'included' ? 'selected' : '' }}>Included in tour price</option>
-                            <option value="additional_charge" {{ old('pickup_pricing_type', ($tour ?? null)?->pickup_pricing_type ?? 'included') === 'additional_charge' ? 'selected' : '' }}>Additional charge</option>
-                            <option value="area_based_free_or_charge" {{ old('pickup_pricing_type', ($tour ?? null)?->pickup_pricing_type ?? 'included') === 'area_based_free_or_charge' ? 'selected' : '' }}>Free within pickup area, extra outside area</option>
-                        </select>
-                        <p class="mt-1 text-xs text-gray-500">Do not invent or automatically assume transfer prices.</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Service Fee</label>
-                        <input type="number" step="0.01" name="pickup_fee" value="{{ old('pickup_fee', ($tour ?? null)?->pickup_fee ?? 0) }}" min="0" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <p class="mt-1 text-xs text-gray-500">Additional charge amount (USD). Only applies when not included.</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Operating Area</label>
-                        <input type="text" name="pickup_area_name" value="{{ old('pickup_area_name', ($tour ?? null)?->pickup_area_name) }}" placeholder="e.g. Arusha City Center" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                        <p class="mt-1 text-xs text-gray-500">Area within which pickup is free (for area-based pricing).</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Time / Window</label>
-                        <input type="text" name="pickup_time_info" value="{{ old('pickup_time_info', ($tour ?? null)?->pickup_time_info) }}" placeholder="e.g. 07:00–08:00 AM" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Drop-off Arrangements</label>
-                        <textarea name="dropoff_arrangements" rows="2" placeholder="Describe where guests are dropped off after the tour (e.g. back to original pickup point)." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('dropoff_arrangements', ($tour ?? null)?->dropoff_arrangements) }}</textarea>
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Guest Instructions</label>
-                        <textarea name="pickup_instructions" rows="3" placeholder="e.g. Wait in the hotel lobby 10 minutes before pickup time. Driver will call ahead." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('pickup_instructions', ($tour ?? null)?->pickup_instructions) }}</textarea>
-                    </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Full Description ({{ strtoupper($locale) }})</label>
+                    <textarea name="translations[{{ $locale }}][description]" rows="10" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none"></textarea>
                 </div>
             </div>
+            @endforeach
         </div>
 
         <!-- Footer Buttons -->
         <div class="pt-10 border-t border-gray-200 flex flex-col items-center gap-4">
             <button type="submit" class="w-full md:w-96 bg-[#D4AF37] hover:bg-[#b8920d] text-[#1a1209] font-black py-4 rounded-2xl transition-all shadow-xl shadow-gold-500/20 uppercase tracking-[0.2em] text-xs">
-                Submit
+                Create &amp; Save Tour Package
             </button>
             <a href="{{ route('admin.tours.index') }}" class="text-xs font-bold text-gray-400 hover:text-gray-600 uppercase tracking-widest transition-all">
-                Cancel & Return
+                Cancel &amp; Return
             </a>
         </div>
     </form>
 </div>
 
 <script>
-let dayCount = 0;
-
-function slugify(text) {
-    return text.toString().toLowerCase()
-        .replace(/\s+/g, '-')
-        .replace(/[^\w\-]+/g, '')
-        .replace(/\-\-+/g, '-')
-        .replace(/^-+/, '')
-        .replace(/-+$/, '');
-}
-
-const titleInput = document.getElementById('tour-title');
-const slugInput = document.getElementById('tour-slug');
-
-if (titleInput && slugInput) {
-    titleInput.addEventListener('input', function() {
-        if (slugInput.dataset.manual !== 'true') {
-            slugInput.value = slugify(this.value);
-        }
-    });
-
-    slugInput.addEventListener('input', function() {
-        slugInput.dataset.manual = 'true';
-        if (this.value === '') {
-            slugInput.dataset.manual = 'false';
-            slugInput.value = slugify(titleInput.value);
-        }
-    });
-}
-
-function showTab(tabId) {
+function showTab(tabName) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-    document.getElementById(`content-${tabId}`).classList.remove('hidden');
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('border-[#D4AF37]', 'text-[#D4AF37]');
         btn.classList.add('border-transparent', 'text-gray-500');
     });
-    document.getElementById(`tab-${tabId}`).classList.add('border-[#D4AF37]', 'text-[#D4AF37]');
-    document.getElementById(`tab-${tabId}`).classList.remove('border-transparent', 'text-gray-500');
+
+    const activeContent = document.getElementById('content-' + tabName);
+    const activeTabBtn = document.getElementById('tab-' + tabName);
+
+    if (activeContent) activeContent.classList.remove('hidden');
+    if (activeTabBtn) {
+        activeTabBtn.classList.remove('border-transparent', 'text-gray-500');
+        activeTabBtn.classList.add('border-[#D4AF37]', 'text-[#D4AF37]');
+    }
 }
 
-document.getElementById('add-itinerary-day').addEventListener('click', function() {
+let dayCount = 0;
+function addItineraryDay() {
     dayCount++;
-    const dayHtml = `
-        <div class="mb-6 p-4 border border-gray-200 rounded-lg bg-gray-50">
-            <div class="flex items-center justify-between mb-4">
-                <h4 class="font-medium text-gray-800">Day ${dayCount}</h4>
-                <button type="button" class="remove-day text-red-600 hover:text-red-800 text-sm font-medium">Remove</button>
+    const container = document.getElementById('itinerary-days-container');
+    const div = document.createElement('div');
+    div.className = 'p-4 border border-gray-200 rounded-xl bg-gray-50 space-y-3';
+    div.innerHTML = `
+        <div class="flex items-center justify-between">
+            <span class="font-bold text-xs uppercase tracking-wider text-amber-800">Step / Day #${dayCount}</span>
+            <button type="button" onclick="this.closest('.p-4').remove()" class="text-red-600 hover:text-red-800 text-xs font-bold uppercase">Remove</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Time / Day Label</label>
+                <input type="text" name="itinerary[${dayCount - 1}][time]" value="Day ${dayCount}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Day Title</label>
-                    <input type="text" name="itinerary[${dayCount}][title]" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                    <textarea name="itinerary[${dayCount}][description]" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]"></textarea>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Day Image (Optional)</label>
-                    <div class="p-3 border border-dashed border-gray-300 rounded-lg bg-white flex flex-col sm:flex-row items-center gap-4">
-                        <div id="day-img-preview-container-${dayCount}" class="hidden relative w-32 h-24 rounded-lg overflow-hidden border border-gray-200 shrink-0">
-                            <img id="day-img-preview-${dayCount}" src="" class="w-full h-full object-cover">
-                            <button type="button" onclick="removeDayImage(${dayCount})" class="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white rounded-full p-1 shadow transition-all" title="Remove Image">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
-                            </button>
-                        </div>
-                        <input type="hidden" name="itinerary[${dayCount}][image]" id="day-img-input-${dayCount}" value="">
-                        <input type="hidden" name="itinerary[${dayCount}][remove_image]" id="day-remove-img-${dayCount}" value="0">
-                        <div class="flex-1 w-full">
-                            <input type="file" name="itinerary_images[${dayCount}]" id="day-file-input-${dayCount}" accept="image/*" onchange="previewDayImage(this, ${dayCount})" class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#D4AF37]/10 file:text-[#1a1209] hover:file:bg-[#D4AF37]/20 transition-all cursor-pointer">
-                            <p class="text-[11px] text-gray-400 mt-1">Upload a photo for this day (PNG, JPG, WEBP up to 10MB).</p>
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Accommodation</label>
-                    <input type="text" name="itinerary[${dayCount}][accommodation]" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Meals</label>
-                    <input type="text" name="itinerary[${dayCount}][meals]" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Distance (e.g. 12 km)</label>
-                    <input type="text" name="itinerary[${dayCount}][distance]" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Hiking Time (e.g. 5-6 hours)</label>
-                    <input type="text" name="itinerary[${dayCount}][hiking_time]" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Habitat (e.g. Rainforest)</label>
-                    <input type="text" name="itinerary[${dayCount}][habitat]" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Elevation (e.g. 1800m to 3100m)</label>
-                    <input type="text" name="itinerary[${dayCount}][elevation]" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Activities</label>
-                    <textarea name="itinerary[${dayCount}][activities]" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]"></textarea>
-                </div>
+            <div class="md:col-span-3">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Title</label>
+                <input type="text" name="itinerary[${dayCount - 1}][title]" value="" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold">
+            </div>
+            <div class="md:col-span-4">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Description</label>
+                <textarea name="itinerary[${dayCount - 1}][description]" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></textarea>
             </div>
         </div>
     `;
-    document.getElementById('itinerary-container').insertAdjacentHTML('beforeend', dayHtml);
-});
-
-function previewDayImage(input, dayKey) {
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            const previewImg = document.getElementById(`day-img-preview-${dayKey}`);
-            const previewContainer = document.getElementById(`day-img-preview-container-${dayKey}`);
-            const removeFlag = document.getElementById(`day-remove-img-${dayKey}`);
-            const hiddenImageInput = document.getElementById(`day-img-input-${dayKey}`);
-
-            if (previewImg) previewImg.src = e.target.result;
-            if (previewContainer) previewContainer.classList.remove('hidden');
-            if (removeFlag) removeFlag.value = "0";
-            if (hiddenImageInput) hiddenImageInput.value = e.target.result;
-        };
-        reader.readAsDataURL(input.files[0]);
-    }
-}
-
-function removeDayImage(dayKey) {
-    const fileInput = document.getElementById(`day-file-input-${dayKey}`);
-    const hiddenImageInput = document.getElementById(`day-img-input-${dayKey}`);
-    const previewContainer = document.getElementById(`day-img-preview-container-${dayKey}`);
-    const previewImg = document.getElementById(`day-img-preview-${dayKey}`);
-    const removeFlag = document.getElementById(`day-remove-img-${dayKey}`);
-
-    if (fileInput) fileInput.value = '';
-    if (hiddenImageInput) hiddenImageInput.value = '';
-    if (previewImg) previewImg.src = '';
-    if (previewContainer) previewContainer.classList.add('hidden');
-    if (removeFlag) removeFlag.value = "1";
-}
-
-document.getElementById('itinerary-container').addEventListener('click', function(e) {
-    if (e.target.classList.contains('remove-day')) {
-        e.target.closest('.mb-6').remove();
-    }
-});
-
-function addHighlight() {
-    const container = document.getElementById('highlights-container');
-    const div = document.createElement('div');
-    div.className = 'flex gap-2';
-    div.innerHTML = `
-        <input type="text" name="highlights[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-        <button type="button" onclick="this.parentElement.remove()" class="px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg">-</button>
-    `;
     container.appendChild(div);
 }
 
-function addLanguage() {
-    const container = document.getElementById('languages-container');
+let routeStopIdx = 0;
+function addRouteStop() {
+    routeStopIdx++;
+    const container = document.getElementById('route-stops-container');
     const div = document.createElement('div');
-    div.className = 'flex gap-2';
+    div.className = 'rounded-2xl border border-gray-200 bg-gray-50 p-4 space-y-3';
     div.innerHTML = `
-        <input type="text" name="languages_offered[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-        <button type="button" onclick="this.parentElement.remove()" class="px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg">-</button>
-    `;
-    container.appendChild(div);
-}
-
-function addInclusion() {
-    const container = document.getElementById('inclusions-container');
-    const div = document.createElement('div');
-    div.className = 'flex gap-2';
-    div.innerHTML = `
-        <input type="text" name="inclusions[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-        <button type="button" onclick="this.parentElement.remove()" class="px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg">-</button>
-    `;
-    container.appendChild(div);
-}
-
-function addExclusion() {
-    const container = document.getElementById('exclusions-container');
-    const div = document.createElement('div');
-    div.className = 'flex gap-2';
-    div.innerHTML = `
-        <input type="text" name="exclusions[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-        <button type="button" onclick="this.parentElement.remove()" class="px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg">-</button>
-    `;
-    container.appendChild(div);
-}
-
-function addWhatToBring() {
-    const container = document.getElementById('what-to-bring-container');
-    const div = document.createElement('div');
-    div.className = 'flex gap-2';
-    div.innerHTML = `
-        <input type="text" name="what_to_bring[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-        <button type="button" onclick="this.parentElement.remove()" class="px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg">-</button>
-    `;
-    container.appendChild(div);
-}
-
-function addGoodToKnow() {
-    const container = document.getElementById('good-to-know-container');
-    const div = document.createElement('div');
-    div.className = 'flex gap-2';
-    div.innerHTML = `
-        <input type="text" name="good_to_know[]" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-        <button type="button" onclick="this.parentElement.remove()" class="px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg">-</button>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-4">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Pin Title *</label>
+                <input type="text" name="route_stops[${routeStopIdx - 1}][title]" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Day #</label>
+                <input type="number" min="0" max="365" name="route_stops[${routeStopIdx - 1}][day_number]" value="1" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Type</label>
+                <select name="route_stops[${routeStopIdx - 1}][stop_type]" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                    <option value="start">Start</option>
+                    <option value="stop">Stop</option>
+                    <option value="park">Park</option>
+                    <option value="accommodation">Accommodation</option>
+                    <option value="activity">Activity</option>
+                    <option value="end">End</option>
+                </select>
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Latitude</label>
+                <input type="number" step="0.0000001" min="-90" max="90" name="route_stops[${routeStopIdx - 1}][latitude]" placeholder="-3.3675" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Longitude</label>
+                <input type="number" step="0.0000001" min="-180" max="180" name="route_stops[${routeStopIdx - 1}][longitude]" placeholder="36.6853" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+        </div>
+        <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                <input type="hidden" name="route_stops[${routeStopIdx - 1}][is_visible]" value="0">
+                <input type="checkbox" name="route_stops[${routeStopIdx - 1}][is_visible]" value="1" checked class="w-4 h-4 rounded border-gray-300 text-amber-600">
+                Visible on Map
+            </label>
+            <button type="button" onclick="this.closest('.rounded-2xl').remove()" class="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-bold">Remove Pin</button>
+        </div>
     `;
     container.appendChild(div);
 }
 
 let extraCount = 0;
-function addTourExtra(data = null) {
+function addExtraAddon() {
+    extraCount++;
     const container = document.getElementById('extras-container');
-    if (!container) return;
-
-    const name = data ? (data.name || data.title || '') : '';
-    const price = data ? (data.price || '') : '';
-    const priceType = data ? (data.price_type || 'per_person') : 'per_person';
-    const desc = data ? (data.description || '') : '';
-
-    const html = `
-        <div class="p-4 border border-gray-200 rounded-xl bg-gray-50 flex flex-col md:flex-row md:items-center gap-4 relative shadow-2xs">
-            <div class="flex-1">
-                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Extra Name *</label>
-                <input type="text" name="extras[${extraCount}][name]" value="${name}" placeholder="e.g. Hot Air Balloon Safari" required class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-amber-500">
+    const div = document.createElement('div');
+    div.className = 'p-4 border border-gray-200 rounded-xl bg-gray-50 space-y-3';
+    div.innerHTML = `
+        <div class="flex items-center justify-between">
+            <span class="font-bold text-xs uppercase tracking-wider text-amber-800">Extra Addon #${extraCount}</span>
+            <button type="button" onclick="this.closest('.p-4').remove()" class="text-red-600 hover:text-red-800 text-xs font-bold uppercase">Remove</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Addon Name</label>
+                <input type="text" name="extras[${extraCount - 1}][name]" value="" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold">
             </div>
-            <div class="w-full md:w-36">
-                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Price ($) *</label>
-                <input type="number" step="0.01" name="extras[${extraCount}][price]" value="${price}" placeholder="e.g. 450" required class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-amber-500">
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Price (USD)</label>
+                <input type="number" step="0.01" name="extras[${extraCount - 1}][price]" value="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
             </div>
-            <div class="w-full md:w-44">
-                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Pricing Unit</label>
-                <select name="extras[${extraCount}][price_type]" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold outline-none">
-                    <option value="per_person" ${priceType === 'per_person' ? 'selected' : ''}>Per Person ($/guest)</option>
-                    <option value="per_group" ${priceType === 'per_group' ? 'selected' : ''}>Per Group / Fixed ($ total)</option>
-                </select>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Child Price (USD)</label>
+                <input type="number" step="0.01" name="extras[${extraCount - 1}][child_price]" value="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
             </div>
-            <div class="flex-1">
-                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Short Description</label>
-                <input type="text" name="extras[${extraCount}][description]" value="${desc}" placeholder="e.g. Sunrise flight over Serengeti with champagne breakfast" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-amber-500">
-            </div>
-            <button type="button" onclick="this.closest('.p-4').remove()" class="text-rose-600 hover:text-rose-800 font-bold text-xs shrink-0 self-end md:self-center">Remove</button>
         </div>
     `;
-
-    container.insertAdjacentHTML('beforeend', html);
-    extraCount++;
+    container.appendChild(div);
 }
 
-function updateGalleryUploadCount(input) {
-    const count = input.files.length;
-    const label = document.getElementById('gallery-upload-count');
-    label.textContent = count > 0 ? `(${count} selected)` : '';
+let accomCount = 0;
+function addAccomOption() {
+    accomCount++;
+    const container = document.getElementById('accommodations-container');
+    const div = document.createElement('div');
+    div.className = 'p-4 border border-gray-200 rounded-xl bg-gray-50 space-y-3';
+    div.innerHTML = `
+        <div class="flex items-center justify-between">
+            <span class="font-bold text-xs uppercase tracking-wider text-amber-800">Tier #${accomCount}</span>
+            <button type="button" onclick="this.closest('.p-4').remove()" class="text-red-600 hover:text-red-800 text-xs font-bold uppercase">Remove</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Tier ID / Name</label>
+                <input type="text" name="accommodation_options[${accomCount - 1}][id]" value="tier-${accomCount}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Label</label>
+                <input type="text" name="accommodation_options[${accomCount - 1}][label]" value="Standard Tier" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Price per Person (USD)</label>
+                <input type="number" step="0.01" name="accommodation_options[${accomCount - 1}][price]" value="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold">
+            </div>
+        </div>
+    `;
+    container.appendChild(div);
 }
 
 let faqCount = 0;
-document.getElementById('add-faq').addEventListener('click', function() {
+function addFaq() {
     faqCount++;
-    const faqHtml = `
-        <div class="p-4 border border-gray-200 rounded-lg bg-gray-50">
-            <div class="flex items-center justify-between mb-4">
-                <h4 class="font-medium text-gray-800">FAQ #${faqCount}</h4>
-                <button type="button" onclick="this.closest('.p-4').remove()" class="text-red-600 hover:text-red-800 text-sm font-medium">Remove</button>
-            </div>
-            <div class="grid grid-cols-1 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Question</label>
-                    <input type="text" name="faqs[${faqCount}][question]" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Answer</label>
-                    <textarea name="faqs[${faqCount}][answer]" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]"></textarea>
-                </div>
-            </div>
+    const container = document.getElementById('faqs-container');
+    const div = document.createElement('div');
+    div.className = 'p-4 border border-gray-200 rounded-xl bg-gray-50 space-y-3';
+    div.innerHTML = `
+        <div class="flex items-center justify-between">
+            <span class="font-bold text-xs uppercase tracking-wider text-amber-800">FAQ #${faqCount}</span>
+            <button type="button" onclick="this.closest('.p-4').remove()" class="text-red-600 hover:text-red-800 text-xs font-bold uppercase">Remove</button>
+        </div>
+        <div class="space-y-2">
+            <input type="text" name="faqs[${faqCount - 1}][question]" placeholder="Question..." class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold">
+            <textarea name="faqs[${faqCount - 1}][answer]" rows="2" placeholder="Answer..." class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></textarea>
         </div>
     `;
-    document.getElementById('faqs-container').insertAdjacentHTML('beforeend', faqHtml);
-});
-
-document.getElementById('generate-map').addEventListener('click', function() {
-    const lat = document.getElementById('latitude').value;
-    const lng = document.getElementById('longitude').value;
-    if (!lat || !lng) {
-        alert('Please enter both latitude and longitude!');
-        return;
-    }
-    const iframe = `<iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${lng-0.01}%2C${lat-0.01}%2C${lng+0.01}%2C${lat+0.01}&layer=mapnik&marker=${lat}%2C${lng}" width="100%" height="450" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" style="border: 1px solid black;"></iframe><br/><small><a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}">View Larger Map</a></small>`;
-    document.getElementById('map-location').value = iframe;
-    document.getElementById('map-preview').innerHTML = iframe;
-});
-
-document.getElementById('find-coords').addEventListener('click', async function() {
-    const locationName = document.getElementById('location-name').value;
-    if (!locationName) {
-        alert('Please enter a location name!');
-        return;
-    }
-    try {
-        const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(locationName)}&format=json&limit=1`);
-        const data = await response.json();
-        if (data.length > 0) {
-            document.getElementById('latitude').value = data[0].lat;
-            document.getElementById('longitude').value = data[0].lon;
-            const iframe = `<iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${data[0].lon-0.01}%2C${data[0].lat-0.01}%2C${data[0].lon+0.01}%2C${data[0].lat+0.01}&layer=mapnik&marker=${data[0].lat}%2C${data[0].lon}" width="100%" height="450" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" style="border: 1px solid black;"></iframe><br/><small><a href="https://www.openstreetmap.org/?mlat=${data[0].lat}&mlon=${data[0].lon}#map=15/${data[0].lat}/${data[0].lon}">View Larger Map</a></small>`;
-            document.getElementById('map-location').value = iframe;
-            document.getElementById('map-preview').innerHTML = iframe;
-        } else {
-            alert('No coordinates found for this location!');
-        }
-    } catch (error) {
-        console.error(error);
-        alert('Error finding coordinates!');
-    }
-});
-
-document.getElementById('map-location').addEventListener('input', function() {
-    document.getElementById('map-preview').innerHTML = this.value;
-});
+    container.appendChild(div);
+}
 </script>
 @endsection
