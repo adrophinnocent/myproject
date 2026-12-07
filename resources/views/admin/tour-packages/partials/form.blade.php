@@ -37,10 +37,65 @@
         'translations' => ['label' => 'Translations', 'hint' => 'Optional language versions'],
         'publishing' => ['label' => 'Publishing', 'hint' => 'Visibility, featured state and order'],
     ];
+
+    // Which tabs contain validation errors, so the administrator can find
+    // them (hidden tabs would otherwise make errors look like data loss).
+    $tabErrorPrefixes = [
+        'overview' => ['name', 'slug', 'tour_id', 'safari_id', 'tagline', 'short_description', 'description', 'duration_days', 'duration_nights', 'start_location', 'end_location', 'package_type', 'comfort_level', 'group_size_min', 'group_size_max', 'min_age', 'max_age', 'child_age_min', 'child_age_max', 'languages', 'is_private'],
+        'content' => ['highlights', 'inclusions', 'exclusions', 'what_to_bring', 'good_to_know', 'extras', 'pickup_locations', 'route_summary', 'destinations', 'parks', 'accommodation_summary', 'faqs'],
+        'itinerary' => ['itinerary_days'],
+        'pickup' => ['meeting_point', 'pickup', 'dropoff', 'airport', 'arrival_meeting', 'guest_pickup', 'custom_pickup'],
+        'rooms' => ['room_options', 'room_sharing_policy', 'child_room_sharing_rule', 'arrival_accommodation', 'transfer_'],
+        'departures' => ['departures'],
+        'media' => ['cover_image', 'gallery', 'map_location', 'latitude', 'longitude', 'video_url', 'meta_', 'canonical_url', 'robots_indexing', 'og_', 'focus_keyword'],
+        'pricing' => ['selling_price', 'currency', 'adult_price', 'child_price', 'single_supplement', 'deposit_percentage', 'price_', 'booking_deadline_days', 'cancellation_policy', 'refund_policy', 'payment_terms', 'terms_conditions', 'supplier_', 'park_fees_cost', 'transport_cost', 'guide_cost', 'meals_cost', 'transfers_cost', 'other_costs', 'group_discount', 'child_pricing', 'child_age_brackets'],
+        'translations' => ['translations'],
+        'publishing' => ['is_active', 'is_featured', 'sort_order', 'is_published', 'save_action'],
+    ];
+
+    $tabErrorCounts = [];
+    foreach ($tabErrorPrefixes as $tabKey => $prefixes) {
+        $count = 0;
+        foreach ($errors->keys() as $errorKey) {
+            foreach ($prefixes as $prefix) {
+                if ($errorKey === $prefix || str_starts_with($errorKey, $prefix.'.') || ($prefix !== '' && str_ends_with($prefix, '_') && str_starts_with($errorKey, $prefix))) {
+                    $count++;
+                    break;
+                }
+            }
+        }
+        $tabErrorCounts[$tabKey] = $count;
+    }
+
+    $initialTab = old('_tab', 'overview');
+    if ($errors->any()) {
+        foreach (array_keys($tabs) as $tabKey) {
+            if (($tabErrorCounts[$tabKey] ?? 0) > 0) {
+                $initialTab = $tabKey;
+                break;
+            }
+        }
+    }
+
+    // Server post_max_size in bytes (0 = unknown/unlimited), for the
+    // client-side guard that stops oversized uploads silently failing.
+    $postMaxRaw = trim((string) ini_get('post_max_size'));
+    $postMaxBytes = 0;
+    if ($postMaxRaw !== '' && $postMaxRaw !== '-1') {
+        $postMaxNumber = (float) $postMaxRaw;
+        $postMaxBytes = (int) match (strtolower(substr($postMaxRaw, -1))) {
+            'g' => $postMaxNumber * 1073741824,
+            'm' => $postMaxNumber * 1048576,
+            'k' => $postMaxNumber * 1024,
+            default => $postMaxNumber,
+        };
+    }
+
+    $maxFileUploads = max(0, (int) ini_get('max_file_uploads'));
 @endphp
 
-<form method="POST" action="{{ $action }}" x-data="packageEditor(@js([
-    'tab' => old('_tab', 'overview'),
+<form id="tour-package-form" method="POST" action="{{ $action }}" enctype="multipart/form-data" x-data="packageEditor(@js([
+    'tab' => $initialTab,
     'days' => $formData['itineraryDays'],
     'translations' => $formData['translations'],
     'faqs' => $formData['faqs'],
@@ -61,6 +116,9 @@
     @endif
     <input type="hidden" name="_tab" :value="tab">
     <input type="hidden" name="gallery_present" value="1">
+    @unless($isEdit)
+        <input type="hidden" name="_submission_token" value="{{ \Illuminate\Support\Str::uuid() }}">
+    @endunless
 
     {{-- Page header --}}
     <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -109,6 +167,9 @@
         </p>
     </div>
 
+    {{-- Upload-size warning (shown by the submit guard below) --}}
+    <div id="package-upload-warning" class="hidden rounded-2xl border border-rose-500/40 bg-rose-950/60 p-4 text-sm text-rose-200" role="alert"></div>
+
     {{-- Validation summary --}}
     @if($errors->any())
         <div class="rounded-2xl border border-rose-500/40 bg-rose-950/60 p-5">
@@ -133,7 +194,7 @@
                 <button type="button" @click="tab = '{{ $key }}'"
                         :class="tab === '{{ $key }}' ? 'bg-gradient-to-r from-amber-500/25 to-amber-500/5 text-amber-200 border-amber-400/40' : 'text-slate-400 border-transparent hover:text-white hover:bg-white/5'"
                         class="px-3.5 py-2.5 rounded-xl border text-left transition-all">
-                    <span class="block text-[11px] font-black uppercase tracking-wider">{{ $meta['label'] }}</span>
+                    <span class="block text-[11px] font-black uppercase tracking-wider">{{ $meta['label'] }} @if(($tabErrorCounts[$key] ?? 0) > 0)<span class="ml-1 inline-flex items-center justify-center min-w-5 px-1 rounded-full bg-rose-500 text-white text-[10px] leading-5">{{ $tabErrorCounts[$key] }}</span>@endif</span>
                     <span class="hidden 2xl:block text-[10px] mt-0.5 opacity-70">{{ $meta['hint'] }}</span>
                 </button>
             @endforeach
@@ -1967,7 +2028,7 @@
                     'internal_notes' => $departure->internal_notes,
                 ])->all() ?? []);
                 if ($departureRows === []) {
-                    $departureRows = [0 => ['start_date' => '', 'end_date' => '', 'capacity' => 20, 'is_active' => true, 'internal_notes' => '']];
+                    $departureRows = [0 => ['start_date' => '', 'end_date' => '', 'capacity' => '', 'is_active' => true, 'internal_notes' => '']];
                 }
             @endphp
             @foreach($departureRows as $index => $departure)
@@ -1983,7 +2044,7 @@
                     </div>
                     <div>
                         <label class="{{ $labelClass }}">Capacity</label>
-                        <input type="number" min="1" name="departures[{{ $index }}][capacity]" value="{{ $departure['capacity'] ?? 20 }}" class="{{ $inputClass }}">
+                        <input type="number" min="1" name="departures[{{ $index }}][capacity]" value="{{ $departure['capacity'] ?? '' }}" placeholder="20" class="{{ $inputClass }}">
                     </div>
                     <div>
                         <label class="{{ $labelClass }}">Active</label>
@@ -2060,6 +2121,7 @@
             <div class="text-[11px] text-slate-400">
                 <p class="font-bold text-slate-200">{{ $isEdit ? 'Editing: '.$tourPackage->name : 'New package' }}</p>
                 <p>Save as Draft keeps the package hidden from guests. Save and Publish makes it live.</p>
+                <p class="mt-0.5 text-amber-200/70">If the form is returned with errors, entered text is kept, but selected images must be chosen again (browsers cannot restore file inputs).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('admin.tour-packages.index') }}" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 hover:text-white text-[10px] font-black uppercase tracking-wider">Cancel</a>
@@ -2250,5 +2312,85 @@ function packageEditor(config) {
         },
     };
 }
+</script>
+<script>
+(function () {
+    var form = document.getElementById('tour-package-form');
+    if (! form) return;
+
+    var postMaxBytes = @js($postMaxBytes);
+    var maxFileUploads = @js($maxFileUploads);
+
+    form.addEventListener('submit', function (event) {
+        // Prevent accidental double submission.
+        if (form.dataset.submitted === '1') {
+            event.preventDefault();
+            return;
+        }
+
+        // Guard the server post size: an oversized upload otherwise fails
+        // silently (empty request) and the whole form appears lost.
+        var totalBytes = 0;
+        var fileCount = 0;
+        form.querySelectorAll('input[type="file"]').forEach(function (input) {
+            Array.from(input.files || []).forEach(function (file) {
+                totalBytes += file.size;
+                fileCount += 1;
+            });
+        });
+
+        if (maxFileUploads > 0 && fileCount > maxFileUploads) {
+            var countWarning = document.getElementById('package-upload-warning');
+            if (countWarning) {
+                countWarning.textContent = 'You selected ' + fileCount + ' images, but the server accepts at most '
+                    + maxFileUploads + ' files in one submission (any beyond that would be silently dropped). '
+                    + 'Remove ' + (fileCount - maxFileUploads) + ' image(s) and try again — nothing has been submitted yet.';
+                countWarning.classList.remove('hidden');
+                countWarning.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            event.preventDefault();
+            return;
+        }
+
+        if (postMaxBytes > 0 && totalBytes + 1048576 > postMaxBytes) {
+            var warning = document.getElementById('package-upload-warning');
+            if (warning) {
+                warning.textContent = 'Your selected images total about '
+                    + (totalBytes / 1048576).toFixed(1) + ' MB, which exceeds the server limit of about '
+                    + (postMaxBytes / 1048576).toFixed(1) + ' MB. Remove some images and try again — nothing has been submitted yet.';
+                warning.classList.remove('hidden');
+                warning.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            event.preventDefault();
+            return;
+        }
+
+        var warningBox = document.getElementById('package-upload-warning');
+        if (warningBox) warningBox.classList.add('hidden');
+
+        form.dataset.submitted = '1';
+
+        // Drop empty fields so large forms stay below the server input-var
+        // limit (blank optionals are treated as absent by the server).
+        form.querySelectorAll('input, select, textarea').forEach(function (el) {
+            if (! el.name || el.disabled) return;
+            if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'file') return;
+            // An emptied image path means "clear it" and must still submit.
+            if (el.name === 'cover_image' || el.name.endsWith('[cover_image]')) return;
+            if (typeof el.value === 'string' && el.value.trim() === '') {
+                el.disabled = true;
+            }
+        });
+
+        // Loading state + disabled save buttons (restored automatically on
+        // the next page load if validation returns the form with errors).
+        form.querySelectorAll('button[type="submit"]').forEach(function (btn) {
+            btn.disabled = true;
+            btn.dataset.label = btn.textContent.trim();
+            btn.textContent = 'Saving…';
+            btn.classList.add('opacity-60', 'pointer-events-none');
+        });
+    });
+})();
 </script>
 @endpush

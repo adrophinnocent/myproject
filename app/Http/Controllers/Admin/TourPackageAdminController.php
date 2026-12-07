@@ -17,11 +17,27 @@ use App\Support\TourPackageFormData;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class TourPackageAdminController extends Controller
 {
+    /**
+     * Tour package columns / related tables the database could not provide.
+     * Reported to the administrator after a partial save.
+     *
+     * @var array<int, string>
+     */
+    private array $skippedSchemaItems = [];
+
+    private bool $migrateAttempted = false;
+
     public function index(Request $request)
     {
         $query = TourPackage::query()
@@ -102,22 +118,72 @@ class TourPackageAdminController extends Controller
 
     public function store(TourPackageRequest $request)
     {
+        try {
+            return $this->handleStore($request);
+        } catch (ValidationException|HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Tour package creation failed: '.$e->getMessage(), ['exception' => $e]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['save' => 'The tour package could not be created: '.Str::limit($e->getMessage(), 300)]);
+        }
+    }
+
+    private function handleStore(TourPackageRequest $request)
+    {
         $data = $request->validated();
 
-        $package = DB::transaction(function () use ($request, $data) {
-            $package = TourPackage::create($this->packageAttributes($request, $data));
+        $token = trim((string) $request->input('_submission_token', ''));
 
-            $this->syncTranslations($package, $request);
-            $this->syncItinerary($package, $request);
-            $this->syncRoomOptions($package, $request);
-            $this->syncDepartures($package, $request);
+        $create = function () use ($request, $data, $token) {
+            if ($token !== '' && $this->submissionTokenUsed($token)) {
+                return null;
+            }
+
+            $package = DB::transaction(function () use ($request, $data) {
+                $attributes = $this->guardPackageColumns($this->packageAttributes($request, $data));
+
+                $package = TourPackage::create($attributes);
+
+                $this->syncTranslations($package, $request);
+                $this->syncItinerary($package, $request);
+                $this->syncRoomOptions($package, $request);
+                $this->syncDepartures($package, $request);
+
+                return $package;
+            });
+
+            if ($token !== '') {
+                $this->markSubmissionToken($token, $package->id);
+            }
 
             return $package;
-        });
+        };
+
+        if ($token === '') {
+            $package = $create();
+        } else {
+            // Serialise concurrent submissions carrying the same token so a
+            // double-click (or a retried POST) can only create one package.
+            try {
+                $package = Cache::lock('tour-package-submit:'.$token, 60)->block(35, $create);
+            } catch (\Throwable $e) {
+                Log::notice('Tour package submit lock unavailable, saving without it: '.$e->getMessage());
+                $package = $create();
+            }
+        }
+
+        if ($package === null) {
+            return redirect()
+                ->route('admin.tour-packages.index')
+                ->with('success', 'Tour package created successfully.');
+        }
 
         return redirect()
             ->route('admin.tour-packages.index')
-            ->with('success', 'Package "'.$package->name.'" saved as '.($package->is_published ? 'published' : 'draft').'.');
+            ->with('success', $this->successMessage('Tour package created successfully.'));
     }
 
     public function edit(TourPackage $tourPackage)
@@ -143,10 +209,25 @@ class TourPackageAdminController extends Controller
 
     public function update(TourPackageRequest $request, TourPackage $tourPackage)
     {
+        try {
+            return $this->handleUpdate($request, $tourPackage);
+        } catch (ValidationException|HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Tour package update failed: '.$e->getMessage(), ['exception' => $e, 'package' => $tourPackage->slug]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['save' => 'The tour package could not be updated: '.Str::limit($e->getMessage(), 300)]);
+        }
+    }
+
+    private function handleUpdate(TourPackageRequest $request, TourPackage $tourPackage)
+    {
         $data = $request->validated();
 
         DB::transaction(function () use ($request, $tourPackage, $data) {
-            $tourPackage->update($this->packageAttributes($request, $data, $tourPackage));
+            $tourPackage->update($this->guardPackageColumns($this->packageAttributes($request, $data, $tourPackage)));
 
             $this->syncTranslations($tourPackage, $request);
             $this->syncItinerary($tourPackage, $request);
@@ -156,7 +237,7 @@ class TourPackageAdminController extends Controller
 
         return redirect()
             ->route('admin.tour-packages.index')
-            ->with('success', 'Package "'.$tourPackage->name.'" updated successfully.');
+            ->with('success', $this->successMessage('Tour package updated successfully.'));
     }
 
     /**
@@ -418,19 +499,19 @@ class TourPackageAdminController extends Controller
             'description' => $this->nullIfBlank($data['description'] ?? null),
             'package_type' => $this->nullIfBlank($data['package_type'] ?? null),
             'comfort_level' => $this->nullIfBlank($data['comfort_level'] ?? null) ?? $package?->comfort_level ?? 'standard',
-            'duration_days' => $data['duration_days'] ?? null,
-            'duration_nights' => $data['duration_nights'] ?? null,
+            'duration_days' => $this->numericOrNull($data['duration_days'] ?? null),
+            'duration_nights' => $this->numericOrNull($data['duration_nights'] ?? null),
             'start_location' => $this->nullIfBlank($data['start_location'] ?? null),
             'end_location' => $this->nullIfBlank($data['end_location'] ?? null),
             'route_summary' => $this->nullIfBlank($data['route_summary'] ?? null),
             'destinations' => $this->listOrNull($data['destinations'] ?? null),
             'parks' => $this->listOrNull($data['parks'] ?? null),
-            'group_size_min' => $data['group_size_min'] ?? null,
-            'group_size_max' => $data['group_size_max'] ?? null,
-            'min_age' => $data['min_age'] ?? null,
-            'max_age' => $data['max_age'] ?? null,
-            'child_age_min' => $data['child_age_min'] ?? null,
-            'child_age_max' => $data['child_age_max'] ?? null,
+            'group_size_min' => $this->numericOrNull($data['group_size_min'] ?? null),
+            'group_size_max' => $this->numericOrNull($data['group_size_max'] ?? null),
+            'min_age' => $this->numericOrNull($data['min_age'] ?? null),
+            'max_age' => $this->numericOrNull($data['max_age'] ?? null),
+            'child_age_min' => $this->numericOrNull($data['child_age_min'] ?? null),
+            'child_age_max' => $this->numericOrNull($data['child_age_max'] ?? null),
             'group_discount_enabled' => $this->tristate(
                 $data['group_discount_mode'] ?? null,
                 $package?->group_discount_enabled,
@@ -468,7 +549,7 @@ class TourPackageAdminController extends Controller
                 ? $data['arrival_accommodation_mode']
                 : null,
             'arrival_accommodation_label' => $this->nullIfBlank($data['arrival_accommodation_label'] ?? null),
-            'arrival_accommodation_price' => $this->nullIfBlank($data['arrival_accommodation_price'] ?? null),
+            'arrival_accommodation_price' => $this->numericOrNull($data['arrival_accommodation_price'] ?? null),
             'arrival_accommodation_price_unit' => ($data['arrival_accommodation_price_unit'] ?? 'night') === 'stay' ? 'stay' : 'night',
             'arrival_accommodation_basis' => ($basis = $data['arrival_accommodation_basis'] ?? 'per_booking') !== null && in_array($basis, ['per_booking', 'per_room', 'per_person'], true)
                 ? $basis
@@ -477,7 +558,7 @@ class TourPackageAdminController extends Controller
                 ? $data['transfer_mode']
                 : null,
             'transfer_label' => $this->nullIfBlank($data['transfer_label'] ?? null),
-            'transfer_price' => $this->nullIfBlank($data['transfer_price'] ?? null),
+            'transfer_price' => $this->numericOrNull($data['transfer_price'] ?? null),
             'transfer_price_unit' => ($data['transfer_price_unit'] ?? 'per_group') === 'per_person' ? 'per_person' : 'per_group',
             'room_sharing_policy' => $this->nullIfBlank($data['room_sharing_policy'] ?? null),
             'child_room_sharing_rule' => in_array($data['child_room_sharing_rule'] ?? null, ['shares_with_adults', 'shares_with_children', 'separate_room', 'on_request'], true)
@@ -492,8 +573,8 @@ class TourPackageAdminController extends Controller
             'extras' => $this->listOrNull($data['extras'] ?? null),
             'pickup_locations' => $this->listOrNull($data['pickup_locations'] ?? null),
             'map_location' => $this->nullIfBlank($data['map_location'] ?? null),
-            'latitude' => $this->nullIfBlank($data['latitude'] ?? null),
-            'longitude' => $this->nullIfBlank($data['longitude'] ?? null),
+            'latitude' => $this->numericOrNull($data['latitude'] ?? null),
+            'longitude' => $this->numericOrNull($data['longitude'] ?? null),
             'cover_image' => $this->resolveCoverImage($request, $package),
             'gallery' => $this->resolveGallery($request, $package),
             'video_url' => $this->nullIfBlank($data['video_url'] ?? null),
@@ -503,7 +584,7 @@ class TourPackageAdminController extends Controller
             'price_note' => $this->nullIfBlank($data['price_note'] ?? null),
             'price_basis' => $data['price_basis'] ?? $package?->price_basis ?? 'per_person',
             'price_valid_until' => $this->nullIfBlank($data['price_valid_until'] ?? null),
-            'booking_deadline_days' => $data['booking_deadline_days'] ?? null,
+            'booking_deadline_days' => $this->numericOrNull($data['booking_deadline_days'] ?? null),
             'cancellation_policy' => $this->nullIfBlank($data['cancellation_policy'] ?? null),
             'refund_policy' => $this->nullIfBlank($data['refund_policy'] ?? null),
             'payment_terms' => $this->nullIfBlank($data['payment_terms'] ?? null),
@@ -523,7 +604,7 @@ class TourPackageAdminController extends Controller
                 : (bool) ($package?->pickup_included ?? false),
             'pickup_type' => $this->nullIfBlank($data['pickup_type'] ?? null),
             'pickup_coverage_area' => $this->nullIfBlank($data['pickup_coverage_area'] ?? null),
-            'pickup_additional_charges' => $this->nullIfBlank($data['pickup_additional_charges'] ?? null),
+            'pickup_additional_charges' => $this->numericOrNull($data['pickup_additional_charges'] ?? null),
             'pickup_charge_currency' => $data['pickup_charge_currency'] ?? $package?->pickup_charge_currency ?? 'USD',
             'custom_pickup_location_name' => $this->nullIfBlank($data['custom_pickup_location_name'] ?? null),
             'custom_pickup_address' => $this->nullIfBlank($data['custom_pickup_address'] ?? null),
@@ -537,29 +618,51 @@ class TourPackageAdminController extends Controller
             'airport_transfer_included' => $request->has('airport_transfer_included')
                 ? $request->boolean('airport_transfer_included')
                 : (bool) ($package?->airport_transfer_included ?? false),
-            'airport_transfer_additional_cost' => $this->nullIfBlank($data['airport_transfer_additional_cost'] ?? null),
+            'airport_transfer_additional_cost' => $this->numericOrNull($data['airport_transfer_additional_cost'] ?? null),
             'arrival_meeting_instructions' => $this->nullIfBlank($data['arrival_meeting_instructions'] ?? null),
             'guest_pickup_information' => $this->nullIfBlank($data['guest_pickup_information'] ?? null),
-            'selling_price' => $data['selling_price'],
-            'adult_price' => $data['adult_price'] ?? null,
-            'child_price' => $data['child_price'] ?? null,
-            'single_supplement' => $data['single_supplement'] ?? 0,
-            'deposit_percentage' => $data['deposit_percentage'] ?? 30,
+
+            // Legacy meeting-point / pickup and SEO fields posted by the form.
+            // These were validated and fillable but never persisted — the
+            // administrator's input was silently discarded.
+            'pickup_options' => $this->listOrNull($data['pickup_options'] ?? null),
+            'default_meeting_point_name' => $this->nullIfBlank($data['default_meeting_point_name'] ?? null),
+            'meeting_point_address' => $this->nullIfBlank($data['meeting_point_address'] ?? null),
+            'meeting_point_latitude' => $this->numericOrNull($data['meeting_point_latitude'] ?? null),
+            'meeting_point_longitude' => $this->numericOrNull($data['meeting_point_longitude'] ?? null),
+            'meeting_point_google_maps_url' => $this->nullIfBlank($data['meeting_point_google_maps_url'] ?? null),
+            'pickup_pricing_type' => $this->nullIfBlank($data['pickup_pricing_type'] ?? null) ?? $package?->pickup_pricing_type ?? 'included',
+            'pickup_fee' => $this->numericOrNull($data['pickup_fee'] ?? null) ?? $package?->pickup_fee ?? 0,
+            'pickup_area_name' => $this->nullIfBlank($data['pickup_area_name'] ?? null),
+            'pickup_time_info' => $this->nullIfBlank($data['pickup_time_info'] ?? null),
+            'dropoff_arrangements' => $this->nullIfBlank($data['dropoff_arrangements'] ?? null),
+            'pickup_instructions' => $this->nullIfBlank($data['pickup_instructions'] ?? null),
+            'canonical_url' => $this->nullIfBlank($data['canonical_url'] ?? null),
+            'robots_indexing' => $this->nullIfBlank($data['robots_indexing'] ?? null) ?? $package?->robots_indexing ?? 'index, follow',
+            'og_title' => $this->nullIfBlank($data['og_title'] ?? null),
+            'og_description' => $this->nullIfBlank($data['og_description'] ?? null),
+            'og_image' => $this->nullIfBlank($data['og_image'] ?? null),
+            'focus_keyword' => $this->nullIfBlank($data['focus_keyword'] ?? null),
+            'selling_price' => $this->numericOrNull($data['selling_price'] ?? null) ?? 0,
+            'adult_price' => $this->numericOrNull($data['adult_price'] ?? null),
+            'child_price' => $this->numericOrNull($data['child_price'] ?? null),
+            'single_supplement' => $this->numericOrNull($data['single_supplement'] ?? null) ?? 0,
+            'deposit_percentage' => $this->numericOrNull($data['deposit_percentage'] ?? null) ?? 30,
             'currency' => strtoupper((string) $data['currency']),
-            'sort_order' => $data['sort_order'] ?? $package?->sort_order ?? 0,
+            'sort_order' => $this->numericOrNull($data['sort_order'] ?? null) ?? $package?->sort_order ?? 0,
             'is_active' => $isActive,
             'is_published' => $publish,
             'published_at' => $publish ? ($package?->published_at ?: now()) : null,
             'is_featured' => $request->has('is_featured')
                 ? $request->boolean('is_featured')
                 : (bool) ($package?->is_featured ?? false),
-            'supplier_hotel_cost' => $data['supplier_hotel_cost'] ?? $package?->supplier_hotel_cost ?? 0,
-            'park_fees_cost' => $data['park_fees_cost'] ?? $package?->park_fees_cost ?? 0,
-            'transport_cost' => $data['transport_cost'] ?? $package?->transport_cost ?? 0,
-            'guide_cost' => $data['guide_cost'] ?? $package?->guide_cost ?? 0,
-            'meals_cost' => $data['meals_cost'] ?? $package?->meals_cost ?? 0,
-            'transfers_cost' => $data['transfers_cost'] ?? $package?->transfers_cost ?? 0,
-            'other_costs' => $data['other_costs'] ?? $package?->other_costs ?? 0,
+            'supplier_hotel_cost' => $this->numericOrNull($data['supplier_hotel_cost'] ?? null) ?? $package?->supplier_hotel_cost ?? 0,
+            'park_fees_cost' => $this->numericOrNull($data['park_fees_cost'] ?? null) ?? $package?->park_fees_cost ?? 0,
+            'transport_cost' => $this->numericOrNull($data['transport_cost'] ?? null) ?? $package?->transport_cost ?? 0,
+            'guide_cost' => $this->numericOrNull($data['guide_cost'] ?? null) ?? $package?->guide_cost ?? 0,
+            'meals_cost' => $this->numericOrNull($data['meals_cost'] ?? null) ?? $package?->meals_cost ?? 0,
+            'transfers_cost' => $this->numericOrNull($data['transfers_cost'] ?? null) ?? $package?->transfers_cost ?? 0,
+            'other_costs' => $this->numericOrNull($data['other_costs'] ?? null) ?? $package?->other_costs ?? 0,
         ];
 
         if ($request->filled('slug')) {
@@ -617,7 +720,7 @@ class TourPackageAdminController extends Controller
             ? $this->normalizeList($request->input('gallery', []))
             : $this->normalizeList($package?->gallery ?? []);
 
-        foreach ($request->file('gallery_uploads', []) as $file) {
+        foreach ((array) $request->file('gallery_uploads', []) as $file) {
             $paths[] = $file->store('packages/gallery', 'public');
         }
 
@@ -626,6 +729,12 @@ class TourPackageAdminController extends Controller
 
     private function syncTranslations(TourPackage $package, Request $request): void
     {
+        if (! Schema::hasTable('tour_package_translations')) {
+            $this->noteSkipped('tour_package_translations table');
+
+            return;
+        }
+
         $package->translations()->delete();
 
         $submitted = (array) $request->input('translations', []);
@@ -665,6 +774,12 @@ class TourPackageAdminController extends Controller
 
     private function syncItinerary(TourPackage $package, Request $request): void
     {
+        if (! Schema::hasTable('package_itinerary_days')) {
+            $this->noteSkipped('package_itinerary_days table');
+
+            return;
+        }
+
         $package->itineraryDays()->delete();
 
         $days = (array) $request->input('itinerary_days', []);
@@ -695,8 +810,8 @@ class TourPackageAdminController extends Controller
                 'activities' => $this->listOrNull($day['activities'] ?? null),
                 'optional_activities' => $this->listOrNull($day['optional_activities'] ?? null),
                 'driving_time' => $this->nullIfBlank($day['driving_time'] ?? null),
-                'accommodation_id' => $day['accommodation_id'] ?? null,
-                'room_type_id' => $day['room_type_id'] ?? null,
+                'accommodation_id' => $this->numericOrNull($day['accommodation_id'] ?? null),
+                'room_type_id' => $this->numericOrNull($day['room_type_id'] ?? null),
                 'accommodation_notes' => $this->nullIfBlank($day['accommodation_notes'] ?? null),
                 'meals' => $this->normalizeMeals($day['meals'] ?? null),
                 'meal_plan' => $this->nullIfBlank($day['meal_plan'] ?? null),
@@ -713,6 +828,12 @@ class TourPackageAdminController extends Controller
 
     private function syncDayTranslations(PackageItineraryDay $day, array $data): void
     {
+        if (! Schema::hasTable('package_itinerary_day_translations')) {
+            $this->noteSkipped('package_itinerary_day_translations table');
+
+            return;
+        }
+
         $submitted = is_array($data['translations'] ?? null) ? $data['translations'] : [];
 
         foreach (LocaleHelper::translationLocales() as $locale) {
@@ -754,7 +875,7 @@ class TourPackageAdminController extends Controller
     {
         $paths = $this->normalizeList($day['existing_gallery_images'] ?? []);
 
-        foreach ($request->file("itinerary_days.{$index}.gallery_uploads", []) as $file) {
+        foreach ((array) $request->file("itinerary_days.{$index}.gallery_uploads", []) as $file) {
             $paths[] = $file->store('packages/itinerary', 'public');
         }
 
@@ -765,6 +886,12 @@ class TourPackageAdminController extends Controller
 
     private function syncRoomOptions(TourPackage $package, Request $request): void
     {
+        if (! Schema::hasTable('package_room_options')) {
+            $this->noteSkipped('package_room_options table');
+
+            return;
+        }
+
         $package->roomOptions()->delete();
 
         $options = (array) $request->input('room_options', []);
@@ -822,6 +949,12 @@ class TourPackageAdminController extends Controller
 
     private function syncDepartures(TourPackage $package, Request $request): void
     {
+        if (! Schema::hasTable('package_departures')) {
+            $this->noteSkipped('package_departures table');
+
+            return;
+        }
+
         $submitted = (array) $request->input('departures', []);
         $existing = $package->departures()->get()->keyBy('id');
         $keptIds = [];
@@ -836,10 +969,12 @@ class TourPackageAdminController extends Controller
                 continue;
             }
 
+            $capacity = $this->numericOrNull($departure['capacity'] ?? null);
+
             $attributes = [
                 'start_date' => $start,
                 'end_date' => $this->nullIfBlank($departure['end_date'] ?? null),
-                'capacity' => (int) ($departure['capacity'] ?? 20),
+                'capacity' => $capacity !== null ? (int) $capacity : 20,
                 'is_active' => array_key_exists('is_active', $departure)
                     ? $this->booleanValue($departure['is_active'])
                     : true,
@@ -1064,5 +1199,156 @@ class TourPackageAdminController extends Controller
         }
 
         return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Blank or non-numeric input becomes null instead of "" reaching a
+     * decimal/int column (which fatals the save under MySQL strict mode).
+     */
+    private function numericOrNull(mixed $value): int|float|string|null
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_string($value)) {
+            $value = trim($value);
+
+            if ($value === '' || ! is_numeric($value)) {
+                return null;
+            }
+        }
+
+        return is_numeric($value) ? $value : null;
+    }
+
+    /**
+     * Guarantee every tour_packages column the save wants to write exists.
+     *
+     * A database behind its migrations used to abort the whole save with a
+     * QueryException (HTTP 500, form lost). Now we run pending migrations
+     * when possible and otherwise drop only the unsupported keys.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function guardPackageColumns(array $attributes): array
+    {
+        if (! Schema::hasTable('tour_packages')) {
+            return $attributes;
+        }
+
+        $relatedTables = [
+            'tour_package_translations',
+            'package_itinerary_days',
+            'package_itinerary_day_translations',
+            'package_room_options',
+            'package_departures',
+        ];
+
+        $fillable = array_flip((new TourPackage)->getFillable());
+        $existing = array_flip(Schema::getColumnListing('tour_packages'));
+        $missingColumns = array_diff(
+            array_keys(array_intersect_key($attributes, $fillable)),
+            array_keys($existing)
+        );
+        $missingTables = array_values(array_filter(
+            $relatedTables,
+            fn ($table) => ! Schema::hasTable($table)
+        ));
+
+        if ($missingColumns === [] && $missingTables === []) {
+            return array_intersect_key($attributes, $existing);
+        }
+
+        Log::warning('Tour package save found missing schema: columns=['.implode(', ', $missingColumns).'] tables=['.implode(', ', $missingTables).']');
+
+        $this->runPendingMigrations();
+
+        $existing = array_flip(Schema::getColumnListing('tour_packages'));
+        $stillMissing = array_diff(
+            array_keys(array_intersect_key($attributes, $fillable)),
+            array_keys($existing)
+        );
+
+        foreach ($stillMissing as $column) {
+            $this->noteSkipped('tour_packages.'.$column);
+        }
+
+        return array_intersect_key($attributes, $existing);
+    }
+
+    private function runPendingMigrations(): void
+    {
+        if ($this->migrateAttempted) {
+            return;
+        }
+
+        $lock = null;
+        $acquired = false;
+
+        try {
+            try {
+                $lock = Cache::lock('admin:tour-packages:migrate', 60);
+                $acquired = $lock->get();
+            } catch (\Throwable $lockError) {
+                $acquired = ! $this->migrateAttempted;
+                Log::notice('Cache lock unavailable during tour package save: '.$lockError->getMessage());
+            }
+
+            if ($acquired) {
+                $this->migrateAttempted = true;
+                Artisan::call('migrate', ['--force' => true]);
+                Log::info('Pending migrations were run while saving a tour package.');
+            }
+        } catch (\Throwable $e) {
+            Log::error('Automatic migrate during tour package save failed: '.$e->getMessage());
+        } finally {
+            if ($acquired && $lock !== null) {
+                try {
+                    $lock->release();
+                } catch (\Throwable $e) {
+                    Log::notice('Could not release the migrate lock: '.$e->getMessage());
+                }
+            }
+        }
+    }
+
+    private function noteSkipped(string $item): void
+    {
+        if (! in_array($item, $this->skippedSchemaItems, true)) {
+            $this->skippedSchemaItems[] = $item;
+            Log::error('Tour package save skipped schema item: '.$item);
+        }
+    }
+
+    private function successMessage(string $base): string
+    {
+        if ($this->skippedSchemaItems === []) {
+            return $base;
+        }
+
+        return $base.' Note: some fields were not saved because the database is missing: '
+            .implode(', ', $this->skippedSchemaItems).'. Run "php artisan migrate --force" to fix it.';
+    }
+
+    private function submissionTokenUsed(string $token): bool
+    {
+        try {
+            return Cache::get('tour-package-submit:'.$token) !== null;
+        } catch (\Throwable $e) {
+            Log::notice('Could not read submission token: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    private function markSubmissionToken(string $token, int $packageId): void
+    {
+        try {
+            Cache::put('tour-package-submit:'.$token, $packageId, now()->addMinutes(30));
+        } catch (\Throwable $e) {
+            Log::notice('Could not store submission token: '.$e->getMessage());
+        }
     }
 }

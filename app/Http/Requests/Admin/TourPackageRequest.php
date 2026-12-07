@@ -19,6 +19,13 @@ class TourPackageRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // Browsers post "" for every blank optional field. Without this,
+        // empty strings reach Eloquent/MySQL for decimal/int columns and the
+        // save dies (Laravel decimal cast MathException locally, MySQL
+        // strict-mode QueryException in production) — rolling back the whole
+        // package and losing the form. Normalise blanks to null first.
+        $this->replace($this->blankStringsToNull($this->all()));
+
         if ($this->filled('slug')) {
             $this->merge(['slug' => Str::slug((string) $this->input('slug'))]);
         } else {
@@ -29,6 +36,39 @@ class TourPackageRequest extends FormRequest
             'tour_id' => $this->filled('tour_id') ? $this->input('tour_id') : null,
             'safari_id' => $this->filled('safari_id') ? $this->input('safari_id') : null,
         ]);
+
+        // Drop departure rows that are completely blank (the form renders one
+        // spare row); a row with only a capacity is meaningless without a date.
+        $departures = $this->input('departures');
+        if (is_array($departures)) {
+            $departures = array_values(array_filter($departures, function ($row) {
+                return is_array($row) && (filled($row['id'] ?? null)
+                    || filled($row['start_date'] ?? null)
+                    || filled($row['end_date'] ?? null)
+                    || filled($row['internal_notes'] ?? null)
+                    || filled($row['capacity'] ?? null));
+            }));
+            $this->merge(['departures' => $departures]);
+        }
+    }
+
+    /**
+     * Recursively convert empty strings to null.
+     *
+     * @param  mixed  $value
+     * @return mixed
+     */
+    private function blankStringsToNull($value)
+    {
+        if (is_string($value)) {
+            return $value === '' ? null : $value;
+        }
+
+        if (is_array($value)) {
+            return array_map(fn ($item) => $this->blankStringsToNull($item), $value);
+        }
+
+        return $value;
     }
 
     /**
@@ -171,6 +211,7 @@ class TourPackageRequest extends FormRequest
             'focus_keyword' => ['nullable', 'string', 'max:255'],
 
             'sort_order' => ['nullable', 'integer', 'min:0'],
+            '_submission_token' => ['nullable', 'string', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
             'is_published' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
