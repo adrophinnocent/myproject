@@ -163,20 +163,22 @@ class TourController extends Controller
 
         $tour = $this->publishedTour($slug);
 
-        // 301 Redirect for Chemka and 1-day Day Trips under /tours route to /day-trips route
+        // Fallback for Chemka, Materuni, and Day Trips requested under /tours route
         if (! $tour) {
-            if (str_contains($slug, 'chemka') || str_contains($slug, 'kikuletwa')) {
-                $chemka = Tour::where('slug', 'chemka-hot-springs-day-trip')
-                    ->orWhere('slug', 'like', '%chemka%')
+            if (str_contains($slug, 'chemka') || str_contains($slug, 'kikuletwa') || str_contains($slug, 'materuni') || str_contains($slug, 'waterfall') || str_contains($slug, 'coffee')) {
+                $dayTrip = Tour::where('slug', 'like', "%{$slug}%")
+                    ->orWhere('title', 'like', '%'.str_replace('-', '%', $slug).'%')
+                    ->orWhere('slug', 'like', '%materuni%')
                     ->first();
-                if ($chemka) {
-                    return redirect()->route('day-trips.show', $chemka->slug, 301);
+
+                if ($dayTrip) {
+                    return redirect()->route('day-trips.show', $dayTrip->slug, 301);
                 }
             }
             abort(404);
         }
 
-        if ($tour instanceof Tour && ($tour->tour_type_enum === 'day_trip' || $tour->tour_type === 'day_trip') && (int) $tour->duration_days === 1) {
+        if ($tour instanceof Tour && ($tour->tour_type === 'day_trip' || $tour->tour_type === 'day-trip' || $tour->package_type === 'day_trip' || ($tour->tour_type_enum === 'day_trip' && (int) $tour->duration_days === 1 && (int) $tour->duration_nights === 0))) {
             return redirect()->route('day-trips.show', $tour->slug, 301);
         }
 
@@ -263,8 +265,20 @@ class TourController extends Controller
 
     private function publishedTour(string $slug): ?object
     {
-        return Safari::where('slug', $slug)->where('is_published', true)->first()
-            ?? Tour::where('slug', $slug)->where('is_published', true)->first();
+        $cleanSlug = str_replace('.html', '', $slug);
+
+        $tour = Safari::where('slug', $cleanSlug)->first()
+            ?? Tour::where('slug', $cleanSlug)->first();
+
+        if (! $tour) {
+            return null;
+        }
+
+        if (! $tour->is_published && (! auth()->check() || ! auth()->user()?->is_admin)) {
+            return null;
+        }
+
+        return $tour;
     }
 
     private function tourType(object $tour): string
