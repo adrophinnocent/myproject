@@ -605,27 +605,27 @@
                         <p class="text-xs text-gray-500 mb-3">Select which pickup arrangements are available for customers booking this tour.</p>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="hotel_pickup" {{ in_array('hotel_pickup', (array) old('pickup_options', $tour->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                                <input type="checkbox" name="pickup_options[]" value="hotel_pickup" {{ in_array('hotel_pickup', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
                                 <span class="text-sm font-medium text-gray-700">Hotel Pickup</span>
                             </label>
                             <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="airport_pickup" {{ in_array('airport_pickup', (array) old('pickup_options', $tour->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                                <input type="checkbox" name="pickup_options[]" value="airport_pickup" {{ in_array('airport_pickup', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
                                 <span class="text-sm font-medium text-gray-700">Airport Pickup</span>
                             </label>
                             <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="twina_office" {{ in_array('twina_office', (array) old('pickup_options', $tour->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                                <input type="checkbox" name="pickup_options[]" value="twina_office" {{ in_array('twina_office', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
                                 <span class="text-sm font-medium text-gray-700">Twina Safaris Office</span>
                             </label>
                             <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="designated_meeting_point" {{ in_array('designated_meeting_point', (array) old('pickup_options', $tour->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                                <input type="checkbox" name="pickup_options[]" value="designated_meeting_point" {{ in_array('designated_meeting_point', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
                                 <span class="text-sm font-medium text-gray-700">Designated Meeting Point</span>
                             </label>
                             <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="custom_location" {{ in_array('custom_location', (array) old('pickup_options', $tour->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                                <input type="checkbox" name="pickup_options[]" value="custom_location" {{ in_array('custom_location', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
                                 <span class="text-sm font-medium text-gray-700">Custom Pickup Location</span>
                             </label>
                             <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl hover:border-amber-300 hover:bg-amber-50 cursor-pointer transition-colors">
-                                <input type="checkbox" name="pickup_options[]" value="own_transport" {{ in_array('own_transport', (array) old('pickup_options', $tour->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                                <input type="checkbox" name="pickup_options[]" value="own_transport" {{ in_array('own_transport', (array) old('pickup_options', ($tour ?? null)?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
                                 <span class="text-sm font-medium text-gray-700">Guest Arranges Own Transport</span>
                             </label>
                         </div>
@@ -636,25 +636,25 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Default Meeting Point Name</label>
-                        <input type="text" name="default_meeting_point_name" value="{{ old('default_meeting_point_name', $tour->default_meeting_point_name) }}" placeholder="e.g. Twina Safaris Office — Arusha" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        <input type="text" name="default_meeting_point_name" value="{{ old('default_meeting_point_name', ($tour ?? null)?->default_meeting_point_name) }}" placeholder="e.g. Twina Safaris Office — Arusha" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                         <p class="mt-1 text-xs text-gray-500">Shown to customers who select "Designated Meeting Point" or "Own Transport".</p>
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Full Physical Address</label>
-                        <textarea name="meeting_point_address" rows="2" placeholder="e.g. Plot 12, Boma Road, Arusha, Tanzania" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meeting_point_address', $tour->meeting_point_address) }}</textarea>
+                        <textarea name="meeting_point_address" rows="2" placeholder="e.g. Plot 12, Boma Road, Arusha, Tanzania" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('meeting_point_address', ($tour ?? null)?->meeting_point_address) }}</textarea>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Google Maps Location Link</label>
-                        <input type="text" name="meeting_point_google_maps_url" value="{{ old('meeting_point_google_maps_url', $tour->meeting_point_google_maps_url) }}" placeholder="https://maps.google.com/?q=..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        <input type="text" name="meeting_point_google_maps_url" value="{{ old('meeting_point_google_maps_url', ($tour ?? null)?->meeting_point_google_maps_url) }}" placeholder="https://maps.google.com/?q=..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
-                            <input type="text" name="meeting_point_latitude" value="{{ old('meeting_point_latitude', $tour->meeting_point_latitude) }}" placeholder="-3.3675" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                            <input type="text" name="meeting_point_latitude" value="{{ old('meeting_point_latitude', ($tour ?? null)?->meeting_point_latitude) }}" placeholder="-3.3675" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
-                            <input type="text" name="meeting_point_longitude" value="{{ old('meeting_point_longitude', $tour->meeting_point_longitude) }}" placeholder="36.6853" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                            <input type="text" name="meeting_point_longitude" value="{{ old('meeting_point_longitude', ($tour ?? null)?->meeting_point_longitude) }}" placeholder="36.6853" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                         </div>
                     </div>
                 </div>
@@ -663,36 +663,36 @@
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Pricing Type</label>
                         <select name="pickup_pricing_type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
-                            <option value="included" {{ old('pickup_pricing_type', $tour->pickup_pricing_type ?? 'included') === 'included' ? 'selected' : '' }}>Included in tour price</option>
-                            <option value="additional_charge" {{ old('pickup_pricing_type', $tour->pickup_pricing_type ?? 'included') === 'additional_charge' ? 'selected' : '' }}>Additional charge</option>
-                            <option value="area_based_free_or_charge" {{ old('pickup_pricing_type', $tour->pickup_pricing_type ?? 'included') === 'area_based_free_or_charge' ? 'selected' : '' }}>Free within pickup area, extra outside area</option>
+                            <option value="included" {{ old('pickup_pricing_type', ($tour ?? null)?->pickup_pricing_type ?? 'included') === 'included' ? 'selected' : '' }}>Included in tour price</option>
+                            <option value="additional_charge" {{ old('pickup_pricing_type', ($tour ?? null)?->pickup_pricing_type ?? 'included') === 'additional_charge' ? 'selected' : '' }}>Additional charge</option>
+                            <option value="area_based_free_or_charge" {{ old('pickup_pricing_type', ($tour ?? null)?->pickup_pricing_type ?? 'included') === 'area_based_free_or_charge' ? 'selected' : '' }}>Free within pickup area, extra outside area</option>
                         </select>
                         <p class="mt-1 text-xs text-gray-500">Do not invent or automatically assume transfer prices.</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Service Fee</label>
-                        <input type="number" step="0.01" name="pickup_fee" value="{{ old('pickup_fee', $tour->pickup_fee ?? 0) }}" min="0" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        <input type="number" step="0.01" name="pickup_fee" value="{{ old('pickup_fee', ($tour ?? null)?->pickup_fee ?? 0) }}" min="0" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                         <p class="mt-1 text-xs text-gray-500">Additional charge amount (USD). Only applies when not included.</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Operating Area</label>
-                        <input type="text" name="pickup_area_name" value="{{ old('pickup_area_name', $tour->pickup_area_name) }}" placeholder="e.g. Arusha City Center" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        <input type="text" name="pickup_area_name" value="{{ old('pickup_area_name', ($tour ?? null)?->pickup_area_name) }}" placeholder="e.g. Arusha City Center" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                         <p class="mt-1 text-xs text-gray-500">Area within which pickup is free (for area-based pricing).</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Time / Window</label>
-                        <input type="text" name="pickup_time_info" value="{{ old('pickup_time_info', $tour->pickup_time_info) }}" placeholder="e.g. 07:00–08:00 AM" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                        <input type="text" name="pickup_time_info" value="{{ old('pickup_time_info', ($tour ?? null)?->pickup_time_info) }}" placeholder="e.g. 07:00–08:00 AM" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div class="md:col-span-2">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Drop-off Arrangements</label>
-                        <textarea name="dropoff_arrangements" rows="2" placeholder="Describe where guests are dropped off after the tour (e.g. back to original pickup point)." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('dropoff_arrangements', $tour->dropoff_arrangements) }}</textarea>
+                        <textarea name="dropoff_arrangements" rows="2" placeholder="Describe where guests are dropped off after the tour (e.g. back to original pickup point)." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('dropoff_arrangements', ($tour ?? null)?->dropoff_arrangements) }}</textarea>
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Guest Instructions</label>
-                        <textarea name="pickup_instructions" rows="3" placeholder="e.g. Wait in the hotel lobby 10 minutes before pickup time. Driver will call ahead." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('pickup_instructions', $tour->pickup_instructions) }}</textarea>
+                        <textarea name="pickup_instructions" rows="3" placeholder="e.g. Wait in the hotel lobby 10 minutes before pickup time. Driver will call ahead." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('pickup_instructions', ($tour ?? null)?->pickup_instructions) }}</textarea>
                     </div>
                 </div>
             </div>
