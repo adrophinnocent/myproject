@@ -129,6 +129,7 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () 
     Route::patch('/bookings/{booking}/update-status', [BookingController::class, 'updateStatus'])->name('admin.bookings.update-status');
     Route::get('/bookings/{booking}/download-itinerary', [BookingController::class, 'downloadItinerary'])->name('admin.bookings.download-itinerary');
     Route::get('/bookings/{booking}/download-invoice', [BookingController::class, 'downloadInvoice'])->name('admin.bookings.download-invoice');
+    Route::post('/bookings/{booking}/pickup', [BookingController::class, 'updatePickup'])->name('admin.bookings.update-pickup');
 
     Route::get('/dashboard', [AnalyticsController::class, 'dashboard'])->name('admin.dashboard');
 

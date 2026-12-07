@@ -235,25 +235,25 @@ class BookingRemediationTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('name="pickup_location"', $html);
+        $this->assertStringContainsString('name="pickup_type"', $html);
         $this->assertStringNotContainsString('name="accommodation_preference"', $html);
-        $this->assertStringContainsString("selectedPoint: 'Kilimanjaro Airport'", $html);
-        $this->assertStringContainsString('>Kilimanjaro Airport</span>', $html);
-        $this->assertStringContainsString('Airport pickup:', $html);
-        $this->assertStringContainsString('Hotel pickup:', $html);
+        $this->assertStringContainsString('Kilimanjaro Airport', $html);
+        $this->assertStringContainsString('Arusha Hotel', $html);
+        $this->assertStringContainsString('Airport Pickup', $html);
+        $this->assertStringContainsString('Hotel Pickup', $html);
 
         $this->post(route('booking.store', $tour->slug), $this->bookingData([
-            'pickup_location' => 'Arusha Hotel',
+            'pickup_type' => 'airport_pickup',
         ]))->assertRedirect();
 
         $booking = Booking::firstOrFail();
-        $this->assertSame('Arusha Hotel', $booking->pickup_location);
+        $this->assertSame('airport_pickup', $booking->pickup_location);
         $this->assertNull($booking->accommodation_preference);
 
         $this->post(route('booking.store', $tour->slug), $this->bookingData([
             'email' => 'bad-pickup@example.com',
-            'pickup_location' => 'Unknown Hotel',
-        ]))->assertSessionHasErrors('pickup_location');
+            'pickup_type' => 'invalid_type',
+        ]))->assertSessionHasErrors('pickup_type');
         $this->assertSame(1, Booking::count());
     }
 

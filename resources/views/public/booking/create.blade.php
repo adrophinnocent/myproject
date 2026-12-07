@@ -71,6 +71,38 @@
                 extrasList: @js($extras),
                 symbol: '{{ $symbol }}',
                 decimals: {{ $decimals }},
+                // ---- Pickup details ----
+                pickupType: @js($bookingPickupType),
+                pickupHotelName: '{{ old('pickup_hotel_name') }}',
+                pickupHotelAddress: '{{ old('pickup_hotel_address') }}',
+                pickupAirportName: '{{ old('pickup_airport_name') }}',
+                pickupFlightNumber: '{{ old('pickup_flight_number') }}',
+                pickupFlightArrivalDate: '{{ old('pickup_flight_arrival_date') }}',
+                pickupFlightArrivalTime: '{{ old('pickup_flight_arrival_time') }}',
+                pickupOtherName: '{{ old('pickup_other_name') }}',
+                pickupOtherAddress: '{{ old('pickup_other_address') }}',
+                pickupConfig: @js($pickupConfig),
+                get pickupTypeLabel() {
+                    const labels = {
+                        'hotel_pickup': '{{ __('Hotel Pickup') }}',
+                        'airport_pickup': '{{ __('Airport Pickup') }}',
+                        'twina_office': '{{ __('Twina Safaris Office') }}',
+                        'designated_meeting_point': '{{ __('Designated Meeting Point') }}',
+                        'custom_location': '{{ __('Other Location') }}',
+                        'own_transport': '{{ __('Own Transport') }}',
+                    };
+                    return labels[this.pickupType] || this.pickupType;
+                },
+                get pickupLocationDetail() {
+                    const cfg = this.pickupConfig || {};
+                    if (this.pickupType === 'hotel_pickup') return this.pickupHotelName || __('Hotel lobby');
+                    if (this.pickupType === 'airport_pickup') return this.pickupAirportName || __('Airport');
+                    if (this.pickupType === 'twina_office') return __('Twina Safaris Office');
+                    if (this.pickupType === 'designated_meeting_point') return cfg.default_meeting_point_name || __('Meeting point');
+                    if (this.pickupType === 'custom_location') return this.pickupOtherName || __('Custom location');
+                    if (this.pickupType === 'own_transport') return cfg.default_meeting_point_name || __('Own arrangement');
+                    return __('Not selected');
+                },
                 init() {
                     this.$watch('children', value => this.syncChildAges(value));
                     this.syncChildAges(this.children);
@@ -332,7 +364,7 @@
                     return this.selectedExtraLines.reduce((sum, line) => sum + line.lineTotal, 0);
                 },
                 get countSelectedExtras() { return this.selectedExtraLines.length; },
-                get totalPrice() { return this.travelerTotal + this.roomSupplement + this.extrasCost + this.arrivalAccommodationCost + this.transferCost; },
+                get totalPrice() { return this.travelerTotal + this.roomSupplement + this.extrasCost + this.arrivalAccommodationCost + this.transferCost + (this.pickupConfig && this.pickupConfig.pickup_fee ? parseFloat(this.pickupConfig.pickup_fee) : 0); },
                 get depositRequired() { return (this.totalPrice * this.depositPct) / 100; },
                 get balanceDue() { return Math.max(0, this.totalPrice - this.depositRequired); }
             }">
@@ -831,64 +863,284 @@
                         </div>
 
                         <div class="mb-10">
-                            <h2 class="text-lg font-bold text-gray-900 mb-6">{{ __('Pickup Location') }}</h2>
-                            <div class="space-y-8" x-data="{
-                                selectedPoint: @js($selectedPickupLocation),
-                                points: @js($tour->pickup_locations ?? []),
-                                mapUrl: @js($initialMapUrl),
-                                updateMap(point) {
-                                    this.selectedPoint = point.name;
-                                    this.mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${parseFloat(point.lng)-0.005}%2C${parseFloat(point.lat)-0.005}%2C${parseFloat(point.lng)+0.005}%2C${parseFloat(point.lat)+0.005}&layer=mapnik&marker=${point.lat}%2C${point.lng}`;
-                                    this.$dispatch('pickup-updated', { name: point.name });
+                            <h2 class="text-lg font-bold text-gray-900 mb-6">{{ __('Where would you like us to pick you up?') }}</h2>
+                            <p class="text-sm text-gray-600 mb-6">{{ __('Select your preferred pickup arrangement. The options shown depend on what this tour supports.') }}</p>
+
+                            <div x-data="{
+                                pickupType: @js($bookingPickupType ?? $selectedPickupLocation === null ? '' : (str_contains(strtolower($selectedPickupLocation), 'airport') ? 'airport_pickup' : 'hotel_pickup')),
+                                showHotel: false,
+                                showAirport: false,
+                                showOther: false,
+                                showMeeting: false,
+                                showOwn: false,
+                                pickupOptions: @js($pickupConfig['options'] ?? []),
+                                defaultMeetingPoint: @js($pickupConfig['default_meeting_point_name'] ?? null),
+                                meetingPointAddress: @js($pickupConfig['meeting_point_address'] ?? null),
+                                meetingPointMapUrl: @js($pickupConfig['meeting_point_google_maps_url'] ?? null),
+                                pickupFee: @js($pickupConfig['pickup_fee'] ?? 0),
+                                pickupPricingType: @js($pickupConfig['pickup_pricing_type'] ?? 'included'),
+                                pickupAreaName: @js($pickupConfig['pickup_area_name'] ?? null),
+                                pickupTimeInfo: @js($pickupConfig['pickup_time_info'] ?? null),
+                                init() {
+                                    // Determine initial type from preselected location name.
+                                    const name = (this.pickupType || '').toLowerCase();
+                                    if (name.includes('airport')) this.pickupType = 'airport_pickup';
+                                    else if (name.includes('hotel')) this.pickupType = 'hotel_pickup';
+                                    else if (name.includes('own') || name.includes('transport')) this.pickupType = 'own_transport';
+                                    else if (name.includes('meeting')) this.pickupType = 'designated_meeting_point';
+                                    else this.pickupType = this.pickupOptions[0] || 'hotel_pickup';
                                 },
-                                setPickup(name) {
-                                    this.selectedPoint = name;
-                                    this.$dispatch('pickup-updated', { name: name });
+                                get typeLabel() {
+                                    const labels = {
+                                        'hotel_pickup': '{{ __('Hotel Pickup') }}',
+                                        'airport_pickup': '{{ __('Airport Pickup') }}',
+                                        'twina_office': '{{ __('Twina Safaris Office') }}',
+                                        'designated_meeting_point': '{{ __('Designated Meeting Point') }}',
+                                        'custom_location': '{{ __('Other Location') }}',
+                                        'own_transport': '{{ __('I Will Arrange My Own Transport') }}',
+                                    };
+                                    return labels[this.pickupType] || this.pickupType;
+                                },
+                                get isCustom() {
+                                    return this.pickupType === 'custom_location';
+                                },
+                                get isOwn() {
+                                    return this.pickupType === 'own_transport';
+                                },
+                                get isMeeting() {
+                                    return this.pickupType === 'designated_meeting_point';
+                                },
+                                get showFeeLine() {
+                                    return this.pickupPricingType === 'additional_charge' || this.pickupPricingType === 'area_based_free_or_charge';
                                 }
                             }">
                                 {{-- Selection Grid --}}
                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    {{-- Hotel Pickup --}}
+                                    <label
+                                        :class="['relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm', { 'border-amber-500 bg-amber-50/20': pickupType === 'hotel_pickup' }]"
+                                        @click="pickupType = 'hotel_pickup'"
+                                    >
+                                        <input type="radio" name="pickup_type" value="hotel_pickup"
+                                               :checked="pickupType === 'hotel_pickup'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
+                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">🏨</div>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Hotel Pickup') }}</span>
+                                        <span class="block text-[10px] text-gray-500 mt-1">{{ __('From your hotel or lodge') }}</span>
+                                    </label>
+
+                                    {{-- Airport Pickup --}}
+                                    <label
+                                        :class="['relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm', { 'border-amber-500 bg-amber-50/20': pickupType === 'airport_pickup' }]"
+                                        @click="pickupType = 'airport_pickup'"
+                                    >
+                                        <input type="radio" name="pickup_type" value="airport_pickup"
+                                               :checked="pickupType === 'airport_pickup'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
+                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">✈️</div>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Airport Pickup') }}</span>
+                                        <span class="block text-[10px] text-gray-500 mt-1">{{ __('Flight details & arrival') }}</span>
+                                    </label>
+
+                                    {{-- Twina Safaris Office --}}
+                                    <label
+                                        :class="['relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm', { 'border-amber-500 bg-amber-50/20': pickupType === 'twina_office' }]"
+                                        @click="pickupType = 'twina_office'"
+                                    >
+                                        <input type="radio" name="pickup_type" value="twina_office"
+                                               :checked="pickupType === 'twina_office'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
+                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">🏢</div>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Twina Safaris Office') }}</span>
+                                        <span class="block text-[10px] text-gray-500 mt-1">{{ __('Meet at our office') }}</span>
+                                    </label>
+
+                                    {{-- Designated Meeting Point --}}
+                                    <label
+                                        :class="['relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm', { 'border-amber-500 bg-amber-50/20': pickupType === 'designated_meeting_point' }]"
+                                        @click="pickupType = 'designated_meeting_point'"
+                                    >
+                                        <input type="radio" name="pickup_type" value="designated_meeting_point"
+                                               :checked="pickupType === 'designated_meeting_point'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
+                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">📍</div>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Designated Meeting Point') }}</span>
+                                        <span class="block text-[10px] text-gray-500 mt-1">{{ __('Configured by Twina Safaris') }}</span>
+                                    </label>
+
+                                    {{-- Other Location --}}
+                                    <label
+                                        :class="['relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm', { 'border-amber-500 bg-amber-50/20': pickupType === 'custom_location' }]"
+                                        @click="pickupType = 'custom_location'"
+                                    >
+                                        <input type="radio" name="pickup_type" value="custom_location"
+                                               :checked="pickupType === 'custom_location'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
+                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">📌</div>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Other Location') }}</span>
+                                        <span class="block text-[10px] text-gray-500 mt-1">{{ __('Custom pickup address') }}</span>
+                                    </label>
+
+                                    {{-- Own Transport --}}
+                                    <label
+                                        :class="['relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm', { 'border-amber-500 bg-amber-50/20': pickupType === 'own_transport' }]"
+                                        @click="pickupType = 'own_transport'"
+                                    >
+                                        <input type="radio" name="pickup_type" value="own_transport"
+                                               :checked="pickupType === 'own_transport'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
+                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">🚗</div>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('I Will Arrange My Own Transport') }}</span>
+                                        <span class="block text-[10px] text-gray-500 mt-1">{{ __('No pickup needed') }}</span>
+                                    </label>
+
+                                    {{-- Configured Pickup Locations (from Tour settings) --}}
                                     @if(is_array($tour->pickup_locations) && count($tour->pickup_locations) > 0)
                                         @foreach($tour->pickup_locations as $pl)
-                                        <label class="relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm">
-                                            <input type="radio" name="pickup_location" aria-label="{{ __('Pickup at') }} {{ __($pl['name']) }}" value="{{ $pl['name'] }}"
-                                                   {{ $selectedPickupLocation === $pl['name'] ? 'checked' : '' }}
-                                                   @change="updateMap({ name: '{{ $pl['name'] }}', lat: '{{ $pl['lat'] }}', lng: '{{ $pl['lng'] }}' })"
-                                                   class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500" required>
+                                        <label
+                                            :class="['relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm', { 'border-amber-500 bg-amber-50/20': pickupType === '{{ $pl['name'] }}' }]"
+                                            @click="pickupType = '{{ $pl['name'] }}'"
+                                        >
+                                            <input type="radio" name="pickup_type" value="{{ $pl['name'] }}"
+                                                   :checked="pickupType === '{{ $pl['name'] }}'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
                                             <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">📍</div>
                                             <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __($pl['name']) }}</span>
+                                            <span class="block text-[10px] text-gray-500 mt-1">{{ __('Configured pickup point') }}</span>
                                         </label>
                                         @endforeach
-                                    @else
-                                        {{-- Default Fallbacks if none configured --}}
-                                        <label class="relative flex items-center gap-4 p-5 bg-white border-2 border-gray-100 rounded-2xl cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm">
-                                            <input type="radio" name="pickup_location" aria-label="{{ __('Airport Pickup') }}" value="Airport Pickup" @@change="setPickup($event.target.value)" class="w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500" {{ $selectedPickupLocation === 'Airport Pickup' ? 'checked' : '' }} required>
-                                            <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center text-2xl">✈️</div>
-                                            <div>
-                                                <span class="block font-black text-gray-900 text-sm uppercase tracking-tight">{{ __('Airport Pickup') }}</span>
-                                            </div>
-                                        </label>
-                                        <label class="relative flex items-center gap-4 p-5 bg-white border-2 border-gray-100 rounded-2xl cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm">
-                                            <input type="radio" name="pickup_location" aria-label="{{ __('Hotel Pickup') }}" value="Hotel Pickup" @@change="setPickup($event.target.value)" class="w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500" {{ $selectedPickupLocation === 'Hotel Pickup' ? 'checked' : '' }} required>
-                                            <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center text-2xl">🏨</div>
-                                            <div>
-                                                <span class="block font-black text-gray-900 text-sm uppercase tracking-tight">{{ __('Hotel Pickup') }}</span>
-                                            </div>
-                                        </label>
                                     @endif
+                                    {{-- Hidden field preserved for backward compatibility --}}
+                                    <input type="hidden" name="pickup_location" :value="pickupType">
                                 </div>
 
-                                {{-- Live Map Preview --}}
-                                <div class="bg-white p-2 rounded-[2.5rem] border border-gray-100 shadow-xl overflow-hidden h-80 relative">
-                                    <iframe :src="mapUrl" class="w-full h-full rounded-[2rem]" frameborder="0"></iframe>
-                                    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 bg-safari-dark/90 backdrop-blur-md px-6 py-2 rounded-full text-[10px] font-black text-white uppercase tracking-[0.2em] border border-white/10" x-show="selectedPoint">
-                                        {{ __('Selected') }}: <span class="text-gold-400" x-text="selectedPoint">{{ $selectedPickupLocation }}</span>
+                                {{-- Hotel Pickup Fields --}}
+                                <div x-show="pickupType === 'hotel_pickup'" x-cloak class="mt-8 space-y-4 rounded-2xl border border-amber-100 bg-amber-50 p-6">
+                                    <h3 class="text-sm font-black text-amber-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                        <span>🏨</span> {{ __('Hotel Pickup Details') }}
+                                    </h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Hotel Name') }}</label>
+                                            <input type="text" name="pickup_hotel_name" value="{{ old('pickup_hotel_name') }}" placeholder="{{ __('e.g. Mount Meru Hotel') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Hotel Address or Location') }}</label>
+                                            <input type="text" name="pickup_hotel_address" value="{{ old('pickup_hotel_address') }}" placeholder="{{ __('e.g. Plot 12, Boma Road, Arusha') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Google Maps Link (optional)') }}</label>
+                                            <input type="text" name="pickup_hotel_google_maps_url" value="{{ old('pickup_hotel_google_maps_url') }}" placeholder="{{ __('https://maps.google.com/?q=...') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                                        </div>
                                     </div>
                                 </div>
 
+                                {{-- Airport Pickup Fields --}}
+                                <div x-show="pickupType === 'airport_pickup'" x-cloak class="mt-8 space-y-4 rounded-2xl border border-amber-100 bg-amber-50 p-6">
+                                    <h3 class="text-sm font-black text-amber-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                        <span>✈️</span> {{ __('Airport Pickup Details') }}
+                                    </h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Airport Name') }}</label>
+                                            <input type="text" name="pickup_airport_name" value="{{ old('pickup_airport_name') }}" placeholder="{{ __('e.g. Kilimanjaro International Airport (JRO)') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Flight Number') }}</label>
+                                            <input type="text" name="pickup_flight_number" value="{{ old('pickup_flight_number') }}" placeholder="{{ __('e.g. QT 123') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Arrival Date') }}</label>
+                                            <input type="date" name="pickup_flight_arrival_date" value="{{ old('pickup_flight_arrival_date') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Arrival Time') }}</label>
+                                            <input type="text" name="pickup_flight_arrival_time" value="{{ old('pickup_flight_arrival_time') }}" placeholder="{{ __('e.g. 14:30') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                                        </div>
+                                        <div class="md:col-span-2">
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Transfer To') }}</label>
+                                            <div class="grid grid-cols-2 gap-4">
+                                                <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl cursor-pointer">
+                                                    <input type="radio" name="pickup_flight_transfer_type" value="hotel" {{ old('pickup_flight_transfer_type') === 'hotel' ? 'checked' : '' }} class="w-4 h-4 text-gold-600 rounded">
+                                                    <span class="text-sm font-medium text-gray-700">{{ __('Transfer to my hotel first') }}</span>
+                                                </label>
+                                                <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-xl cursor-pointer">
+                                                    <input type="radio" name="pickup_flight_transfer_type" value="tour_start" {{ old('pickup_flight_transfer_type') === 'tour_start' ? 'checked' : '' }} class="w-4 h-4 text-gold-600 rounded">
+                                                    <span class="text-sm font-medium text-gray-700">{{ __('Direct transfer to tour start') }}</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- Other Location Fields --}}
+                                <div x-show="pickupType === 'custom_location'" x-cloak class="mt-8 space-y-4 rounded-2xl border border-amber-100 bg-amber-50 p-6">
+                                    <h3 class="text-sm font-black text-amber-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                        <span>📌</span> {{ __('Custom Pickup Location') }}
+                                    </h3>
+                                    <p class="text-xs text-amber-700 mb-4">{{ __('Custom pickup locations are subject to Twina Safaris confirmation. We will verify accessibility before confirming your booking.') }}</p>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Pickup Address') }}</label>
+                                            <textarea name="pickup_other_address" rows="2" value="{{ old('pickup_other_address') }}" placeholder="{{ __('e.g. My residence, Plot 45, Arusha') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">{{ old('pickup_other_address') }}</textarea>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Location Name') }}</label>
+                                            <input type="text" name="pickup_other_name" value="{{ old('pickup_other_name') }}" placeholder="{{ __('e.g. John\'s Residence') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Google Maps Link or GPS Coordinates (optional)') }}</label>
+                                            <input type="text" name="pickup_other_google_maps_url" value="{{ old('pickup_other_google_maps_url') }}" placeholder="{{ __('https://maps.google.com/?q=-3.36,36.68') }}" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- Designated Meeting Point --}}
+                                <div x-show="pickupType === 'designated_meeting_point'" x-cloak class="mt-8 space-y-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-6">
+                                    <h3 class="text-sm font-black text-emerald-900 uppercase tracking-wider mb-2 flex items-center gap-2">
+                                        <span>📍</span> {{ __('Designated Meeting Point') }}
+                                    </h3>
+                                    <div class="space-y-3">
+                                        <div class="bg-white p-4 rounded-xl border border-gray-100">
+                                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{{ __('Meeting Point') }}</p>
+                                            <p class="text-sm text-gray-900 font-medium" x-text="defaultMeetingPoint || '{{ __('Configured by administrator') }}'">{{ $pickupConfig['default_meeting_point_name'] ?? 'Not configured' }}</p>
+                                        </div>
+                                        <div x-show="meetingPointAddress" class="bg-white p-4 rounded-xl border border-gray-100">
+                                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{{ __('Address') }}</p>
+                                            <p class="text-sm text-gray-700" x-text="meetingPointAddress"></p>
+                                        </div>
+                                        <div x-show="meetingPointMapUrl" class="bg-white p-4 rounded-xl border border-gray-100">
+                                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{{ __('Google Maps Location') }}</p>
+                                            <a :href="meetingPointMapUrl" target="_blank" class="text-xs text-amber-600 underline hover:text-amber-800">{{ __('View on Google Maps') }}</a>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- Own Transport --}}
+                                <div x-show="pickupType === 'own_transport'" x-cloak class="mt-8 space-y-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-6">
+                                    <h3 class="text-sm font-black text-emerald-900 uppercase tracking-wider mb-2 flex items-center gap-2">
+                                        <span>🚗</span> {{ __('Guest Arranges Own Transport') }}
+                                    </h3>
+                                    <div class="space-y-3">
+                                        <div class="bg-white p-4 rounded-xl border border-gray-100">
+                                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{{ __('Meeting Point') }}</p>
+                                            <p class="text-sm text-gray-900 font-medium" x-text="defaultMeetingPoint || '{{ __('Will be confirmed by Twina Safaris') }}'">{{ $pickupConfig['default_meeting_point_name'] ?? 'To be confirmed' }}</p>
+                                        </div>
+                                        <div x-show="pickupTimeInfo" class="bg-white p-4 rounded-xl border border-gray-100">
+                                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{{ __('Meeting Time') }}</p>
+                                            <p class="text-sm text-gray-700" x-text="pickupTimeInfo"></p>
+                                        </div>
+                                        <p class="text-xs text-emerald-700">{{ __('You are responsible for your own transport to the meeting point. Twina will confirm the time and location.') }}</p>
+                                    </div>
+                                </div>
+
+                                {{-- Pickup Fee Display --}}
+                                <div x-show="showFeeLine && pickupFee > 0" x-cloak class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-amber-800 uppercase tracking-wider">{{ __('Pickup Service Fee') }}</span>
+                                        <span class="text-sm font-bold text-amber-900">{{ $symbol }}<span x-text="pickupFee.toFixed(2)"></span></span>
+                                    </div>
+                                    <p class="mt-1 text-[10px] text-amber-700">{{ __('Added to your booking total before confirmation.') }}</p>
+                                </div>
+
+                                {{-- Special requests / flight details (retained for backward compat) --}}
                                 <div>
-                                    <label for="special_requests" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Special Requests / Flight Details') }}</label>
-                                    <textarea id="special_requests" name="special_requests" rows="4" placeholder="{{ __('e.g. Flight number, Arrival time, or Hotel name...') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">{{ old('special_requests') }}</textarea>
+                                    <label for="special_requests" class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">{{ __('Special Requests / Additional Details') }}</label>
+                                    <textarea id="special_requests" name="special_requests" rows="3" placeholder="{{ __('e.g. Flight number, Arrival time, Hotel name, or any special pickup instructions...') }}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 transition-all">{{ old('special_requests') }}</textarea>
+                                    <p class="mt-1 text-[10px] text-gray-400">{{ __('Share flight numbers, hotel names, or any access details for your driver.') }}</p>
                                 </div>
                             </div>
                         </div>
@@ -1026,8 +1278,12 @@
                                         </div>
                                     </template>
                                     <div class="flex justify-between gap-4 px-5 py-3">
+                                        <dt class="text-gray-500 font-medium">{{ __('Pickup Type') }}</dt>
+                                        <dd class="font-bold text-gray-900" x-text="pickupTypeLabel">{{ __('Hotel Pickup') }}</dd>
+                                    </div>
+                                    <div class="flex justify-between gap-4 px-5 py-3">
                                         <dt class="text-gray-500 font-medium">{{ __('Pickup Location') }}</dt>
-                                        <dd class="font-bold text-gray-900" x-text="pickupPoint">{{ $selectedPickupLocation }}</dd>
+                                        <dd class="font-bold text-gray-900" x-text="pickupLocationDetail">{{ $selectedPickupLocation }}</dd>
                                     </div>
                                     <div class="flex justify-between gap-4 px-5 py-3">
                                         <dt class="text-gray-500 font-medium">{{ __('Adult subtotal') }}</dt>
@@ -1201,6 +1457,10 @@
                             <div x-show="transferCost > 0" class="flex justify-between items-center text-sm text-stone-600 font-medium">
                                 <span>{{ __('Airport transfer') }}</span>
                                 <span class="font-bold text-stone-700" x-text="money(transferCost)"></span>
+                            </div>
+                            <div x-show="pickupConfig && pickupConfig.pickup_fee > 0 && (pickupConfig.pickup_pricing_type === 'additional_charge' || pickupConfig.pickup_pricing_type === 'area_based_free_or_charge')" class="flex justify-between items-center text-sm text-amber-800 font-medium">
+                                <span>{{ __('Pickup service fee') }}</span>
+                                <span class="font-bold text-amber-900" x-text="'+' + symbol + Number(pickupConfig.pickup_fee || 0).toFixed(2)"></span>
                             </div>
                             <div x-show="countSelectedExtras > 0" class="flex justify-between items-center text-sm text-amber-800 font-medium">
                                 <span>{{ __('Selected Extras') }} (<span x-text="countSelectedExtras"></span>)</span>

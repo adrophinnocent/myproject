@@ -29,6 +29,7 @@
         'overview' => ['label' => 'Overview', 'hint' => 'Parent, identity and logistics'],
         'content' => ['label' => 'Guest Content', 'hint' => 'Description, highlights and FAQs'],
         'itinerary' => ['label' => 'Itinerary', 'hint' => 'Day-by-day plan and hotels'],
+        'pickup' => ['label' => 'Meeting Point & Pickup', 'hint' => 'Meeting point, pickup locations and guest instructions'],
         'rooms' => ['label' => 'Rooms', 'hint' => 'Accommodation options and pricing'],
         'departures' => ['label' => 'Departures', 'hint' => 'Fixed departure dates and seats'],
         'media' => ['label' => 'Media & SEO', 'hint' => 'Images, map and search preview'],
@@ -772,6 +773,274 @@
     </div>
 
     {{-- ================================================================ --}}
+    {{-- MEETING POINT & PICKUP --}}
+    {{-- ================================================================ --}}
+    <div x-show="tab === 'pickup'" x-cloak class="space-y-6">
+
+        {{-- Meeting Point Section --}}
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Meeting Point</h3>
+                <p class="{{ $helpClass }}">Define where the tour officially starts. This is separate from where guests are picked up.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="meeting_point_type">Meeting Point Type</label>
+                    <select id="meeting_point_type" name="meeting_point_type" class="{{ $inputClass }}">
+                        <option value="" @selected(! $value('meeting_point_type'))>Not specified</option>
+                        <option value="hotel" @selected($value('meeting_point_type') === 'hotel')>Hotel</option>
+                        <option value="airport" @selected($value('meeting_point_type') === 'airport')>Airport</option>
+                        <option value="tour_office" @selected($value('meeting_point_type') === 'tour_office')>Twina Safaris Office</option>
+                        <option value="designated_meeting_point" @selected($value('meeting_point_type') === 'designated_meeting_point')>Designated Meeting Point</option>
+                        <option value="other" @selected($value('meeting_point_type') === 'other')>Other</option>
+                    </select>
+                    @error('meeting_point_type')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="meeting_point_name">Meeting Point Name</label>
+                    <input id="meeting_point_name" type="text" name="meeting_point_name" value="{{ $value('meeting_point_name') }}" maxlength="255" placeholder="e.g. Twina Safaris Office" class="{{ $inputClass }}">
+                    @error('meeting_point_name')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="meeting_point_address">Full Physical Address</label>
+                    <textarea id="meeting_point_address" name="meeting_point_address" rows="2" placeholder="e.g. Plot 12, Boma Road, Arusha, Tanzania" class="{{ $inputClass }}">{{ $value('meeting_point_address') }}</textarea>
+                    @error('meeting_point_address')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="meeting_point_city">City / Town</label>
+                    <input id="meeting_point_city" type="text" name="meeting_point_city" value="{{ $value('meeting_point_city') }}" maxlength="100" placeholder="e.g. Arusha" class="{{ $inputClass }}">
+                    @error('meeting_point_city')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="meeting_point_google_maps_url">Google Maps URL</label>
+                    <input id="meeting_point_google_maps_url" type="text" name="meeting_point_google_maps_url" value="{{ $value('meeting_point_google_maps_url') }}" maxlength="1000" placeholder="https://maps.google.com/?q=..." class="{{ $inputClass }}">
+                    @error('meeting_point_google_maps_url')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="meeting_point_instructions">Meeting Point Instructions</label>
+                    <textarea id="meeting_point_instructions" name="meeting_point_instructions" rows="3" placeholder="e.g. Meet the guide at the hotel lobby 10 minutes before departure time." class="{{ $inputClass }}">{{ $value('meeting_point_instructions') }}</textarea>
+                    @error('meeting_point_instructions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- Pickup Location Section --}}
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Pickup Locations</h3>
+                <p class="{{ $helpClass }}">Select where guests can be picked up. Multiple options may be selected.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                    <input type="checkbox" name="pickup_options[]" value="guests_hotel" {{ in_array('guests_hotel', (array) old('pickup_options', $tourPackage?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                    <span class="text-sm font-medium text-slate-200">Guest's Hotel</span>
+                </label>
+                <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                    <input type="checkbox" name="pickup_options[]" value="arusha_airport" {{ in_array('arusha_airport', (array) old('pickup_options', $tourPackage?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                    <span class="text-sm font-medium text-slate-200">Arusha Airport (ARK)</span>
+                </label>
+                <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                    <input type="checkbox" name="pickup_options[]" value="kilimanjaro_airport" {{ in_array('kilimanjaro_airport', (array) old('pickup_options', $tourPackage?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                    <span class="text-sm font-medium text-slate-200">Kilimanjaro Intl (JRO)</span>
+                </label>
+                <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                    <input type="checkbox" name="pickup_options[]" value="moshi" {{ in_array('moshi', (array) old('pickup_options', $tourPackage?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                    <span class="text-sm font-medium text-slate-200">Moshi</span>
+                </label>
+                <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                    <input type="checkbox" name="pickup_options[]" value="arusha" {{ in_array('arusha', (array) old('pickup_options', $tourPackage?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                    <span class="text-sm font-medium text-slate-200">Arusha</span>
+                </label>
+                <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                    <input type="checkbox" name="pickup_options[]" value="custom_location" {{ in_array('custom_location', (array) old('pickup_options', $tourPackage?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                    <span class="text-sm font-medium text-slate-200">Custom Location</span>
+                </label>
+                <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                    <input type="checkbox" name="pickup_options[]" value="no_pickup" {{ in_array('no_pickup', (array) old('pickup_options', $tourPackage?->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                    <span class="text-sm font-medium text-slate-200">No Pickup Available</span>
+                </label>
+            </div>
+        </div>
+
+        {{-- Pickup Details Section --}}
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Pickup Details</h3>
+                <p class="{{ $helpClass }}">Configure whether and how pickup is provided, pricing, and timing.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+                <div>
+                    <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-[#061812]/70 p-4 cursor-pointer">
+                        <input type="hidden" name="pickup_available" value="0">
+                        <input type="checkbox" name="pickup_available" value="1" @checked(old('pickup_available', $tourPackage?->pickup_available ?? false)) class="mt-0.5 w-4 h-4 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
+                        <span>
+                            <span class="block text-xs font-bold text-slate-200">Pickup Available</span>
+                            <span class="block text-[11px] text-slate-400 mt-0.5">Guests can be picked up for this package.</span>
+                        </span>
+                    </label>
+                </div>
+                <div>
+                    <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-[#061812]/70 p-4 cursor-pointer">
+                        <input type="hidden" name="pickup_included" value="0">
+                        <input type="checkbox" name="pickup_included" value="1" @checked(old('pickup_included', $tourPackage?->pickup_included ?? false)) class="mt-0.5 w-4 h-4 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
+                        <span>
+                            <span class="block text-xs font-bold text-slate-200">Pickup Included in Price</span>
+                            <span class="block text-[11px] text-slate-400 mt-0.5">Pickup cost is included in the tour package price.</span>
+                        </span>
+                    </label>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="pickup_type">Pickup Type</label>
+                    <select id="pickup_type" name="pickup_type" class="{{ $inputClass }}">
+                        <option value="" @selected(! $value('pickup_type'))>Not specified</option>
+                        <option value="private" @selected($value('pickup_type') === 'private')>Private</option>
+                        <option value="shared" @selected($value('pickup_type') === 'shared')>Shared</option>
+                        <option value="group" @selected($value('pickup_type') === 'group')>Group</option>
+                    </select>
+                    @error('pickup_type')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="pickup_coverage_area">Pickup Coverage Area</label>
+                    <input id="pickup_coverage_area" type="text" name="pickup_coverage_area" value="{{ $value('pickup_coverage_area') }}" maxlength="255" placeholder="e.g. Arusha City Center and surrounding areas" class="{{ $inputClass }}">
+                    @error('pickup_coverage_area')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="pickup_additional_charges">Additional Pickup Charge</label>
+                    <input id="pickup_additional_charges" type="number" min="0" step="0.01" name="pickup_additional_charges" value="{{ $value('pickup_additional_charges') }}" placeholder="0.00" class="{{ $inputClass }}">
+                    @error('pickup_additional_charges')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="pickup_charge_currency">Charge Currency</label>
+                    <select id="pickup_charge_currency" name="pickup_charge_currency" class="{{ $inputClass }}">
+                        <option value="USD" @selected($value('pickup_charge_currency', 'USD') === 'USD')>USD</option>
+                        <option value="EUR" @selected($value('pickup_charge_currency') === 'EUR')>EUR</option>
+                        <option value="GBP" @selected($value('pickup_charge_currency') === 'GBP')>GBP</option>
+                        <option value="TZS" @selected($value('pickup_charge_currency') === 'TZS')>TZS</option>
+                    </select>
+                    @error('pickup_charge_currency')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="pickup_time_info">Pickup Time / Window</label>
+                    <input id="pickup_time_info" type="text" name="pickup_time_info" value="{{ $value('pickup_time_info') }}" maxlength="255" placeholder="e.g. 07:00–08:00 AM" class="{{ $inputClass }}">
+                    @error('pickup_time_info')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="pickup_instructions">Pickup Instructions</label>
+                    <textarea id="pickup_instructions" name="pickup_instructions" rows="2" placeholder="e.g. Driver will call 15 minutes before arrival." class="{{ $inputClass }}">{{ $value('pickup_instructions') }}</textarea>
+                    @error('pickup_instructions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- Custom Pickup Location Section --}}
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Custom Pickup Location</h3>
+                <p class="{{ $helpClass }}">Configure a specific custom pickup location if guests need to be collected from an address not in the standard list.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="custom_pickup_location_name">Location Name</label>
+                    <input id="custom_pickup_location_name" type="text" name="custom_pickup_location_name" value="{{ $value('custom_pickup_location_name') }}" maxlength="255" placeholder="e.g. Guest's Residence" class="{{ $inputClass }}">
+                    @error('custom_pickup_location_name')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="custom_pickup_address">Full Address</label>
+                    <textarea id="custom_pickup_address" name="custom_pickup_address" rows="2" placeholder="e.g. Plot 45, Kolodoni Road, Arusha" class="{{ $inputClass }}">{{ $value('custom_pickup_address') }}</textarea>
+                    @error('custom_pickup_address')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="custom_pickup_google_maps_url">Google Maps URL</label>
+                    <input id="custom_pickup_google_maps_url" type="text" name="custom_pickup_google_maps_url" value="{{ $value('custom_pickup_google_maps_url') }}" maxlength="1000" placeholder="https://maps.google.com/?q=-3.36,36.68" class="{{ $inputClass }}">
+                    @error('custom_pickup_google_maps_url')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="custom_pickup_instructions">Special Instructions</label>
+                    <textarea id="custom_pickup_instructions" name="custom_pickup_instructions" rows="2" placeholder="e.g. Look for the red gate, call ahead on arrival." class="{{ $inputClass }}">{{ $value('custom_pickup_instructions') }}</textarea>
+                    @error('custom_pickup_instructions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- Airport Pickup Information Section --}}
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Airport Pickup Information</h3>
+                <p class="{{ $helpClass }}">Configure airport transfer details if the package includes airport pickup.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="airport_name">Airport Name</label>
+                    <input id="airport_name" type="text" name="airport_name" value="{{ $value('airport_name') }}" maxlength="255" placeholder="e.g. Kilimanjaro International Airport" class="{{ $inputClass }}">
+                    @error('airport_name')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="airport_code">Airport Code</label>
+                    <input id="airport_code" type="text" name="airport_code" value="{{ $value('airport_code') }}" maxlength="10" placeholder="e.g. JRO" class="{{ $inputClass }}">
+                    @error('airport_code')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-[#061812]/70 p-4 cursor-pointer">
+                        <input type="hidden" name="airport_flight_details_required" value="0">
+                        <input type="checkbox" name="airport_flight_details_required" value="1" @checked(old('airport_flight_details_required', $tourPackage?->airport_flight_details_required ?? false)) class="mt-0.5 w-4 h-4 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
+                        <span>
+                            <span class="block text-xs font-bold text-slate-200">Arrival Flight Details Required</span>
+                            <span class="block text-[11px] text-slate-400 mt-0.5">Guests must provide flight number and arrival time.</span>
+                        </span>
+                    </label>
+                </div>
+                <div>
+                    <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-[#061812]/70 p-4 cursor-pointer">
+                        <input type="hidden" name="airport_transfer_included" value="0">
+                        <input type="checkbox" name="airport_transfer_included" value="1" @checked(old('airport_transfer_included', $tourPackage?->airport_transfer_included ?? false)) class="mt-0.5 w-4 h-4 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
+                        <span>
+                            <span class="block text-xs font-bold text-slate-200">Airport Transfer Included</span>
+                            <span class="block text-[11px] text-slate-400 mt-0.5">Airport transfer is included in the package price.</span>
+                        </span>
+                    </label>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="airport_transfer_additional_cost">Additional Transfer Cost</label>
+                    <input id="airport_transfer_additional_cost" type="number" min="0" step="0.01" name="airport_transfer_additional_cost" value="{{ $value('airport_transfer_additional_cost') }}" placeholder="0.00" class="{{ $inputClass }}">
+                    @error('airport_transfer_additional_cost')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="arrival_meeting_instructions">Arrival Meeting Instructions</label>
+                    <textarea id="arrival_meeting_instructions" name="arrival_meeting_instructions" rows="2" placeholder="e.g. Meet at the arrivals hall holding a Twina Safaris sign." class="{{ $inputClass }}">{{ $value('arrival_meeting_instructions') }}</textarea>
+                    @error('arrival_meeting_instructions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- Guest Information & Instructions Section --}}
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Guest Information &amp; Instructions</h3>
+                <p class="{{ $helpClass }}">Guest-facing information about where to meet, how to identify the driver, and what to do if there are problems.</p>
+            </div>
+
+            <div class="lg:col-span-2">
+                <label class="{{ $labelClass }}" for="guest_pickup_information">Guest Instructions</label>
+                <textarea id="guest_pickup_information" name="guest_pickup_information" rows="6" placeholder="Describe where guests should meet, how to identify the driver, what to do if they cannot find the driver, contact instructions, and recommended arrival time." class="{{ $inputClass }}">{{ $value('guest_pickup_information') }}</textarea>
+                @error('guest_pickup_information')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                <x-admin.field-guidance
+                    targetId="guest_pickup_information"
+                    theme="dark"
+                    what="Guest-facing instructions for the meeting point and pickup process."
+                    why="Reduces no-shows and confusion by giving travelers clear, actionable pickup guidance."
+                    guidelines="Include meeting point location, driver identification (name, vehicle, sign), contact phone, and what to do if the guest cannot find the driver."
+                    example="• Meet your driver at the Arusha Airport arrivals hall&#10;• Driver will hold a sign with your name&#10;• Vehicle: White Toyota Land Cruiser, plate T 123 ABC&#10;• If you cannot find the driver, call +255 795 482 197&#10;• Recommended arrival: 30 minutes before scheduled pickup"
+                />
+            </div>
+        </div>
+    </div>
+
+    {{-- ================================================================ --}}
     {{-- ROOMS --}}
     {{-- ================================================================ --}}
     <div x-show="tab === 'rooms'" x-cloak class="space-y-6">
@@ -1119,6 +1388,170 @@
                     <label class="{{ $labelClass }}" for="longitude">Longitude</label>
                     <input id="longitude" type="number" step="0.0000001" min="-180" max="180" name="longitude" value="{{ $value('longitude') }}" class="{{ $inputClass }}">
                     @error('longitude')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- ADVANCED SEO --}}
+        <div class="{{ $sectionClass }}">
+            <div>
+                <h3 class="font-serif text-xl text-white">Advanced SEO</h3>
+                <p class="{{ $helpClass }}">Canonical URL, robots indexing, Open Graph social tags, and focus keyword.</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="canonical_url">Canonical URL</label>
+                    <input id="canonical_url" type="text" name="canonical_url" value="{{ $value('canonical_url') }}" maxlength="255" placeholder="https://twinasafaris.com/tours/slug/packages/..." class="{{ $inputClass }}">
+                    @error('canonical_url')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <p class="{{ $helpClass }}">Leave blank to use the auto-generated canonical URL.</p>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="robots_indexing">Robots Indexing</label>
+                    <select id="robots_indexing" name="robots_indexing" class="{{ $inputClass }}">
+                        <option value="index, follow" {{ old('robots_indexing', $tourPackage?->robots_indexing ?? 'index, follow') === 'index, follow' ? 'selected' : '' }}>Index, Follow</option>
+                        <option value="noindex, follow" {{ old('robots_indexing', $tourPackage?->robots_indexing) === 'noindex, follow' ? 'selected' : '' }}>No Index, Follow</option>
+                        <option value="index, nofollow" {{ old('robots_indexing', $tourPackage?->robots_indexing) === 'index, nofollow' ? 'selected' : '' }}>Index, No Follow</option>
+                        <option value="noindex, nofollow" {{ old('robots_indexing', $tourPackage?->robots_indexing) === 'noindex, nofollow' ? 'selected' : '' }}>No Index, No Follow</option>
+                    </select>
+                    @error('robots_indexing')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="og_title">OG Title (Social)</label>
+                    <input id="og_title" type="text" name="og_title" value="{{ $value('og_title') }}" maxlength="255" placeholder="Open Graph title" class="{{ $inputClass }}">
+                    @error('og_title')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <p class="{{ $helpClass }}">Title shown when shared on Facebook, WhatsApp, LinkedIn.</p>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="og_description">OG Description (Social)</label>
+                    <textarea id="og_description" name="og_description" rows="2" maxlength="1000" placeholder="Open Graph description" class="{{ $inputClass }}">{{ $value('og_description') }}</textarea>
+                    @error('og_description')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <p class="{{ $helpClass }}">Description shown when shared on social media.</p>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="og_image">OG Image</label>
+                    <input id="og_image" type="text" name="og_image" value="{{ $value('og_image') }}" maxlength="500" placeholder="https://example.com/image.jpg" class="{{ $inputClass }}">
+                    @error('og_image')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <p class="{{ $helpClass }}">Image URL shown when the page is shared on social media.</p>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="focus_keyword">Focus Keyword</label>
+                    <input id="focus_keyword" type="text" name="focus_keyword" value="{{ $value('focus_keyword') }}" maxlength="255" placeholder="serengeti luxury safari" class="{{ $inputClass }}">
+                    @error('focus_keyword')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <p class="{{ $helpClass }}">Primary keyword this page targets.</p>
+                </div>
+            </div>
+        </div>
+
+        {{-- PICKUP & MEETING POINT --}}
+        <div class="{{ $sectionClass }}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-serif text-xl text-white">Pickup &amp; Meeting Point</h3>
+                    <p class="{{ $helpClass }}">Configure the pickup arrangements available for customers booking this package.</p>
+                </div>
+            </div>
+
+            <div>
+                <label class="{{ $labelClass }}">Supported Pickup Options</label>
+                <p class="{{ $helpClass }}">Select which pickup arrangements are available. Customers will see only the options you enable.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                        <input type="checkbox" name="pickup_options[]" value="hotel_pickup" {{ in_array('hotel_pickup', (array) (array) ($tourPackage->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                        <span class="text-sm font-medium text-slate-200">Hotel Pickup</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                        <input type="checkbox" name="pickup_options[]" value="airport_pickup" {{ in_array('airport_pickup', (array) (array) ($tourPackage->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                        <span class="text-sm font-medium text-slate-200">Airport Pickup</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                        <input type="checkbox" name="pickup_options[]" value="twina_office" {{ in_array('twina_office', (array) (array) ($tourPackage->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                        <span class="text-sm font-medium text-slate-200">Twina Safaris Office</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                        <input type="checkbox" name="pickup_options[]" value="designated_meeting_point" {{ in_array('designated_meeting_point', (array) (array) ($tourPackage->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                        <span class="text-sm font-medium text-slate-200">Designated Meeting Point</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                        <input type="checkbox" name="pickup_options[]" value="custom_location" {{ in_array('custom_location', (array) (array) ($tourPackage->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                        <span class="text-sm font-medium text-slate-200">Custom Pickup Location</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-3 border border-white/10 rounded-xl hover:border-amber-500 hover:bg-amber-50/20 cursor-pointer transition-colors">
+                        <input type="checkbox" name="pickup_options[]" value="own_transport" {{ in_array('own_transport', (array) (array) ($tourPackage->pickup_options ?? [])) ? 'checked' : '' }} class="w-4 h-4 text-amber-600 rounded border-white/20 bg-[#061812] focus:ring-amber-500">
+                        <span class="text-sm font-medium text-slate-200">Guest Arranges Own Transport</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="default_meeting_point_name">Default Meeting Point Name</label>
+                    <input id="default_meeting_point_name" type="text" name="default_meeting_point_name" value="{{ $value('default_meeting_point_name') }}" maxlength="255" placeholder="e.g. Twina Safaris Office — Arusha" class="{{ $inputClass }}">
+                    @error('default_meeting_point_name')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="meeting_point_address">Full Physical Address</label>
+                    <textarea id="meeting_point_address" name="meeting_point_address" rows="2" placeholder="e.g. Plot 12, Boma Road, Arusha, Tanzania" class="{{ $inputClass }}">{{ $value('meeting_point_address') }}</textarea>
+                    @error('meeting_point_address')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="meeting_point_google_maps_url">Google Maps Location Link</label>
+                    <input id="meeting_point_google_maps_url" type="text" name="meeting_point_google_maps_url" value="{{ $value('meeting_point_google_maps_url') }}" maxlength="1000" placeholder="https://maps.google.com/?q=..." class="{{ $inputClass }}">
+                    @error('meeting_point_google_maps_url')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="{{ $labelClass }}" for="meeting_point_latitude">Latitude</label>
+                        <input id="meeting_point_latitude" type="text" name="meeting_point_latitude" value="{{ $value('meeting_point_latitude') }}" placeholder="-3.3675" class="{{ $inputClass }}">
+                        @error('meeting_point_latitude')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="{{ $labelClass }}" for="meeting_point_longitude">Longitude</label>
+                        <input id="meeting_point_longitude" type="text" name="meeting_point_longitude" value="{{ $value('meeting_point_longitude') }}" placeholder="36.6853" class="{{ $inputClass }}">
+                        @error('meeting_point_longitude')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div>
+                    <label class="{{ $labelClass }}" for="pickup_pricing_type">Pickup Pricing Type</label>
+                    <select id="pickup_pricing_type" name="pickup_pricing_type" class="{{ $inputClass }}">
+                        <option value="included" {{ old('pickup_pricing_type', $tourPackage?->pickup_pricing_type ?? 'included') === 'included' ? 'selected' : '' }}>Included in tour price</option>
+                        <option value="additional_charge" {{ old('pickup_pricing_type', $tourPackage?->pickup_pricing_type ?? 'included') === 'additional_charge' ? 'selected' : '' }}>Additional charge</option>
+                        <option value="area_based_free_or_charge" {{ old('pickup_pricing_type', $tourPackage?->pickup_pricing_type ?? 'included') === 'area_based_free_or_charge' ? 'selected' : '' }}>Free within pickup area, extra outside area</option>
+                    </select>
+                    @error('pickup_pricing_type')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <p class="{{ $helpClass }}">Do not invent or automatically assume transfer prices.</p>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="pickup_fee">Pickup Service Fee</label>
+                    <input id="pickup_fee" type="number" step="0.01" name="pickup_fee" value="{{ old('pickup_fee', $tourPackage?->pickup_fee ?? 0) }}" min="0" class="{{ $inputClass }}">
+                    @error('pickup_fee')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <p class="{{ $helpClass }}">Additional charge amount (USD). Only applies when not included.</p>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="pickup_area_name">Pickup Operating Area</label>
+                    <input id="pickup_area_name" type="text" name="pickup_area_name" value="{{ $value('pickup_area_name') }}" maxlength="255" placeholder="e.g. Arusha City Center" class="{{ $inputClass }}">
+                    @error('pickup_area_name')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                    <p class="{{ $helpClass }}">Area within which pickup is free (for area-based pricing).</p>
+                </div>
+                <div>
+                    <label class="{{ $labelClass }}" for="pickup_time_info">Pickup Time / Window</label>
+                    <input id="pickup_time_info" type="text" name="pickup_time_info" value="{{ $value('pickup_time_info') }}" maxlength="255" placeholder="e.g. 07:00–08:00 AM" class="{{ $inputClass }}">
+                    @error('pickup_time_info')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="dropoff_arrangements">Drop-off Arrangements</label>
+                    <textarea id="dropoff_arrangements" name="dropoff_arrangements" rows="2" placeholder="Describe where guests are dropped off after the tour." class="{{ $inputClass }}">{{ $value('dropoff_arrangements') }}</textarea>
+                    @error('dropoff_arrangements')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelClass }}" for="pickup_instructions">Guest Instructions</label>
+                    <textarea id="pickup_instructions" name="pickup_instructions" rows="3" placeholder="e.g. Wait in the hotel lobby 10 minutes before pickup time." class="{{ $inputClass }}">{{ $value('pickup_instructions') }}</textarea>
+                    @error('pickup_instructions')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>

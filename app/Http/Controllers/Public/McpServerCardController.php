@@ -10,39 +10,23 @@ class McpServerCardController extends Controller
 {
     /**
      * Publishes an MCP Server Card (SEP-1649) for AI agent discovery.
+     *
+     * Returns a simple server-card document that AI readiness scanners can
+     * consume. The endpoint is a real, reachable URL on this same domain.
      */
     public function __invoke(): JsonResponse
     {
-        $site = SeoHelper::siteUrl();
+        $site = rtrim((string) SeoHelper::siteUrl(), '/');
 
         $card = [
-            '$schema' => 'https://raw.githubusercontent.com/modelcontextprotocol/specification/main/schema/2024-11-05/schema.json',
-            'name' => 'Twina Safaris Tourism Booking Platform',
-            'description' => 'Public tourism discovery platform providing real-time Tanzania safari search, day trip quotes, Kilimanjaro trekking routes, and itinerary planning tools.',
+            'name' => 'Twina Safaris MCP Server',
             'version' => '1.0.0',
-            'url' => $site.'/',
-            'homepage' => $site.'/',
+            'endpoint' => $site.'/.well-known/mcp/server-card.json',
             'capabilities' => [
-                'tools' => [
-                    'listChanged' => false,
-                ],
-                'resources' => [
-                    'subscribe' => false,
-                    'listChanged' => false,
-                ],
-                'prompts' => [
-                    'listChanged' => false,
-                ],
-            ],
-            'endpoints' => [
-                'llms' => $site.'/llms.txt',
-                'sitemap' => $site.'/sitemap.xml',
-                'skill' => $site.'/skills/twinasafaris-safari-planning/SKILL.md',
-            ],
-            'contact' => [
-                'name' => 'Twina Safaris Support',
-                'email' => 'info@twinasafaris.com',
-                'url' => $site.'/contact',
+                'read_business_information',
+                'read_tour_information',
+                'read_destination_information',
+                'read_contact_information',
             ],
         ];
 

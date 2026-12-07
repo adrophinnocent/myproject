@@ -148,6 +148,53 @@
             </tr>
         </table>
 
+        {{-- Pickup & Meeting Point Details --}}
+        @if($booking && $booking->pickup_type)
+        <table class="overview-grid" style="margin-top: 20px;">
+            <tr>
+                <td colspan="4" style="border-right: none; padding: 15px;">
+                    <div class="ov-label" style="font-size: 11px;">{{ __('Pickup &amp; Meeting Point') }}</div>
+                </td>
+            </tr>
+            <tr>
+                <td style="border-right: none; padding: 15px;">
+                    <div class="ov-label">{{ __('Type') }}</div>
+                    <div class="ov-value">{{ ucfirst(str_replace('_', ' ', $booking->pickup_type)) }}</div>
+                </td>
+                @if($booking->pickup_hotel_name)
+                <td style="border-right: none; padding: 15px;">
+                    <div class="ov-label">{{ __('Hotel') }}</div>
+                    <div class="ov-value">{{ $booking->pickup_hotel_name }}</div>
+                </td>
+                @else
+                <td style="border-right: none; padding: 15px;">
+                    <div class="ov-label">{{ __('Meeting Point') }}</div>
+                    <div class="ov-value">{{ $booking->pickup_other_name ?: ($booking->tour->default_meeting_point_name ?? __('TBD')) }}</div>
+                </td>
+                @endif
+                @if($booking->pickup_time_confirmed)
+                <td style="border-right: none; padding: 15px;">
+                    <div class="ov-label">{{ __('Confirmed Time') }}</div>
+                    <div class="ov-value">{{ $booking->pickup_time_confirmed }}</div>
+                </td>
+                @else
+                <td style="border-right: none; padding: 15px;">
+                    <div class="ov-label">{{ __('Status') }}</div>
+                    <div class="ov-value">{{ ucfirst($booking->pickup_status ?? 'unconfirmed') }}</div>
+                </td>
+                @endif
+            </tr>
+            @if($booking->pickup_instructions_confirmed)
+            <tr>
+                <td colspan="4" style="border-right: none; padding: 15px;">
+                    <div class="ov-label">{{ __('Instructions') }}</div>
+                    <div class="ov-value">{{ $booking->pickup_instructions_confirmed }}</div>
+                </td>
+            </tr>
+            @endif
+        </table>
+        @endif
+
         @include('emails.partials.route-map-static', ['tour' => $tour])
 
         @if(!empty($rawItinerary) && is_array($rawItinerary))

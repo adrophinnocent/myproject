@@ -45,11 +45,19 @@ class Tour extends Model
         'pricing_mode', 'infant_price', 'resident_price', 'group_price', 'net_cost',
         'capacity_per_day', 'cutoff_hours', 'confirmation_mode', 'cancellation_policy', 'refund_policy', 'weather_policy',
         'child_age_brackets',
+        'pickup_options', 'default_meeting_point_name', 'meeting_point_address', 'meeting_point_latitude', 'meeting_point_longitude',
+        'meeting_point_google_maps_url', 'pickup_pricing_type', 'pickup_fee', 'pickup_area_name', 'pickup_time_info',
+        'dropoff_arrangements', 'pickup_instructions', 'canonical_url', 'robots_indexing', 'og_title', 'og_description',
+        'og_image', 'focus_keyword',
     ];
 
     protected function casts(): array
     {
         return [
+            'pickup_options' => 'array',
+            'pickup_fee' => 'decimal:2',
+            'meeting_point_latitude' => 'decimal:7',
+            'meeting_point_longitude' => 'decimal:7',
             'child_age_brackets' => 'array',
             'itinerary' => 'array',
             'inclusions' => 'array',

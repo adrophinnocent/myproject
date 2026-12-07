@@ -365,8 +365,7 @@ class AiReadinessTest extends TestCase
         $response = $this->get('/.well-known/mcp/server-card.json');
         $response->assertOk();
         $response->assertHeader('Content-Type', 'application/json; charset=utf-8');
-        $response->assertJsonPath('name', 'Twina Safaris Tourism Booking Platform');
-        $response->assertJsonPath('endpoints.llms', 'https://twinasafaris.com/llms.txt');
+        $response->assertJsonPath('name', 'Twina Safaris MCP Server');
 
         $mcpJson = $this->get('/.well-known/mcp.json');
         $mcpJson->assertOk();

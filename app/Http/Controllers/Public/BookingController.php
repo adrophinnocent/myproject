@@ -333,6 +333,12 @@ class BookingController extends Controller
         );
         $initialMapUrl = $this->pickupMapUrl($selectedPickupPoint, $selectedPickupLocation, $tour->meeting_point ?? null);
 
+        // Resolve the package-selected pickup config (package overrides tour,
+        // tour is the fallback). Used to render the booking-form pickup UI.
+        $pickupConfig = $this->resolvePickupConfig($tour, $selectedPackageModel);
+
+        $bookingPickupType = old('pickup_type', $selectedPickupLocation === null ? '' : (str_contains(strtolower((string) $selectedPickupLocation), 'airport') ? 'airport_pickup' : 'hotel_pickup'));
+
         return view('public.booking.create', compact(
             'tour',
             'isDayTrip',
@@ -365,7 +371,9 @@ class BookingController extends Controller
             'initialPricingError',
             'initialExtrasQty',
             'selectedPickupLocation',
-            'initialMapUrl'
+            'initialMapUrl',
+            'pickupConfig',
+            'bookingPickupType',
         ));
     }
 
@@ -421,6 +429,27 @@ class BookingController extends Controller
             'arrival_date' => 'nullable|date',
             'arrival_nights' => 'nullable|integer|min:0|max:14',
             'airport_transfer' => 'nullable|boolean',
+
+            // ---- Pickup & Meeting Point fields ----
+            'pickup_type' => ['nullable', 'string', 'max:50', Rule::in([
+                'hotel_pickup', 'airport_pickup', 'twina_office',
+                'designated_meeting_point', 'custom_location', 'own_transport',
+            ])],
+            'pickup_hotel_name' => 'nullable|string|max:255',
+            'pickup_hotel_address' => 'nullable|string|max:1000',
+            'pickup_hotel_google_maps_url' => 'nullable|string|max:1000',
+            'pickup_airport_name' => 'nullable|string|max:255',
+            'pickup_flight_number' => 'nullable|string|max:50',
+            'pickup_flight_arrival_date' => 'nullable|date',
+            'pickup_flight_arrival_time' => 'nullable|string|max:50',
+            'pickup_flight_transfer_type' => 'nullable|string|max:50',
+            'pickup_other_name' => 'nullable|string|max:255',
+            'pickup_other_address' => 'nullable|string|max:1000',
+            'pickup_other_coordinates' => 'nullable|string|max:100',
+            'pickup_other_google_maps_url' => 'nullable|string|max:1000',
+            'dropoff_type' => 'nullable|string|max:50',
+            'dropoff_location_name' => 'nullable|string|max:255',
+            'dropoff_address' => 'nullable|string|max:1000',
         ]);
 
         $childAges = array_values(array_filter(
@@ -458,7 +487,54 @@ class BookingController extends Controller
         // accommodation_preference is reserved for the selected package name;
         // the guest's pickup choice lives in its own column.
         $booking->accommodation_preference = null;
-        $booking->pickup_location = $validated['pickup_location'] ?? $defaultPickup;
+        $booking->pickup_location = $validated['pickup_location'] ?? ($validated['pickup_type'] ?? $defaultPickup);
+
+        // ---- Save booking-specific pickup & drop-off details ----
+        $booking->pickup_type = $validated['pickup_type'] ?? 'hotel_pickup';
+
+        // Hotel pickup
+        $booking->pickup_hotel_name = $validated['pickup_hotel_name'] ?? null;
+        $booking->pickup_hotel_address = $validated['pickup_hotel_address'] ?? null;
+        $booking->pickup_hotel_google_maps_url = $validated['pickup_hotel_google_maps_url'] ?? null;
+
+        // Airport pickup
+        $booking->pickup_airport_name = $validated['pickup_airport_name'] ?? null;
+        $booking->pickup_flight_number = $validated['pickup_flight_number'] ?? null;
+        $booking->pickup_flight_arrival_date = $validated['pickup_flight_arrival_date'] ?? null;
+        $booking->pickup_flight_arrival_time = $validated['pickup_flight_arrival_time'] ?? null;
+        $booking->pickup_flight_transfer_type = $validated['pickup_flight_transfer_type'] ?? null;
+
+        // Custom / other location
+        $booking->pickup_other_name = $validated['pickup_other_name'] ?? null;
+        $booking->pickup_other_address = $validated['pickup_other_address'] ?? null;
+        $booking->pickup_other_coordinates = $validated['pickup_other_coordinates'] ?? null;
+        $booking->pickup_other_google_maps_url = $validated['pickup_other_google_maps_url'] ?? null;
+
+        // Drop-off (may differ from pickup)
+        $booking->dropoff_type = $validated['dropoff_type'] ?? null;
+        $booking->dropoff_location_name = $validated['dropoff_location_name'] ?? null;
+        $booking->dropoff_address = $validated['dropoff_address'] ?? null;
+
+        // Default pickup status: unconfirmed until Twina confirms.
+        $booking->pickup_status = 'unconfirmed';
+
+        // ---- Calculate pickup fee (never double-charge when included) ----
+        // $selectedPackage is set later in this method; fee is resolved there.
+        $pickupFee = 0.00;
+        $pickupFee = 0.00;
+        $pricingType = $pickupConfig['pickup_pricing_type'] ?? 'included';
+
+        if ($pricingType === 'additional_charge') {
+            $pickupFee = (float) ($pickupConfig['pickup_fee'] ?? 0);
+        } elseif ($pricingType === 'area_based_free_or_charge') {
+            // Area-based: free if within the configured area, otherwise charge.
+            // The guest's address is not validated against the area at booking
+            // time — Twina confirms and adjusts via the admin pickup screen.
+            $pickupFee = (float) ($pickupConfig['pickup_fee'] ?? 0);
+        }
+        // 'included' => $pickupFee stays 0.00
+
+        $booking->pickup_fee_charged = $pickupFee;
         $booking->payment_method = $validated['payment_method'] ?? 'bank_transfer';
         $booking->currency = Currency::current();
         $booking->selected_accommodation_tier = $selectedTier;
@@ -501,6 +577,16 @@ class BookingController extends Controller
                 return back()->withInput()->withErrors(['tour_package_id' => __('The selected package is no longer available.')]);
             }
         }
+
+        // ---- Resolve pickup fee based on package/tour config ----
+        $pickupConfig = $this->resolvePickupConfig($tour, $selectedPackage);
+        $pricingType = $pickupConfig['pickup_pricing_type'] ?? 'included';
+        if ($pricingType === 'additional_charge') {
+            $pickupFee = (float) ($pickupConfig['pickup_fee'] ?? 0);
+        } elseif ($pricingType === 'area_based_free_or_charge') {
+            $pickupFee = (float) ($pickupConfig['pickup_fee'] ?? 0);
+        }
+        // 'included' => $pickupFee stays 0.00
 
         // 2. Process Fixed Departure Selection & Availability
         $departureId = $request->input('package_departure_id');
@@ -961,7 +1047,7 @@ class BookingController extends Controller
         }, $roomSelectionLines);
         $booking->room_selections = $convertedRoomLines !== [] ? $convertedRoomLines : null;
 
-        $totalPrice = round($travelerTotal + $roomSupplementCharged + $extrasTotal + $arrivalAccommodationAmount + $transferAmount, 2);
+        $totalPrice = round($travelerTotal + $roomSupplementCharged + $extrasTotal + $arrivalAccommodationAmount + $transferAmount + $pickupFee, 2);
         $booking->total_price = $totalPrice;
 
         $booking->pricing_breakdown = [
@@ -993,6 +1079,8 @@ class BookingController extends Controller
             'arrival_date' => $booking->arrival_date,
             'airport_transfer' => $transferAmount,
             'airport_transfer_label' => $booking->airport_transfer_label,
+            'pickup_fee' => $pickupFee,
+            'pickup_pricing_type' => $pricingType,
             'total' => $totalPrice,
             'calculated_at' => now()->toIso8601String(),
         ];
@@ -1320,5 +1408,43 @@ class BookingController extends Controller
         } catch (\Throwable $e) {
             Log::error('Bookings schema update failed: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Resolve the pickup configuration shown to customers on the booking form.
+     * Package-level settings override tour-level settings; tour is the fallback.
+     * Never invents prices — returns only what the administrator configured.
+     *
+     * @return array<string, mixed>
+     */
+    private function resolvePickupConfig($tour, ?object $package = null): array
+    {
+        $source = $package ?? $tour;
+
+        $options = is_array($source->pickup_options ?? null)
+            ? array_values(array_filter($source->pickup_options, fn ($v) => in_array($v, [
+                'hotel_pickup', 'airport_pickup', 'twina_office',
+                'designated_meeting_point', 'custom_location', 'own_transport',
+            ], true)))
+            : [];
+
+        if ($options === []) {
+            $options = ['hotel_pickup', 'airport_pickup'];
+        }
+
+        return [
+            'options' => $options,
+            'default_meeting_point_name' => $source->default_meeting_point_name ?? null,
+            'meeting_point_address' => $source->meeting_point_address ?? null,
+            'meeting_point_latitude' => $source->meeting_point_latitude ?? null,
+            'meeting_point_longitude' => $source->meeting_point_longitude ?? null,
+            'meeting_point_google_maps_url' => $source->meeting_point_google_maps_url ?? null,
+            'pickup_pricing_type' => $source->pickup_pricing_type ?? 'included',
+            'pickup_fee' => (float) ($source->pickup_fee ?? 0),
+            'pickup_area_name' => $source->pickup_area_name ?? null,
+            'pickup_time_info' => $source->pickup_time_info ?? null,
+            'dropoff_arrangements' => $source->dropoff_arrangements ?? null,
+            'pickup_instructions' => $source->pickup_instructions ?? null,
+        ];
     }
 }

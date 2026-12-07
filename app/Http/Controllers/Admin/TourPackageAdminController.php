@@ -509,6 +509,37 @@ class TourPackageAdminController extends Controller
             'payment_terms' => $this->nullIfBlank($data['payment_terms'] ?? null),
             'terms_conditions' => $this->nullIfBlank($data['terms_conditions'] ?? null),
             'internal_notes' => $this->nullIfBlank($data['internal_notes'] ?? null),
+
+            // Meeting Point & Pickup Location
+            'meeting_point_type' => $this->nullIfBlank($data['meeting_point_type'] ?? null),
+            'meeting_point_name' => $this->nullIfBlank($data['meeting_point_name'] ?? null),
+            'meeting_point_city' => $this->nullIfBlank($data['meeting_point_city'] ?? null),
+            'meeting_point_instructions' => $this->nullIfBlank($data['meeting_point_instructions'] ?? null),
+            'pickup_available' => $request->has('pickup_available')
+                ? $request->boolean('pickup_available')
+                : (bool) ($package?->pickup_available ?? false),
+            'pickup_included' => $request->has('pickup_included')
+                ? $request->boolean('pickup_included')
+                : (bool) ($package?->pickup_included ?? false),
+            'pickup_type' => $this->nullIfBlank($data['pickup_type'] ?? null),
+            'pickup_coverage_area' => $this->nullIfBlank($data['pickup_coverage_area'] ?? null),
+            'pickup_additional_charges' => $this->nullIfBlank($data['pickup_additional_charges'] ?? null),
+            'pickup_charge_currency' => $data['pickup_charge_currency'] ?? $package?->pickup_charge_currency ?? 'USD',
+            'custom_pickup_location_name' => $this->nullIfBlank($data['custom_pickup_location_name'] ?? null),
+            'custom_pickup_address' => $this->nullIfBlank($data['custom_pickup_address'] ?? null),
+            'custom_pickup_google_maps_url' => $this->nullIfBlank($data['custom_pickup_google_maps_url'] ?? null),
+            'custom_pickup_instructions' => $this->nullIfBlank($data['custom_pickup_instructions'] ?? null),
+            'airport_name' => $this->nullIfBlank($data['airport_name'] ?? null),
+            'airport_code' => $this->nullIfBlank($data['airport_code'] ?? null),
+            'airport_flight_details_required' => $request->has('airport_flight_details_required')
+                ? $request->boolean('airport_flight_details_required')
+                : (bool) ($package?->airport_flight_details_required ?? false),
+            'airport_transfer_included' => $request->has('airport_transfer_included')
+                ? $request->boolean('airport_transfer_included')
+                : (bool) ($package?->airport_transfer_included ?? false),
+            'airport_transfer_additional_cost' => $this->nullIfBlank($data['airport_transfer_additional_cost'] ?? null),
+            'arrival_meeting_instructions' => $this->nullIfBlank($data['arrival_meeting_instructions'] ?? null),
+            'guest_pickup_information' => $this->nullIfBlank($data['guest_pickup_information'] ?? null),
             'selling_price' => $data['selling_price'],
             'adult_price' => $data['adult_price'] ?? null,
             'child_price' => $data['child_price'] ?? null,

@@ -60,7 +60,19 @@
                         {{ $booking->bookable_item->title ?? 'Custom Safari' }}
                     </h2>
                     <p class="text-xs text-stone-500 font-medium mb-3">
-                        {{ $booking->number_of_adults }} {{ __('Adults') }}, {{ $booking->number_of_children }} {{ __('Children') }} • {{ __('Pickup') }}: {{ $booking->accommodation_preference ?: 'Arusha / Moshi' }}
+                        {{ $booking->number_of_adults }} {{ __('Adults') }}, {{ $booking->number_of_children }} {{ __('Children') }} •
+                        {{ __('Pickup') }}: @php
+                            $pt = $booking->pickup_type ?? null;
+                            $pl = null;
+                            if ($pt === 'hotel_pickup') $pl = $booking->pickup_hotel_name ?? __('Hotel');
+                            elseif ($pt === 'airport_pickup') $pl = $booking->pickup_airport_name ?? __('Airport');
+                            elseif ($pt === 'twina_office') $pl = __('Twina Safaris Office');
+                            elseif ($pt === 'designated_meeting_point') $pl = $booking->tour->default_meeting_point_name ?? __('Meeting point');
+                            elseif ($pt === 'custom_location') $pl = $booking->pickup_other_name ?? __('Custom location');
+                            elseif ($pt === 'own_transport') $pl = __('Own transport');
+                            else $pl = $booking->accommodation_preference ?: __('Arusha / Moshi');
+                        @endphp
+                        {{ $pl }}
                     </p>
 
                     @if(!empty($booking->selected_accommodation_tier) && is_array($booking->selected_accommodation_tier))
@@ -158,6 +170,12 @@
                                 <span class="font-semibold">{{ $booking->currency_symbol }}{{ number_format((float) $booking->airport_transfer_amount, 2) }}</span>
                             </div>
                         @endif
+                        @if((float) $booking->pickup_fee_charged > 0)
+                            <div class="flex justify-between items-center text-stone-700">
+                                <span>{{ __('Pickup service fee') }}</span>
+                                <span class="font-semibold">{{ $booking->currency_symbol }}{{ number_format((float) $booking->pickup_fee_charged, 2) }}</span>
+                            </div>
+                        @endif
                     @endif
                     <div class="flex justify-between items-center text-stone-700">
                         <span>{{ __('Estimated Total Price') }}</span>
@@ -173,6 +191,85 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Pickup Details Card --}}
+            @if($booking->pickup_type)
+            <div>
+                <h3 class="font-display text-xl font-bold text-stone-900 mb-4">{{ __('Your Pickup Arrangement') }}</h3>
+                <div class="bg-stone-50 rounded-2xl p-6 border border-stone-200/80 space-y-4 text-sm">
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Pickup Type') }}</span>
+                        <span class="font-bold text-stone-900">{{ ucfirst(str_replace('_', ' ', $booking->pickup_type)) }}</span>
+                    </div>
+                    @if($booking->pickup_hotel_name)
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Hotel') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->pickup_hotel_name }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Address') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->pickup_hotel_address }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_airport_name)
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Airport') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->pickup_airport_name }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Flight') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->pickup_flight_number }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Arrival') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->pickup_flight_arrival_date }} {{ $booking->pickup_flight_arrival_time }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_other_name)
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Location') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->pickup_other_name }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Address') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->pickup_other_address }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_time_confirmed)
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Confirmed Pickup Time') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->pickup_time_confirmed }}</span>
+                    </div>
+                    @endif
+                    @if($booking->dropoff_location_name)
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Drop-off Location') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->dropoff_location_name }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_instructions_confirmed)
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Instructions') }}</span>
+                        <span class="font-bold text-stone-900">{{ $booking->pickup_instructions_confirmed }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_status)
+                    <div class="flex justify-between items-center text-stone-700">
+                        <span class="font-medium">{{ __('Status') }}</span>
+                        <span class="font-bold text-sm px-2 py-1 rounded-full
+                            {{ $booking->pickup_status === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : ($booking->pickup_status === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                            {{ ucfirst($booking->pickup_status) }}
+                        </span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_status !== 'confirmed')
+                    <p class="text-[10px] text-amber-700 font-medium bg-amber-50 p-2 rounded-lg">
+                        {{ __('Your pickup request will be confirmed by our team once vehicle and guide availability are verified.') }}
+                    </p>
+                    @endif
+                </div>
+            </div>
+            @endif
 
             {{-- Next Steps --}}
             <div class="space-y-4">

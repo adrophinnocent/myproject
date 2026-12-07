@@ -205,6 +205,13 @@
                         </span>
                     </div>
                     @endif
+
+                    @if((float) $booking->pickup_fee_charged > 0)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Pickup Service Fee</span>
+                        <span class="font-bold text-amber-900 text-sm">+${{ number_format($booking->pickup_fee_charged, 2) }}</span>
+                    </div>
+                    @endif
                 </div>
 
                 @if(is_array($booking->selected_hotels_summary) && count($booking->selected_hotels_summary) > 0)
@@ -225,6 +232,155 @@
                 @endif
             </div>
             @endif
+
+            {{-- Pickup & Drop-off Details --}}
+            <div class="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 p-8 space-y-6">
+                <h3 class="font-black text-gray-800 uppercase tracking-tighter text-sm pb-4 border-b border-gray-100">Pickup &amp; Drop-off Details</h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Pickup Type</span>
+                        <span class="font-bold text-stone-900 text-sm bg-stone-50 px-3 py-1 rounded-lg border border-stone-200 inline-block">
+                            {{ ucfirst(str_replace('_', ' ', $booking->pickup_type ?? 'not_selected')) }}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Pickup Status</span>
+                        <span class="font-bold text-sm px-3 py-1 rounded-full
+                            {{ $booking->pickup_status === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : ($booking->pickup_status === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                            {{ ucfirst($booking->pickup_status ?? 'unconfirmed') }}
+                        </span>
+                    </div>
+
+                    @if($booking->pickup_hotel_name)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Hotel Name</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->pickup_hotel_name }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_hotel_address)
+                    <div class="md:col-span-2">
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Hotel Address</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->pickup_hotel_address }}</span>
+                    </div>
+                    @endif
+
+                    @if($booking->pickup_airport_name)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Airport</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->pickup_airport_name }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_flight_number)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Flight Number</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->pickup_flight_number }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_flight_arrival_date)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Arrival Date</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->pickup_flight_arrival_date }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_flight_arrival_time)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Arrival Time</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->pickup_flight_arrival_time }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_flight_transfer_type)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Transfer To</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ ucfirst(str_replace('_', ' ', $booking->pickup_flight_transfer_type)) }}</span>
+                    </div>
+                    @endif
+
+                    @if($booking->pickup_other_name)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Custom Location Name</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->pickup_other_name }}</span>
+                    </div>
+                    @endif
+                    @if($booking->pickup_other_address)
+                    <div class="md:col-span-2">
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Custom Pickup Address</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->pickup_other_address }}</span>
+                    </div>
+                    @endif
+
+                    @if($booking->pickup_time_confirmed)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Confirmed Pickup Time</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->pickup_time_confirmed }}</span>
+                    </div>
+                    @endif
+
+                    @if($booking->dropoff_location_name)
+                    <div>
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Drop-off Location</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->dropoff_location_name }}</span>
+                    </div>
+                    @endif
+                    @if($booking->dropoff_address)
+                    <div class="md:col-span-2">
+                        <span class="block text-[10px] text-stone-400 uppercase font-bold mb-1">Drop-off Address</span>
+                        <span class="font-bold text-stone-900 text-sm">{{ $booking->dropoff_address }}</span>
+                    </div>
+                    @endif
+                </div>
+
+                @if($booking->pickup_instructions_confirmed)
+                <div class="p-4 bg-stone-50 rounded-2xl border border-stone-200">
+                    <span class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1">Confirmed Instructions</span>
+                    <p class="text-stone-700 italic leading-relaxed">{{ $booking->pickup_instructions_confirmed }}</p>
+                </div>
+                @endif
+
+                {{-- Admin Confirm / Reject Pickup Form --}}
+                @if(in_array($booking->status, ['pending', 'approved', 'deposit_paid', 'confirmed'], true))
+                <div class="pt-4 border-t border-stone-100">
+                    <form action="{{ route('admin.bookings.update-pickup', $booking) }}" method="POST" class="space-y-4">
+                        @csrf
+                        @method('PATCH')
+                        <div>
+                            <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-2">Confirm or Reject Custom Pickup Request</label>
+                            <div class="flex gap-3">
+                                <button type="submit" name="pickup_status" value="confirmed" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-stone-950 font-black py-2.5 rounded-xl text-xs uppercase tracking-wider shadow-xs">
+                                    ✓ Confirm Pickup
+                                </button>
+                                <button type="submit" name="pickup_status" value="rejected" class="flex-1 bg-rose-500 hover:bg-rose-600 text-stone-950 font-black py-2.5 rounded-xl text-xs uppercase tracking-wider shadow-xs">
+                                    × Reject
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1">Confirmed Pickup Time</label>
+                            <input type="text" name="pickup_time_confirmed" value="{{ old('pickup_time_confirmed', $booking->pickup_time_confirmed) }}" placeholder="e.g. 07:30 AM" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs outline-none font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1">Confirmed Instructions</label>
+                            <textarea name="pickup_instructions_confirmed" rows="2" placeholder="e.g. Wait in hotel lobby, driver will call ahead" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs outline-none">{{ old('pickup_instructions_confirmed', $booking->pickup_instructions_confirmed) }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1">Drop-off Location Name</label>
+                            <input type="text" name="dropoff_location_name" value="{{ old('dropoff_location_name', $booking->dropoff_location_name) }}" placeholder="e.g. Back to hotel" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs outline-none font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1">Drop-off Address</label>
+                            <textarea name="dropoff_address" rows="1" value="{{ old('dropoff_address', $booking->dropoff_address) }}" placeholder="Optional drop-off address" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs outline-none">{{ old('dropoff_address', $booking->dropoff_address) }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1">Transfer Fee Charged ($)</label>
+                            <input type="number" step="0.01" name="pickup_fee_charged" value="{{ old('pickup_fee_charged', $booking->pickup_fee_charged) }}" min="0" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs outline-none font-bold">
+                        </div>
+                        <button type="submit" class="w-full bg-stone-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-colors">
+                            Save Pickup Details
+                        </button>
+                    </form>
+                </div>
+                @endif
+            </div>
 
             {{-- Traveler Details --}}
             <div class="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 p-8 space-y-6">

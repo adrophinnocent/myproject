@@ -63,6 +63,22 @@
                         <td>{{ $booking->currency_symbol }}{{ number_format((float) $booking->airport_transfer_amount, 2) }}</td>
                     </tr>
                 @endif
+                @if((float) $booking->pickup_fee_charged > 0)
+                    <tr>
+                        <td style="font-weight: 600; color: #888;">{{ __('Pickup service fee') }}:</td>
+                        <td>{{ $booking->currency_symbol }}{{ number_format((float) $booking->pickup_fee_charged, 2) }}</td>
+                    </tr>
+                @endif
+                @if($booking->pickup_type)
+                    <tr>
+                        <td style="font-weight: 600; color: #888;">{{ __('Pickup arrangement') }}:</td>
+                        <td>{{ ucfirst(str_replace('_', ' ', $booking->pickup_type)) }}
+                            @if($booking->pickup_hotel_name) - {{ $booking->pickup_hotel_name }}@endif
+                            @if($booking->pickup_airport_name) - {{ $booking->pickup_airport_name }}@endif
+                            @if($booking->pickup_other_name) - {{ $booking->pickup_other_name }}@endif
+                        </td>
+                    </tr>
+                @endif
                 @if((float) $booking->extras_total > 0)
                     <tr>
                         <td style="font-weight: 600; color: #888;">{{ __('Optional extras') }}:</td>

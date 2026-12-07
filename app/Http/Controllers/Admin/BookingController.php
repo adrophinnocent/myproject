@@ -115,6 +115,39 @@ class BookingController extends Controller
         return back()->with('success', 'Booking request rejected and customer notified.');
     }
 
+    public function updatePickup(Request $request, Booking $booking)
+    {
+        $validated = $request->validate([
+            'pickup_status' => 'required|in:unconfirmed,confirmed,rejected',
+            'pickup_time_confirmed' => 'nullable|string|max:100',
+            'pickup_instructions_confirmed' => 'nullable|string|max:2000',
+            'pickup_fee_charged' => 'nullable|numeric|min:0',
+            'dropoff_location_name' => 'nullable|string|max:255',
+            'dropoff_address' => 'nullable|string|max:1000',
+        ]);
+
+        $booking->pickup_status = $validated['pickup_status'];
+        $booking->pickup_time_confirmed = $validated['pickup_time_confirmed'] ?? null;
+        $booking->pickup_instructions_confirmed = $validated['pickup_instructions_confirmed'] ?? null;
+        $booking->dropoff_location_name = $validated['dropoff_location_name'] ?? null;
+        $booking->dropoff_address = $validated['dropoff_address'] ?? null;
+
+        if (isset($validated['pickup_fee_charged']) && is_numeric($validated['pickup_fee_charged'])) {
+            $newFee = (float) $validated['pickup_fee_charged'];
+            $diff = $newFee - (float) $booking->pickup_fee_charged;
+            $booking->pickup_fee_charged = $newFee;
+            if ($diff != 0) {
+                $booking->total_price = max(0, $booking->total_price + $diff);
+                $booking->deposit_required = round(($booking->total_price * $booking->deposit_percentage) / 100, 2);
+                $booking->balance_amount = max(0, $booking->total_price - $booking->deposit_paid);
+            }
+        }
+
+        $booking->save();
+
+        return back()->with('success', 'Pickup details and transfer confirmation updated successfully.');
+    }
+
     public function recordPayment(Request $request, Booking $booking)
     {
         $validated = $request->validate([

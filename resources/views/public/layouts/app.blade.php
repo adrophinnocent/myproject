@@ -132,10 +132,7 @@
             'currenciesAccepted' => 'USD, EUR, GBP, TZS',
             'paymentAccepted' => 'Bank transfer, M-Pesa, Tigo Pesa, Airtel Money, Cash',
             'foundingDate' => \App\Models\Setting::get('founding_date', '2010'),
-            'areaServed' => [
-                '@type' => 'Country',
-                'name' => 'Tanzania',
-            ],
+            'areaServed' => ['Tanzania', 'Zanzibar', 'Kilimanjaro'],
             'knowsAbout' => [
                 'Tanzania Safaris',
                 'Mount Kilimanjaro Trekking',

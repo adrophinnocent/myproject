@@ -92,11 +92,33 @@ class Booking extends Model
         'approved_at',
         'confirmed_at',
         'cancelled_at',
+        'pickup_type',
+        'pickup_hotel_name',
+        'pickup_hotel_address',
+        'pickup_hotel_google_maps_url',
+        'pickup_airport_name',
+        'pickup_flight_number',
+        'pickup_flight_arrival_date',
+        'pickup_flight_arrival_time',
+        'pickup_flight_transfer_type',
+        'pickup_other_name',
+        'pickup_other_address',
+        'pickup_other_coordinates',
+        'pickup_other_google_maps_url',
+        'pickup_status',
+        'pickup_time_confirmed',
+        'pickup_instructions_confirmed',
+        'dropoff_type',
+        'dropoff_location_name',
+        'dropoff_address',
+        'pickup_fee_charged',
     ];
 
     protected function casts(): array
     {
         return [
+            'pickup_flight_arrival_date' => 'date',
+            'pickup_fee_charged' => 'decimal:2',
             'selected_extras' => 'array',
             'selected_accommodation_tier' => 'array',
             'children_ages' => 'array',
