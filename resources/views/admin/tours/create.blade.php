@@ -785,5 +785,42 @@ function addFaq() {
     `;
     container.appendChild(div);
 }
+
+function slugify(text) {
+    return text.toString().toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^\w\-]+/g, '')
+        .replace(/\-\-+/g, '-')
+        .replace(/^-+/, '')
+        .replace(/-+$/, '');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const titleInput = document.getElementById('tour-title');
+    const slugInput = document.getElementById('tour-slug');
+    const metaTitleInput = document.getElementById('tour-meta-title');
+    let userEditedSlug = false;
+
+    if (slugInput) {
+        slugInput.addEventListener('input', function() {
+            if (this.value.trim() !== '') {
+                userEditedSlug = true;
+            } else {
+                userEditedSlug = false;
+            }
+        });
+    }
+
+    if (titleInput) {
+        titleInput.addEventListener('input', function() {
+            if (slugInput && !userEditedSlug) {
+                slugInput.value = slugify(this.value);
+            }
+            if (metaTitleInput && metaTitleInput.value.trim() === '') {
+                metaTitleInput.value = this.value;
+            }
+        });
+    }
+});
 </script>
 @endsection
