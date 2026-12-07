@@ -9,15 +9,30 @@ use App\Models\Tour;
 use App\Models\TourImage;
 use App\Models\TourRouteStop;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class TourController extends Controller
 {
+    /**
+     * Tour columns the request wanted to write but the database does not have.
+     * Reported back to the administrator after a partial save.
+     *
+     * @var array<int, string>
+     */
+    private array $skippedColumns = [];
+
+    // Whether this request already tried to bring the schema up to date.
+    private bool $migrateAttempted = false;
+
     public function index()
     {
         $tours = Tour::with(['category', 'destination'])
@@ -61,8 +76,30 @@ class TourController extends Controller
         return view('admin.tours.create', compact('categories', 'destinations'));
     }
 
+    /**
+     * Never let a save blow up with a bare HTTP 500: any unexpected failure is
+     * logged with its real cause and replayed to the administrator as a
+     * validation style message on the form they just submitted.
+     */
     public function store(Request $request)
     {
+        try {
+            return $this->handleStore($request);
+        } catch (ValidationException|HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Tour creation failed: '.$e->getMessage(), ['exception' => $e]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['save' => 'The tour could not be saved: '.Str::limit($e->getMessage(), 300)]);
+        }
+    }
+
+    private function handleStore(Request $request)
+    {
+        $this->prepareListInput($request);
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255',
@@ -113,6 +150,10 @@ class TourController extends Controller
             'faqs' => 'nullable|array',
             'what_to_bring' => 'nullable|array',
             'good_to_know' => 'nullable|array',
+            'inclusions_raw' => 'nullable|string',
+            'exclusions_raw' => 'nullable|string',
+            'what_to_bring_raw' => 'nullable|string',
+            'good_to_know_raw' => 'nullable|string',
             'featured_image' => 'nullable|string',
             'featured_image_upload' => 'nullable|image|max:10240',
             'video_url' => 'nullable|string',
@@ -170,7 +211,7 @@ class TourController extends Controller
             'accommodation_options' => 'nullable|array',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'extras', 'accommodation_options', 'route_stops']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops']);
 
         // Auto-add extras column if missing on production database
         try {
@@ -402,26 +443,32 @@ class TourController extends Controller
         $data['airport_pickup'] = in_array('airport_pickup', $pickupOptions, true) ? 1 : 0;
 
         if ($request->hasFile('featured_image_upload')) {
-            $image = $request->file('featured_image_upload');
-            $filename = time().'.webp';
-            $img = imagecreatefromstring(file_get_contents($image->getRealPath()));
-            ob_start();
-            imagewebp($img, null, 75); // 75% quality compression
-            $content = ob_get_clean();
-            Storage::disk('public')->put('tours/'.$filename, $content);
-            $data['featured_image'] = 'tours/'.$filename;
-            imagedestroy($img);
+            $featuredImage = $this->storeFeaturedImage($request->file('featured_image_upload'));
+
+            if ($featuredImage !== null) {
+                $data['featured_image'] = $featuredImage;
+            }
         } elseif ($request->filled('featured_image')) {
             $data['featured_image'] = $request->featured_image;
         }
 
-        $tour = Tour::create($data);
+        $data = $this->guardTourColumns($data);
+
+        try {
+            $tour = Tour::create($data);
+        } catch (\Throwable $e) {
+            Log::error('Tour insert failed: '.$e->getMessage(), ['exception' => $e]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['save' => 'The tour could not be saved: '.Str::limit($e->getMessage(), 300)]);
+        }
 
         if ($request->has('route_stops')) {
             $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
         }
 
-        if ($request->hasFile('gallery_images')) {
+        if ($request->hasFile('gallery_images') && Schema::hasTable('tour_images')) {
             foreach ($request->file('gallery_images') as $image) {
                 $path = $image->store('tours/gallery', 'public');
                 $tour->images()->create([
@@ -446,26 +493,13 @@ class TourController extends Controller
         // text; decode them into real arrays before mass assignment so the
         // TourTranslation array casts keep working.
         if ($request->has('translations')) {
-            foreach ($request->translations as $locale => $fields) {
-                foreach (['itinerary', 'highlights', 'inclusions', 'exclusions', 'faqs'] as $jsonField) {
-                    $jsonKey = $jsonField.'_json';
-                    if (array_key_exists($jsonKey, $fields)) {
-                        $decoded = json_decode((string) $fields[$jsonKey], true);
-                        $fields[$jsonField] = is_array($decoded) ? $decoded : [];
-                        unset($fields[$jsonKey]);
-                    }
-                }
-
-                $tour->translations()->updateOrCreate(
-                    ['locale' => $locale],
-                    $fields
-                );
-            }
+            $this->saveTranslations($tour, (array) $request->translations);
         }
 
         Cache::forget('nav_categories_v7');
 
-        return redirect()->route('admin.tours.index')->with('success', 'Tour created successfully!');
+        return redirect()->route('admin.tours.index')
+            ->with('success', $this->successMessage('Tour created successfully!'));
     }
 
     public function show(Tour $tour)
@@ -481,8 +515,29 @@ class TourController extends Controller
         return view('admin.tours.edit', compact('tour', 'categories', 'destinations'));
     }
 
+    /**
+     * Mirror of store(): unexpected failures are logged and surfaced as a form
+     * message instead of a bare HTTP 500.
+     */
     public function update(Request $request, Tour $tour)
     {
+        try {
+            return $this->handleUpdate($request, $tour);
+        } catch (ValidationException|HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Tour update failed: '.$e->getMessage(), ['exception' => $e, 'tour' => $tour->slug]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['save' => 'The tour could not be updated: '.Str::limit($e->getMessage(), 300)]);
+        }
+    }
+
+    private function handleUpdate(Request $request, Tour $tour)
+    {
+        $this->prepareListInput($request);
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255',
@@ -533,6 +588,10 @@ class TourController extends Controller
             'faqs' => 'nullable|array',
             'what_to_bring' => 'nullable|array',
             'good_to_know' => 'nullable|array',
+            'inclusions_raw' => 'nullable|string',
+            'exclusions_raw' => 'nullable|string',
+            'what_to_bring_raw' => 'nullable|string',
+            'good_to_know_raw' => 'nullable|string',
             'featured_image' => 'nullable|string',
             'featured_image_upload' => 'nullable|image|max:10240',
             'video_url' => 'nullable|string',
@@ -590,7 +649,7 @@ class TourController extends Controller
             'accommodation_options' => 'nullable|array',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'extras', 'accommodation_options', 'route_stops']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops']);
 
         // Auto-add extras and accommodation_options column if missing on production database
         try {
@@ -827,10 +886,17 @@ class TourController extends Controller
         $data['airport_pickup'] = in_array('airport_pickup', $pickupOptions, true) ? 1 : 0;
 
         if ($request->hasFile('featured_image_upload')) {
-            if ($tour->featured_image && ! str_contains($tour->featured_image, 'media/')) {
-                Storage::disk('public')->delete($tour->featured_image);
+            // Store the new file first: a failed upload must never delete the
+            // image the tour is already using.
+            $newImage = $this->storeFeaturedImage($request->file('featured_image_upload'));
+
+            if ($newImage !== null) {
+                if ($tour->featured_image && ! str_contains($tour->featured_image, 'media/')) {
+                    Storage::disk('public')->delete($tour->featured_image);
+                }
+
+                $data['featured_image'] = $newImage;
             }
-            $data['featured_image'] = $request->file('featured_image_upload')->store('tours', 'public');
         } elseif ($request->filled('featured_image')) {
             $imgPath = (string) $request->input('featured_image');
             if (str_contains($imgPath, '/storage/')) {
@@ -841,7 +907,17 @@ class TourController extends Controller
             $data['featured_image'] = ltrim($imgPath, '/');
         }
 
-        $tour->update($data);
+        $data = $this->guardTourColumns($data);
+
+        try {
+            $tour->update($data);
+        } catch (\Throwable $e) {
+            Log::error('Tour update query failed: '.$e->getMessage(), ['exception' => $e, 'tour' => $tour->slug]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['save' => 'The tour could not be updated: '.Str::limit($e->getMessage(), 300)]);
+        }
 
         if ($request->has('route_stops')) {
             $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
@@ -849,36 +925,10 @@ class TourController extends Controller
 
         // Save Translations safely with schema guards.
         if ($request->has('translations')) {
-            try {
-                if (! Schema::hasTable('tour_translations')) {
-                    Artisan::call('migrate --force');
-                }
-                if (Schema::hasTable('tour_translations')) {
-                    foreach ((array) $request->translations as $locale => $fields) {
-                        if (! is_array($fields)) {
-                            continue;
-                        }
-                        foreach (['itinerary', 'highlights', 'inclusions', 'exclusions', 'faqs'] as $jsonField) {
-                            $jsonKey = $jsonField.'_json';
-                            if (array_key_exists($jsonKey, $fields)) {
-                                $decoded = json_decode((string) $fields[$jsonKey], true);
-                                $fields[$jsonField] = is_array($decoded) ? $decoded : [];
-                                unset($fields[$jsonKey]);
-                            }
-                        }
-
-                        $tour->translations()->updateOrCreate(
-                            ['locale' => $locale],
-                            $fields
-                        );
-                    }
-                }
-            } catch (\Throwable $e) {
-                Log::error('Failed to save tour translations: '.$e->getMessage());
-            }
+            $this->saveTranslations($tour, (array) $request->translations);
         }
 
-        if ($request->hasFile('gallery_images')) {
+        if ($request->hasFile('gallery_images') && Schema::hasTable('tour_images')) {
             foreach ($request->file('gallery_images') as $image) {
                 $path = $image->store('tours/gallery', 'public');
                 $tour->images()->create([
@@ -901,7 +951,8 @@ class TourController extends Controller
 
         Cache::forget('nav_categories_v7');
 
-        return redirect()->route('admin.tours.index')->with('success', 'Tour updated successfully!');
+        return redirect()->route('admin.tours.index')
+            ->with('success', $this->successMessage('Tour updated successfully!'));
     }
 
     public function deleteImage(TourImage $image)
@@ -1012,5 +1063,312 @@ class TourController extends Controller
         }
 
         return $clean;
+    }
+
+    /**
+     * Rewrite the list style fields the admin forms post as plain strings into
+     * the array shape the database expects.
+     *
+     * This runs before validation so a comma separated "Languages Offered"
+     * value, or a one-item-per-line textarea, can never fail validation or be
+     * dropped on the floor.
+     */
+    private function prepareListInput(Request $request): void
+    {
+        $merge = [];
+
+        // "Languages Offered" is a free text input ("English, Kiswahili") while
+        // the column is cast to array.
+        if (is_string($request->input('languages_offered'))) {
+            $merge['languages_offered'] = $this->splitIntoList(
+                (string) $request->input('languages_offered'),
+                '/[,;\r\n]+/'
+            );
+        }
+
+        // Inclusions / Exclusions / What to Bring / Good to Know are plain
+        // one-item-per-line textareas; store them in their array columns.
+        $rawFields = [
+            'inclusions_raw' => 'inclusions',
+            'exclusions_raw' => 'exclusions',
+            'what_to_bring_raw' => 'what_to_bring',
+            'good_to_know_raw' => 'good_to_know',
+        ];
+
+        foreach ($rawFields as $rawKey => $column) {
+            if ($request->filled($rawKey) && ! is_array($request->input($column))) {
+                $merge[$column] = $this->splitIntoList(
+                    (string) $request->input($rawKey),
+                    '/\r\n|\r|\n/'
+                );
+            }
+        }
+
+        if ($merge !== []) {
+            $request->merge($merge);
+        }
+    }
+
+    /**
+     * Split a delimited string into a clean, re-indexed list of values.
+     *
+     * @return array<int, string>
+     */
+    private function splitIntoList(string $value, string $pattern): array
+    {
+        $items = preg_split($pattern, $value) ?: [];
+
+        return array_values(array_filter(array_map(
+            static fn ($item) => trim((string) $item),
+            $items,
+        ), static fn ($item) => $item !== ''));
+    }
+
+    /**
+     * Guarantee that every tour column the request wants to write exists.
+     *
+     * A database that is behind its migrations used to make the save explode
+     * with a QueryException (HTTP 500). Now we bring the schema up to date when
+     * possible and, failing that, drop only the unsupported keys so the rest of
+     * the tour is still stored.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function guardTourColumns(array $data): array
+    {
+        if (! Schema::hasTable('tours')) {
+            return $data;
+        }
+
+        $fillable = array_flip((new Tour)->getFillable());
+        $existing = array_flip(Schema::getColumnListing('tours'));
+        $missing = array_diff(
+            array_keys(array_intersect_key($data, $fillable)),
+            array_keys($existing)
+        );
+
+        if ($missing === []) {
+            return array_intersect_key($data, $existing);
+        }
+
+        Log::warning('Tour save found missing database columns: '.implode(', ', $missing));
+
+        $lock = null;
+        $acquired = false;
+
+        try {
+            try {
+                $lock = Cache::lock('admin:tours:migrate', 60);
+                $acquired = $lock->get();
+            } catch (\Throwable $lockError) {
+                // No lock support available (the cache table may be missing
+                // too): migrate anyway, but only once per request.
+                $acquired = ! $this->migrateAttempted;
+                Log::notice('Cache lock unavailable during tour save: '.$lockError->getMessage());
+            }
+
+            if ($acquired) {
+                $this->migrateAttempted = true;
+                Artisan::call('migrate', ['--force' => true]);
+                Log::info('Pending migrations were run while saving a tour.');
+            }
+        } catch (\Throwable $e) {
+            Log::error('Automatic migrate during tour save failed: '.$e->getMessage());
+        } finally {
+            if ($acquired && $lock !== null) {
+                try {
+                    $lock->release();
+                } catch (\Throwable $e) {
+                    Log::notice('Could not release the migrate lock: '.$e->getMessage());
+                }
+            }
+        }
+
+        $existing = array_flip(Schema::getColumnListing('tours'));
+        $stillMissing = array_diff(
+            array_keys(array_intersect_key($data, $fillable)),
+            array_keys($existing)
+        );
+
+        if ($stillMissing !== []) {
+            $this->skippedColumns = array_values($stillMissing);
+            Log::error('Tour save skipped columns that are still missing: '.implode(', ', $stillMissing));
+        }
+
+        return array_intersect_key($data, $existing);
+    }
+
+    /**
+     * Store a featured image without ever letting GD take the request down.
+     *
+     * Decoding a photo needs roughly width * height * 4 bytes of RAM, so a
+     * modern phone photo can exhaust memory_limit and kill PHP before Laravel
+     * is able to render anything. The image size is checked first and the
+     * original upload is kept whenever conversion is not safe.
+     *
+     * @return string|null path relative to the public disk
+     */
+    private function storeFeaturedImage(UploadedFile $file): ?string
+    {
+        $source = (string) $file->getRealPath();
+
+        try {
+            $bytes = @file_get_contents($source);
+            $size = @getimagesize($source);
+
+            $canConvert = $bytes !== false && $bytes !== ''
+                && is_array($size)
+                && function_exists('imagecreatefromstring')
+                && function_exists('imagewebp');
+
+            if ($canConvert) {
+                $pixels = max(1, (int) $size[0]) * max(1, (int) $size[1]);
+                $required = $pixels * 4.5 + strlen($bytes) + 8 * 1024 * 1024;
+
+                if ($required <= $this->imageMemoryBudget()) {
+                    $img = @imagecreatefromstring($bytes);
+
+                    if ($img !== false) {
+                        ob_start();
+                        imagewebp($img, null, 75); // 75% quality compression
+                        $webp = ob_get_clean();
+                        imagedestroy($img);
+
+                        if (is_string($webp) && $webp !== '') {
+                            $filename = time().'_'.Str::random(6).'.webp';
+                            Storage::disk('public')->put('tours/'.$filename, $webp);
+
+                            return 'tours/'.$filename;
+                        }
+                    } else {
+                        Log::warning('Featured image could not be decoded; keeping the original file.');
+                    }
+                } else {
+                    Log::notice('Featured image is too large to convert safely; keeping the original file.');
+                }
+            } elseif ($bytes === false) {
+                Log::warning('Featured image could not be read; keeping the original file.');
+            }
+        } catch (\Throwable $e) {
+            Log::error('Featured image conversion failed: '.$e->getMessage());
+        }
+
+        try {
+            return $file->store('tours', 'public');
+        } catch (\Throwable $e) {
+            Log::error('Storing the featured image failed: '.$e->getMessage());
+
+            return null;
+        }
+    }
+
+    /**
+     * How many bytes the GD conversion is allowed to consume.
+     */
+    private function imageMemoryBudget(): int
+    {
+        $limit = $this->toBytes((string) ini_get('memory_limit'));
+
+        if ($limit < 0) {
+            // memory_limit = -1 means unlimited.
+            return PHP_INT_MAX;
+        }
+
+        if ($limit === 0) {
+            return 64 * 1024 * 1024;
+        }
+
+        // Keep a large share of the budget for Laravel itself.
+        return (int) max(16 * 1024 * 1024, min($limit * 0.4, 512 * 1024 * 1024));
+    }
+
+    /**
+     * Convert a php.ini size ("128M", "-1") into bytes. Returns -1 when the
+     * value means "unlimited" or could not be parsed.
+     */
+    private function toBytes(string $value): int
+    {
+        $value = trim($value);
+
+        if ($value === '' || $value === '-1') {
+            return -1;
+        }
+
+        $unit = strtolower(substr($value, -1));
+        $number = (float) $value;
+
+        return (int) match ($unit) {
+            'g' => $number * 1024 * 1024 * 1024,
+            'm' => $number * 1024 * 1024,
+            'k' => $number * 1024,
+            default => $number,
+        };
+    }
+
+    /**
+     * Persist the per-locale translations without letting a schema or NOT NULL
+     * problem break the whole save.
+     *
+     * @param  array<mixed>  $translations
+     */
+    private function saveTranslations(Tour $tour, array $translations): void
+    {
+        if ($translations === []) {
+            return;
+        }
+
+        if (! Schema::hasTable('tour_translations')) {
+            Log::warning('tour_translations table is missing; translations were not saved.');
+
+            return;
+        }
+
+        foreach ($translations as $locale => $fields) {
+            if (! is_array($fields)) {
+                continue;
+            }
+
+            foreach (['itinerary', 'highlights', 'inclusions', 'exclusions', 'faqs'] as $jsonField) {
+                $jsonKey = $jsonField.'_json';
+                if (array_key_exists($jsonKey, $fields)) {
+                    $decoded = json_decode((string) $fields[$jsonKey], true);
+                    $fields[$jsonField] = is_array($decoded) ? $decoded : [];
+                    unset($fields[$jsonKey]);
+                }
+            }
+
+            // Ignore locale blocks the administrator left completely empty.
+            $fields = array_filter($fields, static fn ($value) => $value !== null && $value !== '' && $value !== []);
+
+            if ($fields === []) {
+                continue;
+            }
+
+            // tour_translations.title is NOT NULL: a partially filled locale
+            // block used to throw a QueryException and abort the save.
+            if (trim((string) ($fields['title'] ?? '')) === '') {
+                $fields['title'] = (string) $tour->title;
+            }
+
+            try {
+                $tour->translations()->updateOrCreate(['locale' => $locale], $fields);
+            } catch (\Throwable $e) {
+                Log::error('Failed to save tour translation ['.$locale.']: '.$e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Append a warning when some fields could not be written to the database.
+     */
+    private function successMessage(string $base): string
+    {
+        if ($this->skippedColumns === []) {
+            return $base;
+        }
+
+        return $base.' Note: these fields were not saved because the database is missing columns: '
+            .implode(', ', $this->skippedColumns).'. Run "php artisan migrate --force" to fix it.';
     }
 }
