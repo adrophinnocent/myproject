@@ -122,6 +122,30 @@
 
 <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-8" x-data="{ mobileFilterOpen: false }">
 
+    {{-- Global Wishlist Notification Toast --}}
+    <div x-data="{
+            showToast: false,
+            toastMessage: '',
+            init() {
+                window.addEventListener('wishlist-updated', (e) => {
+                    this.toastMessage = e.detail.isSaved ? '❤️ Saved to your Wishlist!' : 'Removed from Wishlist';
+                    this.showToast = true;
+                    setTimeout(() => { this.showToast = false; }, 2500);
+                });
+            }
+        }"
+        x-show="showToast"
+        x-cloak
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 translate-y-4 scale-95"
+        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+        x-transition:leave="transition ease-in duration-200"
+        x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+        x-transition:leave-end="opacity-0 translate-y-4 scale-95"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-white px-5 py-3 rounded-full shadow-2xl text-xs font-bold flex items-center gap-2 border border-stone-700">
+        <span x-text="toastMessage"></span>
+    </div>
+
     {{-- Mobile Filter Toggle Button --}}
     <div class="lg:hidden mb-4">
         <button type="button" @click="mobileFilterOpen = !mobileFilterOpen" class="w-full min-h-[44px] py-3 px-5 bg-[#08221a] text-white font-bold text-sm rounded-2xl flex items-center justify-between shadow-xs">
@@ -432,7 +456,26 @@
                     {{-- COLUMN 1: LEFT MEDIA (Photo + Route Map) --}}
                     <div class="tour-card-media">
                         {{-- Photo with Wishlist Heart --}}
-                        <div class="tour-card-photo-wrap">
+                        <div class="tour-card-photo-wrap" x-data="{
+                            tourSlug: '{{ $tour->slug }}',
+                            isSaved: false,
+                            toggleSave() {
+                                let saved = JSON.parse(localStorage.getItem('twina_saved_tours') || '[]');
+                                if (this.isSaved) {
+                                    saved = saved.filter(s => s !== this.tourSlug);
+                                    this.isSaved = false;
+                                } else {
+                                    if (!saved.includes(this.tourSlug)) saved.push(this.tourSlug);
+                                    this.isSaved = true;
+                                }
+                                localStorage.setItem('twina_saved_tours', JSON.stringify(saved));
+                                window.dispatchEvent(new CustomEvent('wishlist-updated', { detail: { slug: this.tourSlug, isSaved: this.isSaved } }));
+                            },
+                            init() {
+                                let saved = JSON.parse(localStorage.getItem('twina_saved_tours') || '[]');
+                                this.isSaved = saved.includes(this.tourSlug);
+                            }
+                        }">
                             <img src="{{ $tour->featured_image_url }}"
                                  width="190" height="140"
                                  alt="{{ $titleStr }}"
@@ -440,8 +483,17 @@
                                  loading="lazy" decoding="async">
 
                             {{-- Heart / Save Button --}}
-                            <button type="button" aria-label="Save tour" class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-stone-700 hover:text-rose-500 shadow-xs transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.684a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                            <button type="button"
+                                    @click="toggleSave()"
+                                    :aria-label="isSaved ? 'Remove from saved safaris' : 'Save tour'"
+                                    :title="isSaved ? 'Saved to Wishlist' : 'Save to Wishlist'"
+                                    :class="isSaved ? 'bg-rose-500 text-white shadow-md scale-110' : 'bg-white/90 text-stone-700 hover:text-rose-500 shadow-xs'"
+                                    class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full backdrop-blur-md flex items-center justify-center transition-all duration-300">
+                                <svg class="w-4 h-4 transition-transform duration-300"
+                                     :class="isSaved ? 'fill-current text-white scale-110' : 'fill-none stroke-current'"
+                                     stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.684a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                                </svg>
                             </button>
                         </div>
 
