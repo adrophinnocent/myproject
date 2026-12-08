@@ -28,140 +28,159 @@ class TourController extends Controller
 {
     public function index(Request $request)
     {
-        // This view is a duplicate of /destinations and was only reachable via
-        // a query string. Send it to the canonical page instead of indexing it.
-        if ($request->query('view') === 'destinations') {
-            $query = $request->query();
-            unset($query['view']);
+        try {
+            // This view is a duplicate of /destinations and was only reachable via
+            // a query string. Send it to the canonical page instead of indexing it.
+            if ($request->query('view') === 'destinations') {
+                $query = $request->query();
+                unset($query['view']);
 
-            return redirect()->to('/destinations'.($query ? '?'.http_build_query($query) : ''), 301);
-        }
-
-        // Self-healing guard: ensure tours are published live
-        if (Tour::where('is_published', true)->count() === 0) {
-            Tour::where('slug', '!=', 'honeymoon-safari-draft')->update(['is_published' => true]);
-        }
-
-        $hasSafarisTable = Schema::hasTable('safaris');
-
-        $tourQuery = Tour::where('is_published', true)->with(['category', 'destination']);
-        $safariQuery = $hasSafarisTable ? Safari::where('is_published', true)->with(['category', 'destination']) : null;
-
-        // The tour_type slug check used to run inside the closure, i.e. twice
-        // (once per model query). Resolve it once; the filter itself is unchanged.
-        $tourTypeIsDestination = $request->tour_type && ! is_numeric($request->tour_type)
-            ? Destination::where('slug', $request->tour_type)->exists()
-            : false;
-
-        // Helper to apply filters to both queries
-        $applyFilters = function ($query) use ($request, $tourTypeIsDestination) {
-            if (! $query) {
-                return null;
+                return redirect()->to('/destinations'.($query ? '?'.http_build_query($query) : ''), 301);
             }
 
-            if ($request->search) {
-                $query->where(function ($q) use ($request) {
-                    $q->where('title', 'LIKE', "%{$request->search}%")
-                        ->orWhere('short_description', 'LIKE', "%{$request->search}%")
-                        ->orWhere('description', 'LIKE', "%{$request->search}%");
-                });
+            // Self-healing guard: ensure tours are published live
+            try {
+                if (Tour::where('is_published', true)->count() === 0) {
+                    Tour::where('slug', '!=', 'honeymoon-safari-draft')->update(['is_published' => true]);
+                }
+            } catch (\Throwable $guardError) {
+                Log::warning('Self-healing tour publish guard skipped: '.$guardError->getMessage());
             }
 
-            if ($request->destination) {
-                if (is_numeric($request->destination)) {
-                    $query->where('destination_id', $request->destination);
-                } else {
+            $hasSafarisTable = Schema::hasTable('safaris');
+
+            $tourQuery = Tour::where('is_published', true)->with(['category', 'destination']);
+            $safariQuery = $hasSafarisTable ? Safari::where('is_published', true)->with(['category', 'destination']) : null;
+
+            // The tour_type slug check used to run inside the closure, i.e. twice
+            // (once per model query). Resolve it once; the filter itself is unchanged.
+            $tourTypeIsDestination = $request->tour_type && ! is_numeric($request->tour_type)
+                ? Destination::where('slug', $request->tour_type)->exists()
+                : false;
+
+            // Helper to apply filters to both queries
+            $applyFilters = function ($query) use ($request, $tourTypeIsDestination) {
+                if (! $query) {
+                    return null;
+                }
+
+                if ($request->search) {
+                    $query->where(function ($q) use ($request) {
+                        $q->where('title', 'LIKE', "%{$request->search}%")
+                            ->orWhere('short_description', 'LIKE', "%{$request->search}%")
+                            ->orWhere('description', 'LIKE', "%{$request->search}%");
+                    });
+                }
+
+                if ($request->destination) {
+                    if (is_numeric($request->destination)) {
+                        $query->where('destination_id', $request->destination);
+                    } else {
+                        $query->whereHas('destination', function ($q) use ($request) {
+                            $q->where('slug', $request->destination);
+                        });
+                    }
+                }
+
+                $categoryParam = $request->category ?? $request->tour_type;
+                if ($categoryParam) {
+                    if (is_numeric($categoryParam)) {
+                        $query->where('category_id', $categoryParam);
+                    } else {
+                        $query->whereHas('category', function ($q) use ($categoryParam) {
+                            $q->where('slug', $categoryParam);
+                        });
+                    }
+                }
+
+                // Special handling for 'tour_type' if it refers to a destination
+                if ($tourTypeIsDestination) {
                     $query->whereHas('destination', function ($q) use ($request) {
-                        $q->where('slug', $request->destination);
+                        $q->where('slug', $request->tour_type);
                     });
                 }
-            }
 
-            $categoryParam = $request->category ?? $request->tour_type;
-            if ($categoryParam) {
-                if (is_numeric($categoryParam)) {
-                    $query->where('category_id', $categoryParam);
-                } else {
-                    $query->whereHas('category', function ($q) use ($categoryParam) {
-                        $q->where('slug', $categoryParam);
-                    });
+                if ($request->difficulty) {
+                    $query->where('difficulty_level', $request->difficulty);
                 }
-            }
 
-            // Special handling for 'tour_type' if it refers to a destination
-            if ($tourTypeIsDestination) {
-                $query->whereHas('destination', function ($q) use ($request) {
-                    $q->where('slug', $request->tour_type);
-                });
-            }
-
-            if ($request->difficulty) {
-                $query->where('difficulty_level', $request->difficulty);
-            }
-
-            if ($request->duration) {
-                [$min, $max] = explode('-', $request->duration) + [1 => 999];
-                if ($max === '+') {
-                    $query->where('duration_days', '>=', $min);
-                } else {
-                    $query->whereBetween('duration_days', [(int) $min, (int) $max]);
+                if ($request->duration) {
+                    [$min, $max] = explode('-', $request->duration) + [1 => 999];
+                    if ($max === '+') {
+                        $query->where('duration_days', '>=', $min);
+                    } else {
+                        $query->whereBetween('duration_days', [(int) $min, (int) $max]);
+                    }
                 }
+
+                return $query;
+            };
+
+            $tourQuery = $applyFilters($tourQuery);
+            $safariQuery = $safariQuery ? $applyFilters($safariQuery) : null;
+
+            // Fetch all and merge
+            $tours = $tourQuery ? $tourQuery->get()->map(function ($t) {
+                $t->item_type = 'tour';
+
+                return $t;
+            }) : collect();
+
+            $safaris = $safariQuery ? $safariQuery->get()->map(function ($s) {
+                $s->item_type = 'safari';
+
+                return $s;
+            }) : collect();
+
+            $combined = $tours->concat($safaris);
+
+            switch ($request->sort) {
+                case 'price_asc':
+                    $combined = $combined->sortBy('price');
+                    break;
+                case 'price_desc':
+                    $combined = $combined->sortByDesc('price');
+                    break;
+                case 'duration':
+                    $combined = $combined->sortBy('duration_days');
+                    break;
+                case 'newest':
+                    $combined = $combined->sortByDesc('created_at');
+                    break;
+                default:
+                    $combined = $combined->sortByDesc('is_featured')->values();
             }
 
-            return $query;
-        };
+            // Manual Pagination
+            $page = max(1, (int) $request->get('page', 1));
+            $perPage = 9;
+            $paginatedItems = new LengthAwarePaginator(
+                $combined->forPage($page, $perPage),
+                $combined->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
 
-        $tourQuery = $applyFilters($tourQuery);
-        $safariQuery = $safariQuery ? $applyFilters($safariQuery) : null;
+            $tours = $paginatedItems;
+            $categories = Schema::hasColumn('categories', 'is_active')
+                ? Category::where('is_active', true)->get()
+                : Category::all();
+            $destinations = Schema::hasColumn('destinations', 'is_active')
+                ? Destination::where('is_active', true)->get()
+                : Destination::all();
 
-        // Fetch all and merge
-        $tours = $tourQuery ? $tourQuery->get()->map(function ($t) {
-            $t->item_type = 'tour';
+            return view('public.tours.index', compact('tours', 'categories', 'destinations'));
+        } catch (\Throwable $e) {
+            Log::error('Public TourController index error: '.$e->getMessage(), ['exception' => $e]);
 
-            return $t;
-        }) : collect();
+            // Absolute fail-safe fallback: render basic published tours without filters
+            $tours = Tour::where('is_published', true)->latest()->paginate(9);
+            $categories = Category::all();
+            $destinations = Destination::all();
 
-        $safaris = $safariQuery ? $safariQuery->get()->map(function ($s) {
-            $s->item_type = 'safari';
-
-            return $s;
-        }) : collect();
-
-        $combined = $tours->concat($safaris);
-
-        switch ($request->sort) {
-            case 'price_asc':
-                $combined = $combined->sortBy('price');
-                break;
-            case 'price_desc':
-                $combined = $combined->sortByDesc('price');
-                break;
-            case 'duration':
-                $combined = $combined->sortBy('duration_days');
-                break;
-            case 'newest':
-                $combined = $combined->sortByDesc('created_at');
-                break;
-            default:
-                $combined = $combined->sortByDesc('is_featured')->values();
+            return view('public.tours.index', compact('tours', 'categories', 'destinations'));
         }
-
-        // Manual Pagination
-        $page = $request->get('page', 1);
-        $perPage = 9;
-        $paginatedItems = new LengthAwarePaginator(
-            $combined->forPage($page, $perPage),
-            $combined->count(),
-            $perPage,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()]
-        );
-
-        $tours = $paginatedItems;
-        $categories = Category::where('is_active', true)->get();
-        $destinations = Destination::where('is_active', true)->get();
-
-        return view('public.tours.index', compact('tours', 'categories', 'destinations'));
     }
 
     public function show(Request $request, $type, $slug = null)
