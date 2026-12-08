@@ -596,14 +596,14 @@
                             <span class="text-xs text-stone-500 block pt-1 font-medium">{{ __('Price based on Base price') }}</span>
                         </div>
 
-                        {{-- Action Buttons (View Tour & Download Brochure placed side-by-side / together) --}}
+                        {{-- Action Buttons (View Tour with Warm Safari Gold background & Download Brochure) --}}
                         <div class="w-full flex flex-col gap-2.5 pt-4">
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}"
-                               class="w-full min-h-[44px] inline-flex items-center justify-center py-3 px-5 bg-[#08221a] hover:bg-[#b8920d] text-white hover:text-stone-900 font-black text-xs text-center rounded-full shadow-md hover:shadow-lg transition-all tracking-wider uppercase border border-[#08221a]">
+                               class="w-full min-h-[44px] inline-flex items-center justify-center py-3 px-5 bg-[#c89e24] hover:bg-[#b0881e] text-[#1a1209] font-black text-xs text-center rounded-full shadow-md hover:shadow-lg transition-all tracking-wider uppercase border border-[#b38b1f]">
                                 {{ __('View Tour') }}
                             </a>
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#brochure"
-                               class="w-full min-h-[44px] inline-flex items-center justify-center py-2.5 px-4 bg-[#f0f9ff] hover:bg-[#e0f2fe] text-[#0369a1] font-bold text-xs text-center rounded-full border border-sky-300/80 shadow-2xs transition-colors">
+                               class="w-full min-h-[44px] inline-flex items-center justify-center py-2.5 px-4 bg-[#fefce8] hover:bg-[#fef9c3] text-[#7a5c10] font-bold text-xs text-center rounded-full border border-[#fde047] shadow-2xs transition-colors">
                                 {{ __('Download Brochure') }}
                             </a>
                         </div>
