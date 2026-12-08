@@ -82,40 +82,35 @@ class DayTripController extends Controller
 
         // 301 Permanent Redirect or Self-Healing Auto-Seed for legacy / missing day trip URLs
         if (! $dayTrip) {
-            // Auto-heal missing Day Trip records in database
-            try {
-                if (Tour::dayTrips()->count() < 14) {
-                    \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\DayTripsSeeder', '--force' => true]);
-
-                    // Re-query after auto-seeding
-                    $dayTrip = Tour::where('slug', $slug)->orWhere('id', $slug)->first();
-                    if ($dayTrip) {
-                        return redirect()->route('day-trips.show', $dayTrip->slug, 301);
-                    }
-                }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Day trip auto-seeding error: ' . $e->getMessage());
-            }
-
             if (str_contains($slug, 'chemka') || str_contains($slug, 'kikuletwa')) {
                 $chemka = Tour::where('slug', 'chemka-hot-springs-day-trip')
                     ->orWhere('slug', 'like', '%chemka%')
                     ->first();
-                if ($chemka) {
+                if ($chemka && $chemka->slug !== $slug) {
                     return redirect()->route('day-trips.show', $chemka->slug, 301);
+                } elseif ($chemka) {
+                    $dayTrip = $chemka;
                 }
             }
 
-            $keywords = ['materuni', 'marangu', 'mandara', 'chala', 'rau', 'mkomazi', 'maasai', 'hadzabe', 'coffee', 'tarangire', 'manyara', 'arusha', 'moshi'];
-            foreach ($keywords as $kw) {
-                if (str_contains($slug, $kw)) {
-                    $matched = Tour::where('slug', 'like', "%{$kw}%")->first();
-                    if ($matched) {
-                        return redirect()->route('day-trips.show', $matched->slug, 301);
+            if (! $dayTrip) {
+                $keywords = ['materuni', 'marangu', 'mandara', 'chala', 'rau', 'mkomazi', 'maasai', 'hadzabe', 'coffee', 'tarangire', 'manyara', 'arusha', 'moshi'];
+                foreach ($keywords as $kw) {
+                    if (str_contains($slug, $kw)) {
+                        $matched = Tour::where('slug', 'like', "%{$kw}%")->first();
+                        if ($matched) {
+                            if ($matched->slug !== $slug) {
+                                return redirect()->route('day-trips.show', $matched->slug, 301);
+                            }
+                            $dayTrip = $matched;
+                            break;
+                        }
                     }
                 }
             }
+        }
 
+        if (! $dayTrip) {
             abort(404);
         }
 

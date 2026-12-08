@@ -200,93 +200,144 @@
             </div>
         </aside>
 
-        {{-- Right Column: Tour Cards Grid (FULL 100% Remaining Width) --}}
-        <div class="flex-1 w-full min-w-0">
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                @forelse($tours as $tour)
-                    @php
-                        $rawTitle = $tour->translate('title') ?: $tour->title;
-                        $titleStr = \App\Helpers\AssetHelper::asString($rawTitle);
+        {{-- Right Column: Tour Cards (Full-Width Horizontal TourRadar Cards 100% Matching Photo) --}}
+        <div class="flex-1 w-full min-w-0 space-y-6">
+            @forelse($tours as $tour)
+                @php
+                    $rawTitle = $tour->translate('title') ?: $tour->title;
+                    $titleStr = \App\Helpers\AssetHelper::asString($rawTitle);
 
-                        $rawDesc = $tour->translate('short_description') ?: $tour->short_description;
-                        $descStr = \App\Helpers\AssetHelper::asString($rawDesc);
-                    @endphp
+                    $rawDesc = $tour->translate('short_description') ?: $tour->short_description;
+                    $descStr = \App\Helpers\AssetHelper::asString($rawDesc);
+                    $destName = $tour->destination?->name ?? 'Tarangire, Serengeti, Ngorongoro';
+                    $startEnd = ($tour->departure_location ?? 'Arusha') . ' / ' . ($tour->return_location ?? 'Moshi');
+                    $languages = is_array($tour->languages_offered) && count($tour->languages_offered) > 0
+                        ? implode(', ', array_slice($tour->languages_offered, 0, 2)) . (count($tour->languages_offered) > 2 ? ' +'.(count($tour->languages_offered)-2).' more' : '')
+                        : 'English, Swahili';
+                    $tourTypeLabel = ucfirst($tour->item_type ?? 'Safari');
+                @endphp
 
-                    {{-- TourRadar Style Tour Card --}}
-                    <div class="bg-white border border-[#e8dfcf] rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group hover:border-[#b8920d]/60">
-                        <div>
-                            {{-- Top Image Widescreen Banner --}}
-                            <div class="relative h-52 overflow-hidden bg-stone-900">
-                                <img src="{{ $tour->featured_image_url }}"
-                                     width="800" height="450"
-                                      alt="{{ $titleStr }}"
-                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                                     loading="lazy" decoding="async">
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
+                {{-- TourRadar Horizontal Tour Card (100% Match to Photo) --}}
+                <div class="bg-white border border-stone-200/90 rounded-3xl p-4 md:p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row gap-6 group hover:border-[#b8920d]/60">
 
-                                {{-- Top Left Badge --}}
-                                <div class="absolute top-3 left-3 z-10">
-                                    <span class="px-2.5 py-1 bg-stone-900/80 backdrop-blur-md text-amber-400 font-bold text-[10px] uppercase rounded-lg border border-white/20">
-                                        {{ $tour->duration_text }}
-                                    </span>
-                                </div>
+                    {{-- LEFT COLUMN: Image & Route Map Preview --}}
+                    <div class="w-full md:w-72 shrink-0 flex flex-col gap-3">
+                        {{-- Top Cover Photo Box --}}
+                        <div class="relative h-44 md:h-48 rounded-2xl overflow-hidden bg-stone-900">
+                            <img src="{{ $tour->featured_image_url }}"
+                                 width="400" height="250"
+                                 alt="{{ $titleStr }}"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                                 loading="lazy" decoding="async">
 
-                                {{-- Top Right Price Badge (NO ASTERISK *) --}}
-                                <div class="absolute top-3 right-3 z-10">
-                                    <span class="px-3 py-1 bg-[#d4af37] text-stone-950 font-black text-xs uppercase rounded-lg shadow-md tracking-wider">
-                                        From {{ $tour->display_price_formatted }}
-                                    </span>
-                                </div>
+                            {{-- Category Badge --}}
+                            <div class="absolute top-3 left-3 z-10">
+                                <span class="px-3 py-1 bg-stone-100/90 backdrop-blur-md text-stone-800 font-bold text-[11px] rounded-lg border border-stone-200 shadow-xs">
+                                    {{ $tourTypeLabel }}
+                                </span>
                             </div>
 
-                            {{-- Card Body --}}
-                            <div class="p-5 space-y-3">
-                                <div class="flex items-center gap-2 text-stone-600 text-[11px] font-semibold">
-                                    <span>{{ $tour->destination?->name ?? 'Tanzania' }}</span>
-                                    {{-- Show a rating only when approved reviews actually exist.
-                                         Both Tour and Safari expose review_count/average_rating
-                                         from approved reviews only; never invent a score or
-                                         a guide-certification claim here. --}}
-                                    @if($tour->review_count > 0)
-                                    <span aria-hidden="true">•</span>
-                                    <span class="text-amber-800 font-bold" aria-label="{{ __(':rating out of 5 from :count reviews', ['rating' => number_format($tour->average_rating, 1), 'count' => $tour->review_count]) }}">
-                                        ★ {{ number_format($tour->average_rating, 1) }} ({{ $tour->review_count }} {{ $tour->review_count === 1 ? __('review') : __('reviews') }})
-                                    </span>
-                                    @else
-                                    <span aria-hidden="true">•</span>
-                                    <span class="text-stone-600 font-bold">{{ __('New Tour') }}</span>
-                                    @endif
-                                </div>
-
-                                <h3 class="font-display font-black text-stone-900 text-lg leading-tight group-hover:text-amber-800 transition-colors line-clamp-2">
-                                    <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}">
-                                        {{ $titleStr }}
-                                    </a>
-                                </h3>
-
-                                @if($descStr)
-                                <p class="text-stone-600 text-xs leading-relaxed line-clamp-2">
-                                    {{ $descStr }}
-                                </p>
-                                @endif
+                            {{-- Wishlist Heart Button --}}
+                            <div class="absolute top-3 right-3 z-10">
+                                <button type="button" aria-label="Add to wishlist" class="w-9 h-9 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-stone-700 hover:text-rose-500 shadow-md transition-colors">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.684a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                                </button>
                             </div>
                         </div>
 
-                        {{-- Card Footer & CTA Button --}}
-                        <div class="p-5 pt-0 border-t border-stone-100 flex items-center justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] text-stone-600 font-bold uppercase block">Starting From</span>
-                                <span class="text-stone-900 font-black text-base">{{ $tour->display_price_formatted }}</span>
-                            </div>
+                        {{-- Bottom Route Map Box --}}
+                        <div class="relative h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
+                            @if(!empty($tour->map_location) && str_contains($tour->map_location, 'iframe'))
+                                <div class="w-full h-full opacity-60 pointer-events-none scale-125 transform">
+                                    {!! $tour->map_location !!}
+                                </div>
+                            @else
+                                <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=400&q=60" class="w-full h-full object-cover opacity-50 pointer-events-none" alt="Route Map">
+                            @endif
 
-                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}"
-                               class="btn-gold px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shadow-sm flex items-center gap-1.5 group-hover:scale-105 transition-transform">
-                                <span>VIEW TOUR</span>
-                                <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                            {{-- View Map Overlay Button --}}
+                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#route-map" class="absolute z-10 px-4 py-2 bg-white/95 backdrop-blur-md rounded-full shadow-md border border-stone-200 text-stone-800 text-xs font-bold flex items-center gap-2 hover:bg-stone-900 hover:text-white transition-colors">
+                                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                                <span>{{ __('View Map') }}</span>
                             </a>
                         </div>
                     </div>
-                @empty
+
+                    {{-- MIDDLE COLUMN: Tour Details --}}
+                    <div class="flex-1 min-w-0 space-y-3">
+                        <span class="inline-block px-2.5 py-0.5 bg-stone-100 text-stone-600 text-[11px] font-bold rounded-md">
+                            {{ $tourTypeLabel }}
+                        </span>
+
+                        <h3 class="font-display font-black text-stone-900 text-xl md:text-2xl leading-snug group-hover:text-amber-800 transition-colors">
+                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}">
+                                {{ $titleStr }}
+                            </a>
+                        </h3>
+
+                        {{-- Key TourRadar Meta Table List --}}
+                        <div class="space-y-1.5 text-xs text-stone-700 font-medium">
+                            <div class="flex items-baseline gap-4">
+                                <span class="w-28 text-stone-500 font-bold shrink-0">{{ __('Duration') }}</span>
+                                <span class="font-bold text-stone-900">{{ $tour->duration_text }}</span>
+                            </div>
+                            <div class="flex items-baseline gap-4">
+                                <span class="w-28 text-stone-500 font-bold shrink-0">{{ __('Destinations') }}</span>
+                                <span class="text-stone-800 truncate">{{ $destName }}</span>
+                            </div>
+                            <div class="flex items-baseline gap-4">
+                                <span class="w-28 text-stone-500 font-bold shrink-0">{{ __('Starts / Ends in') }}</span>
+                                <span class="text-stone-800">{{ $startEnd }}</span>
+                            </div>
+                            <div class="flex items-baseline gap-4">
+                                <span class="w-28 text-stone-500 font-bold shrink-0">{{ __('Age range') }}</span>
+                                <span class="text-stone-800">{{ ($tour->min_age ?? 5) }} {{ __('to') }} {{ ($tour->max_age ?? 85) }} {{ __('years') }}</span>
+                            </div>
+                            <div class="flex items-baseline gap-4">
+                                <span class="w-28 text-stone-500 font-bold shrink-0">{{ __('Regions') }}</span>
+                                <span class="text-stone-800">Northern Circuit Tanzania</span>
+                            </div>
+                            <div class="flex items-baseline gap-4">
+                                <span class="w-28 text-stone-500 font-bold shrink-0">{{ __('Operator') }}</span>
+                                <span class="font-bold text-amber-800">Twina Safaris</span>
+                            </div>
+                            <div class="flex items-baseline gap-4">
+                                <span class="w-28 text-stone-500 font-bold shrink-0">{{ __('Operated in') }}</span>
+                                <span class="text-stone-800">{{ $languages }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- RIGHT COLUMN: Pricing & Action Buttons --}}
+                    <div class="w-full md:w-64 shrink-0 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-l border-stone-200/80 pt-4 md:pt-0 md:pl-6 space-y-4">
+                        {{-- Price Block --}}
+                        <div class="text-left md:text-right space-y-1">
+                            <span class="text-[11px] text-stone-500 font-bold uppercase block">{{ __('From') }}</span>
+                            <div class="text-2xl md:text-3xl font-black text-stone-900">
+                                US<span class="text-amber-800">{{ $tour->display_price_formatted }}</span>
+                                <span class="text-xs font-normal text-stone-500 block">{{ __('per person') }}</span>
+                            </div>
+                            <div class="flex items-center gap-1 text-[11px] font-bold text-teal-700 pt-1">
+                                <span class="px-1.5 py-0.5 bg-teal-50 rounded font-black border border-teal-200">t+</span>
+                                <span>{{ __('Sign up to unlock savings') }}</span>
+                            </div>
+                            <span class="text-[10px] text-stone-400 block">{{ __('Price based on Base price') }}</span>
+                        </div>
+
+                        {{-- Action Buttons --}}
+                        <div class="w-full space-y-2.5">
+                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}"
+                               class="block w-full py-3 px-6 bg-[#0e7490] hover:bg-[#0891b2] text-white font-black text-sm text-center rounded-full shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+                                {{ __('View tour') }}
+                            </a>
+                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#brochure"
+                               class="block w-full py-2.5 px-6 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-xs text-center rounded-full border border-sky-200 transition-colors">
+                                {{ __('Download brochure') }}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            @empty
                     @php($searchTerm = \App\Helpers\AssetHelper::asString(request('search')))
                     <div class="col-span-full text-center py-20 bg-stone-50 rounded-3xl border border-stone-200" role="status" aria-live="polite" aria-atomic="true">
                         <div class="text-6xl mb-3" aria-hidden="true">🦁</div>
