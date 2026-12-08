@@ -217,13 +217,13 @@
                     $tourTypeLabel = ucfirst($tour->item_type ?? 'Safari');
                 @endphp
 
-                {{-- TourRadar Horizontal Tour Card (100% Match to Photo) --}}
-                <div class="bg-white border border-stone-200/90 rounded-3xl p-4 md:p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row gap-6 group hover:border-[#b8920d]/60">
+                {{-- TourRadar Horizontal Tour Card (100% Wide & Balanced Layout) --}}
+                <div class="bg-white border border-stone-200/90 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col lg:flex-row gap-6 group hover:border-[#b8920d]/60 items-start">
 
-                    {{-- LEFT COLUMN: Image & Route Map Preview --}}
-                    <div class="w-full md:w-72 shrink-0 flex flex-col gap-3">
+                    {{-- LEFT COLUMN: Image & Route Map Preview (Fixed 240px Width) --}}
+                    <div class="w-full sm:w-64 lg:w-56 xl:w-64 shrink-0 flex flex-col gap-3">
                         {{-- Top Cover Photo Box --}}
-                        <div class="relative h-44 md:h-48 rounded-2xl overflow-hidden bg-stone-900">
+                        <div class="relative h-44 sm:h-48 xl:h-44 w-full rounded-2xl overflow-hidden bg-stone-900 shrink-0">
                             <img src="{{ $tour->featured_image_url }}"
                                  width="400" height="250"
                                  alt="{{ $titleStr }}"
@@ -239,14 +239,14 @@
 
                             {{-- Wishlist Heart Button --}}
                             <div class="absolute top-3 right-3 z-10">
-                                <button type="button" aria-label="Add to wishlist" class="w-9 h-9 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-stone-700 hover:text-rose-500 shadow-md transition-colors">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.684a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                                <button type="button" aria-label="Add to wishlist" class="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-stone-700 hover:text-rose-500 shadow-md transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.684a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                                 </button>
                             </div>
                         </div>
 
                         {{-- Bottom Route Map Box --}}
-                        <div class="relative h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
+                        <div class="relative h-20 w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
                             @if(!empty($tour->map_location) && str_contains($tour->map_location, 'iframe'))
                                 <div class="w-full h-full opacity-60 pointer-events-none scale-125 transform">
                                     {!! $tour->map_location !!}
@@ -256,20 +256,22 @@
                             @endif
 
                             {{-- View Map Overlay Button --}}
-                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#route-map" class="absolute z-10 px-4 py-2 bg-white/95 backdrop-blur-md rounded-full shadow-md border border-stone-200 text-stone-800 text-xs font-bold flex items-center gap-2 hover:bg-stone-900 hover:text-white transition-colors">
-                                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#route-map" class="absolute z-10 px-3 py-1.5 bg-white/95 backdrop-blur-md rounded-full shadow-md border border-stone-200 text-stone-800 text-[11px] font-bold flex items-center gap-1.5 hover:bg-stone-900 hover:text-white transition-colors">
+                                <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
                                 <span>{{ __('View Map') }}</span>
                             </a>
                         </div>
                     </div>
 
-                    {{-- MIDDLE COLUMN: Tour Details --}}
-                    <div class="flex-1 min-w-0 space-y-3">
-                        <span class="inline-block px-2.5 py-0.5 bg-stone-100 text-stone-600 text-[11px] font-bold rounded-md">
-                            {{ $tourTypeLabel }}
-                        </span>
+                    {{-- MIDDLE COLUMN: Tour Details (Stretches Full Width Horizontally Across Screen) --}}
+                    <div class="flex-1 min-w-0 space-y-3 w-full">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-block px-2.5 py-0.5 bg-stone-100 text-stone-600 text-[11px] font-bold rounded-md">
+                                {{ $tourTypeLabel }}
+                            </span>
+                        </div>
 
-                        <h3 class="font-display font-black text-stone-900 text-xl md:text-2xl leading-snug group-hover:text-amber-800 transition-colors">
+                        <h3 class="font-display font-black text-stone-900 text-xl lg:text-2xl leading-snug group-hover:text-amber-800 transition-colors">
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}">
                                 {{ $titleStr }}
                             </a>
@@ -309,15 +311,34 @@
                     </div>
 
                     {{-- RIGHT COLUMN: Pricing & Action Buttons --}}
-                    <div class="w-full md:w-64 shrink-0 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-l border-stone-200/80 pt-4 md:pt-0 md:pl-6 space-y-4">
+                    <div class="w-full lg:w-56 shrink-0 flex flex-col justify-between items-start lg:items-end border-t lg:border-t-0 lg:border-l border-stone-200/80 pt-4 lg:pt-0 lg:pl-6 space-y-4 text-left lg:text-right">
                         {{-- Price Block --}}
-                        <div class="text-left md:text-right space-y-1">
+                        <div class="text-left lg:text-right space-y-1 w-full">
                             <span class="text-[11px] text-stone-500 font-bold uppercase block">{{ __('From') }}</span>
                             <div class="text-2xl md:text-3xl font-black text-stone-900">
                                 US<span class="text-amber-800">{{ $tour->display_price_formatted }}</span>
                                 <span class="text-xs font-normal text-stone-500 block">{{ __('per person') }}</span>
                             </div>
-                            <div class="flex items-center gap-1 text-[11px] font-bold text-teal-700 pt-1">
+                            <div class="flex items-center justify-start lg:justify-end gap-1 text-[11px] font-bold text-teal-700 pt-1">
+                                <span class="px-1.5 py-0.5 bg-teal-50 rounded font-black border border-teal-200">t+</span>
+                                <span>{{ __('Sign up to unlock savings') }}</span>
+                            </div>
+                            <span class="text-[10px] text-stone-400 block">{{ __('Price based on Base price') }}</span>
+                        </div>
+
+                        {{-- Action Buttons --}}
+                        <div class="w-full space-y-2.5">
+                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}"
+                               class="block w-full py-3 px-6 bg-[#0e7490] hover:bg-[#0891b2] text-white font-black text-sm text-center rounded-full shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+                                {{ __('View tour') }}
+                            </a>
+                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#brochure"
+                               class="block w-full py-2.5 px-6 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-xs text-center rounded-full border border-sky-200 transition-colors">
+                                {{ __('Download brochure') }}
+                            </a>
+                        </div>
+                    </div>
+                </div>
                                 <span class="px-1.5 py-0.5 bg-teal-50 rounded font-black border border-teal-200">t+</span>
                                 <span>{{ __('Sign up to unlock savings') }}</span>
                             </div>
