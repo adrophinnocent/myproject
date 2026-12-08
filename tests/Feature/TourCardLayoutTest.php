@@ -42,8 +42,8 @@ class TourCardLayoutTest extends TestCase
         $response->assertSee('tour-card-pricing');
         $response->assertSee('Marvelous 5-days Serengeti National Park To Ngorongoro Crater');
         $response->assertSee('$1,000');
-        $response->assertSee('View Tour');
-        $response->assertSee('Download Brochure');
+        $response->assertSee('View tour');
+        $response->assertSee('Download brochure');
         $response->assertDontSee('Sign up to unlock savings');
     }
 }

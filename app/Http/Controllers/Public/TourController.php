@@ -82,9 +82,13 @@ class TourController extends Controller
                     }
                 }
 
-                $categoryParam = $request->category ?? $request->tour_type;
-                if ($categoryParam) {
-                    if (is_numeric($categoryParam)) {
+                $categoryParam = $request->category ?? $request->tour_type ?? $request->type;
+                if (! empty($categoryParam)) {
+                    if (is_array($categoryParam)) {
+                        $query->whereHas('category', function ($q) use ($categoryParam) {
+                            $q->whereIn('slug', $categoryParam)->orWhereIn('id', array_filter($categoryParam, 'is_numeric'));
+                        });
+                    } elseif (is_numeric($categoryParam)) {
                         $query->where('category_id', $categoryParam);
                     } else {
                         $query->whereHas('category', function ($q) use ($categoryParam) {
