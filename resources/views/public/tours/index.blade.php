@@ -172,19 +172,19 @@
                     <a href="{{ route('tours.index') }}" class="text-xs font-bold text-amber-800 hover:underline inline-flex items-center min-h-[44px]">{{ __('Clear All') }}</a>
                 </div>
 
-                <form method="GET" action="{{ route('tours.index') }}" id="filter-form" class="space-y-4 text-xs sm:text-sm">
+                <form method="GET" action="{{ route('tours.index') }}" id="filter-form" class="filter-form-grid">
 
-                    {{-- 1. Search --}}
-                    <div>
-                        <label for="tour-search" class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Search') }}</label>
+                    {{-- 1. Search (Full Width) --}}
+                    <div class="col-span-2">
+                        <label for="tour-search" class="filter-label">{{ __('Search') }}</label>
                         <input id="tour-search" type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search tours...') }}"
-                               class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
+                               class="filter-input">
                     </div>
 
-                    {{-- 2. Tour Type (Multiple Selection Checkboxes) --}}
-                    <div>
-                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Tour Type') }}</label>
-                        <div class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                    {{-- 2. Tour Type (Full Width Checkboxes) --}}
+                    <div class="col-span-2">
+                        <label class="filter-label">{{ __('Tour Type') }}</label>
+                        <div class="space-y-1 max-h-48 overflow-y-auto pr-1 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
                             @php
                                 $selectedTypes = (array) request('type', []);
                                 $activeCatParam = request('category') ?? request('tour_type');
@@ -193,21 +193,21 @@
                                 @php
                                     $isChecked = in_array($key, $selectedTypes, true) || $activeCatParam == $key;
                                 @endphp
-                                <label class="flex items-center gap-2 cursor-pointer group py-1">
+                                <label class="flex items-center gap-2 cursor-pointer group py-0.5">
                                     <input type="checkbox" name="type[]" value="{{ $key }}"
                                            {{ $isChecked ? 'checked' : '' }}
-                                           onchange="this.form.submit()" class="rounded text-amber-600 focus:ring-amber-500 w-4 h-4 border-stone-300">
-                                    <span class="text-stone-700 font-medium text-xs sm:text-sm group-hover:text-amber-800 transition-colors">{{ __($label) }}</span>
+                                           onchange="this.form.submit()" class="rounded text-amber-600 focus:ring-amber-500 w-3.5 h-3.5 border-stone-300">
+                                    <span class="text-stone-700 font-medium text-xs group-hover:text-amber-800 transition-colors">{{ __($label) }}</span>
                                 </label>
                             @endforeach
                         </div>
                     </div>
 
-                    {{-- 3. Destination --}}
-                    <div>
-                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Destination') }}</label>
+                    {{-- 3. Destination (Half Width / Full on Mobile) --}}
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="filter-label">{{ __('Destination') }}</label>
                         <select name="destination" aria-label="{{ __('Filter by destination') }}" onchange="this.form.submit()"
-                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
+                                class="filter-input">
                             <option value="">{{ __('All Destinations') }}</option>
                             @foreach($destinations as $dest)
                             <option value="{{ $dest->id }}" {{ (request('destination') == $dest->id || request('tour_type') == $dest->slug) ? 'selected' : '' }}>
@@ -217,11 +217,11 @@
                         </select>
                     </div>
 
-                    {{-- 4. Duration --}}
-                    <div>
-                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Duration') }}</label>
+                    {{-- 4. Duration (Half Width / Full on Mobile) --}}
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="filter-label">{{ __('Duration') }}</label>
                         <select name="duration" aria-label="{{ __('Filter by duration') }}" onchange="this.form.submit()"
-                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
+                                class="filter-input">
                             <option value="">{{ __('Any Duration') }}</option>
                             @foreach(['1-3'=>'1-3 Days','4-7'=>'4-7 Days','8-14'=>'8-14 Days','15+'=>'15+ Days'] as $val=>$label)
                             <option value="{{ $val }}" {{ request('duration') === $val ? 'selected' : '' }}>{{ __($label) }}</option>
@@ -229,11 +229,11 @@
                         </select>
                     </div>
 
-                    {{-- 5. Difficulty --}}
-                    <div>
-                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Difficulty') }}</label>
+                    {{-- 5. Difficulty (Half Width / Full on Mobile) --}}
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="filter-label">{{ __('Difficulty') }}</label>
                         <select name="difficulty" aria-label="{{ __('Filter by difficulty') }}" onchange="this.form.submit()"
-                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
+                                class="filter-input">
                             <option value="">{{ __('Any Level') }}</option>
                             <option value="easy" {{ request('difficulty')==='easy'?'selected':'' }}>{{ __('Easy') }}</option>
                             <option value="moderate" {{ request('difficulty')==='moderate'?'selected':'' }}>{{ __('Moderate') }}</option>
@@ -241,11 +241,11 @@
                         </select>
                     </div>
 
-                    {{-- 6. Sort By --}}
-                    <div>
-                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Sort By') }}</label>
+                    {{-- 6. Sort By (Half Width / Full on Mobile) --}}
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="filter-label">{{ __('Sort By') }}</label>
                         <select name="sort" aria-label="{{ __('Sort tours') }}" onchange="this.form.submit()"
-                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
+                                class="filter-input">
                             <option value="featured" {{ request('sort','featured')==='featured'?'selected':'' }}>{{ __('Featured First') }}</option>
                             <option value="price_asc" {{ request('sort')==='price_asc'?'selected':'' }}>{{ __('Price: Low to High') }}</option>
                             <option value="price_desc" {{ request('sort')==='price_desc'?'selected':'' }}>{{ __('Price: High to Low') }}</option>
@@ -254,9 +254,11 @@
                         </select>
                     </div>
 
-                    <button type="submit" class="w-full min-h-[44px] py-3 bg-[#08221a] hover:bg-[#05140f] text-white font-bold text-xs uppercase tracking-wider rounded-2xl shadow-xs transition-all">
-                        {{ __('Apply Filters') }}
-                    </button>
+                    <div class="col-span-2 pt-1">
+                        <button type="submit" class="w-full min-h-[44px] py-2.5 bg-[#08221a] hover:bg-[#05140f] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-xs transition-all">
+                            {{ __('Apply Filters') }}
+                        </button>
+                    </div>
                 </form>
             </div>
         </aside>
@@ -266,6 +268,45 @@
 
             {{-- Responsive Card CSS Grid matching developer brief with clean legible fonts and spacing --}}
             <style>
+                .filter-form-grid {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 8px 12px;
+                }
+
+                @media (max-width: 640px) {
+                    .filter-form-grid {
+                        grid-template-columns: 1fr;
+                        gap: 8px;
+                    }
+                }
+
+                .filter-label {
+                    display: block;
+                    font-size: 11px;
+                    font-weight: 700;
+                    color: #1e293b;
+                    margin-bottom: 3px;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                }
+
+                .filter-input {
+                    width: 100%;
+                    border-radius: 8px;
+                    padding: 9px 10px;
+                    font-size: 12px;
+                    font-weight: 600;
+                    background-color: #f8fafc;
+                    border: 1px solid #cbd5e1;
+                    color: #0f172a;
+                    outline: none;
+                }
+
+                .filter-input:focus {
+                    border-color: #d97706;
+                }
+
                 .tour-card-item {
                     display: grid;
                     grid-template-columns: 190px minmax(0, 1fr) 180px;
@@ -575,9 +616,12 @@
                             <span class="text-stone-800">Northern Circuit Tanzania</span>
 
                             <span class="text-stone-500 font-bold">{{ __('Operator') }}</span>
-                            <span class="font-bold text-amber-800 flex items-center gap-1.5">
+                            <span class="font-bold text-stone-900 flex items-center gap-1.5">
                                 <span>Twina Safaris</span>
-                                <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] uppercase tracking-wider font-extrabold">Verified</span>
+                                <span class="px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-700 text-[10px] uppercase font-extrabold flex items-center gap-1">
+                                    <svg class="w-3 h-3 text-stone-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                    Platinum
+                                </span>
                             </span>
 
                             <span class="text-stone-500 font-bold">{{ __('Operated in') }}</span>
@@ -596,15 +640,15 @@
                             <span class="text-xs text-stone-500 block pt-1 font-medium">{{ __('Price based on Base price') }}</span>
                         </div>
 
-                        {{-- Action Buttons (View Tour with Warm Safari Gold background & Download Brochure) --}}
+                        {{-- Action Buttons (View Tour in Teal/Cyan & Download Brochure in Light Blue Pill) --}}
                         <div class="w-full flex flex-col gap-2.5 pt-4">
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}"
-                               class="w-full min-h-[44px] inline-flex items-center justify-center py-3 px-5 bg-[#c89e24] hover:bg-[#b0881e] text-[#1a1209] font-black text-xs text-center rounded-full shadow-md hover:shadow-lg transition-all tracking-wider uppercase border border-[#b38b1f]">
-                                {{ __('View Tour') }}
+                               class="w-full min-h-[44px] inline-flex items-center justify-center py-3 px-5 bg-[#0e7490] hover:bg-[#085d75] text-white font-bold text-xs text-center rounded-full shadow-md hover:shadow-lg transition-all tracking-wider uppercase">
+                                {{ __('View tour') }}
                             </a>
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#brochure"
-                               class="w-full min-h-[44px] inline-flex items-center justify-center py-2.5 px-4 bg-[#fefce8] hover:bg-[#fef9c3] text-[#7a5c10] font-bold text-xs text-center rounded-full border border-[#fde047] shadow-2xs transition-colors">
-                                {{ __('Download Brochure') }}
+                               class="w-full min-h-[44px] inline-flex items-center justify-center py-2.5 px-4 bg-[#e0f2fe] hover:bg-[#bae6fd] text-[#0369a1] font-bold text-xs text-center rounded-full transition-colors">
+                                {{ __('Download brochure') }}
                             </a>
                         </div>
                     </div>
