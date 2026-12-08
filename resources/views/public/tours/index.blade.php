@@ -91,7 +91,7 @@
         </nav>
         <span class="text-gold-400 text-sm uppercase tracking-widest font-semibold">{{ __('Explore Africa') }}</span>
         <h1 class="font-display text-4xl md:text-6xl text-white font-bold mt-3">{{ __('Tanzania Safari Packages & Prices') }}</h1>
-        <p class="text-gray-300 max-w-2xl mx-auto mt-4">
+        <p class="text-gray-300 max-w-2xl mx-auto mt-4 text-sm md:text-base">
             {{ __('Compare routes, durations and inclusions for Serengeti, Ngorongoro, Tarangire and Kilimanjaro journeys, then ask for a tailored itinerary.') }}
         </p>
     </div>
@@ -105,16 +105,16 @@
         </p>
         <div class="grid sm:grid-cols-3 gap-4 text-xs md:text-sm">
             <a href="{{ route('guides.safari-cost') }}" class="p-4 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#b8920d] transition-colors">
-                <h3 class="font-bold text-stone-900 mb-1">{{ __('Understand safari costs') }}</h3>
-                <p class="text-stone-600 text-xs">{{ __('See what drives price by season, group size, park fees and accommodation.') }}</p>
+                <h3 class="font-bold text-stone-900 mb-1 text-sm md:text-base">{{ __('Understand safari costs') }}</h3>
+                <p class="text-stone-600 text-xs md:text-sm">{{ __('See what drives price by season, group size, park fees and accommodation.') }}</p>
             </a>
             <a href="{{ route('guides.best-time') }}" class="p-4 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#b8920d] transition-colors">
-                <h3 class="font-bold text-stone-900 mb-1">{{ __('Pick the right season') }}</h3>
-                <p class="text-stone-600 text-xs">{{ __('Compare dry season, calving season, migration timing and green-season value.') }}</p>
+                <h3 class="font-bold text-stone-900 mb-1 text-sm md:text-base">{{ __('Pick the right season') }}</h3>
+                <p class="text-stone-600 text-xs md:text-sm">{{ __('Compare dry season, calving season, migration timing and green-season value.') }}</p>
             </a>
             <a href="{{ route('custom-safari.create') }}" class="p-4 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#b8920d] transition-colors">
-                <h3 class="font-bold text-stone-900 mb-1">{{ __('Build your own itinerary') }}</h3>
-                <p class="text-stone-600 text-xs">{{ __('Tell us your dates, parks, pace and budget for a tailor-made plan.') }}</p>
+                <h3 class="font-bold text-stone-900 mb-1 text-sm md:text-base">{{ __('Build your own itinerary') }}</h3>
+                <p class="text-stone-600 text-xs md:text-sm">{{ __('Tell us your dates, parks, pace and budget for a tailor-made plan.') }}</p>
             </a>
         </div>
     </div>
@@ -136,7 +136,7 @@
     {{-- 2-Column Layout: Filter Sidebar (Left) + Tour Cards Grid (Right) --}}
     <div class="flex flex-col lg:flex-row gap-6 items-start">
 
-        {{-- Left Column: Filter Sidebar (Sticky on Desktop) --}}
+        {{-- Left Column: Filter Sidebar --}}
         <aside class="w-full lg:w-72 shrink-0" :class="mobileFilterOpen ? 'block' : 'hidden lg:block'">
             <div class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-5 sticky top-24 space-y-5">
                 {{-- Heading with Clear All --}}
@@ -148,19 +148,19 @@
                     <a href="{{ route('tours.index') }}" class="text-xs font-bold text-amber-800 hover:underline inline-flex items-center min-h-[44px]">{{ __('Clear All') }}</a>
                 </div>
 
-                <form method="GET" action="{{ route('tours.index') }}" id="filter-form" class="space-y-4 text-xs">
+                <form method="GET" action="{{ route('tours.index') }}" id="filter-form" class="space-y-4 text-xs sm:text-sm">
 
                     {{-- 1. Search --}}
                     <div>
-                        <label for="tour-search" class="block font-bold text-stone-700 uppercase tracking-wider mb-1.5 text-[11px]">{{ __('Search') }}</label>
+                        <label for="tour-search" class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Search') }}</label>
                         <input id="tour-search" type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search tours...') }}"
-                               class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs">
+                               class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
                     </div>
 
                     {{-- 2. Tour Type (Multiple Selection Checkboxes) --}}
                     <div>
-                        <label class="block font-bold text-stone-700 uppercase tracking-wider mb-1.5 text-[11px]">{{ __('Tour Type') }}</label>
-                        <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Tour Type') }}</label>
+                        <div class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
                             @php
                                 $selectedTypes = (array) request('type', []);
                                 $activeCatParam = request('category') ?? request('tour_type');
@@ -169,11 +169,11 @@
                                 @php
                                     $isChecked = in_array($key, $selectedTypes, true) || $activeCatParam == $key;
                                 @endphp
-                                <label class="flex items-center gap-2 cursor-pointer group py-0.5">
+                                <label class="flex items-center gap-2 cursor-pointer group py-1">
                                     <input type="checkbox" name="type[]" value="{{ $key }}"
                                            {{ $isChecked ? 'checked' : '' }}
                                            onchange="this.form.submit()" class="rounded text-amber-600 focus:ring-amber-500 w-4 h-4 border-stone-300">
-                                    <span class="text-stone-700 font-medium text-xs group-hover:text-amber-800 transition-colors">{{ __($label) }}</span>
+                                    <span class="text-stone-700 font-medium text-xs sm:text-sm group-hover:text-amber-800 transition-colors">{{ __($label) }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -181,9 +181,9 @@
 
                     {{-- 3. Destination --}}
                     <div>
-                        <label class="block font-bold text-stone-700 uppercase tracking-wider mb-1.5 text-[11px]">{{ __('Destination') }}</label>
+                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Destination') }}</label>
                         <select name="destination" aria-label="{{ __('Filter by destination') }}" onchange="this.form.submit()"
-                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs">
+                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
                             <option value="">{{ __('All Destinations') }}</option>
                             @foreach($destinations as $dest)
                             <option value="{{ $dest->id }}" {{ (request('destination') == $dest->id || request('tour_type') == $dest->slug) ? 'selected' : '' }}>
@@ -195,9 +195,9 @@
 
                     {{-- 4. Duration --}}
                     <div>
-                        <label class="block font-bold text-stone-700 uppercase tracking-wider mb-1.5 text-[11px]">{{ __('Duration') }}</label>
+                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Duration') }}</label>
                         <select name="duration" aria-label="{{ __('Filter by duration') }}" onchange="this.form.submit()"
-                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs">
+                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
                             <option value="">{{ __('Any Duration') }}</option>
                             @foreach(['1-3'=>'1-3 Days','4-7'=>'4-7 Days','8-14'=>'8-14 Days','15+'=>'15+ Days'] as $val=>$label)
                             <option value="{{ $val }}" {{ request('duration') === $val ? 'selected' : '' }}>{{ __($label) }}</option>
@@ -207,9 +207,9 @@
 
                     {{-- 5. Difficulty --}}
                     <div>
-                        <label class="block font-bold text-stone-700 uppercase tracking-wider mb-1.5 text-[11px]">{{ __('Difficulty') }}</label>
+                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Difficulty') }}</label>
                         <select name="difficulty" aria-label="{{ __('Filter by difficulty') }}" onchange="this.form.submit()"
-                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs">
+                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
                             <option value="">{{ __('Any Level') }}</option>
                             <option value="easy" {{ request('difficulty')==='easy'?'selected':'' }}>{{ __('Easy') }}</option>
                             <option value="moderate" {{ request('difficulty')==='moderate'?'selected':'' }}>{{ __('Moderate') }}</option>
@@ -219,9 +219,9 @@
 
                     {{-- 6. Sort By --}}
                     <div>
-                        <label class="block font-bold text-stone-700 uppercase tracking-wider mb-1.5 text-[11px]">{{ __('Sort By') }}</label>
+                        <label class="block font-bold text-stone-800 uppercase tracking-wider mb-1.5 text-xs">{{ __('Sort By') }}</label>
                         <select name="sort" aria-label="{{ __('Sort tours') }}" onchange="this.form.submit()"
-                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs">
+                                class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 font-semibold text-stone-800 focus:outline-none focus:border-amber-500 text-xs sm:text-sm">
                             <option value="featured" {{ request('sort','featured')==='featured'?'selected':'' }}>{{ __('Featured First') }}</option>
                             <option value="price_asc" {{ request('sort')==='price_asc'?'selected':'' }}>{{ __('Price: Low to High') }}</option>
                             <option value="price_desc" {{ request('sort')==='price_desc'?'selected':'' }}>{{ __('Price: High to Low') }}</option>
@@ -238,16 +238,16 @@
         </aside>
 
         {{-- Right Column: Tour Cards --}}
-        <div class="flex-1 w-full min-w-0 space-y-4">
+        <div class="flex-1 w-full min-w-0 space-y-5">
 
-            {{-- Custom CSS for responsive card layout matching developer brief --}}
+            {{-- Responsive Card CSS Grid matching developer brief with clean legible fonts and spacing --}}
             <style>
                 .tour-card-item {
                     display: grid;
-                    grid-template-columns: 180px minmax(0, 1fr) 170px;
-                    gap: 18px;
+                    grid-template-columns: 190px minmax(0, 1fr) 180px;
+                    gap: 20px;
                     align-items: start;
-                    padding: 16px;
+                    padding: 20px;
                     width: 100%;
                     min-width: 0;
                     background-color: #ffffff;
@@ -265,34 +265,34 @@
                 .tour-card-media {
                     display: flex;
                     flex-direction: column;
-                    gap: 8px;
-                    width: 180px;
-                    min-width: 180px;
-                    max-width: 180px;
+                    gap: 10px;
+                    width: 190px;
+                    min-width: 190px;
+                    max-width: 190px;
                 }
 
                 .tour-card-photo-wrap {
                     position: relative;
-                    width: 180px;
-                    height: 135px;
-                    border-radius: 16px;
+                    width: 190px;
+                    height: 140px;
+                    border-radius: 18px;
                     overflow: hidden;
                     background-color: #0f172a;
                     flex-shrink: 0;
                 }
 
                 .tour-card-photo {
-                    width: 180px;
-                    height: 135px;
+                    width: 190px;
+                    height: 140px;
                     object-fit: cover;
                     display: block;
                 }
 
                 .tour-card-map-wrap {
                     position: relative;
-                    width: 180px;
-                    height: 92px;
-                    border-radius: 16px;
+                    width: 190px;
+                    height: 96px;
+                    border-radius: 18px;
                     overflow: hidden;
                     background-color: #f8fafc;
                     border: 1px solid #e2e8f0;
@@ -307,28 +307,28 @@
                     width: 100%;
                     display: flex;
                     flex-direction: column;
-                    gap: 6px;
+                    gap: 8px;
                 }
 
                 .tour-card-pricing {
-                    width: 170px;
-                    min-width: 170px;
-                    max-width: 170px;
+                    width: 180px;
+                    min-width: 180px;
+                    max-width: 180px;
                     display: flex;
                     flex-direction: column;
                     justify-content: space-between;
                     height: 100%;
-                    min-height: 220px;
+                    min-height: 230px;
                     text-align: right;
                     border-left: 1px solid #f1f5f9;
-                    padding-left: 14px;
+                    padding-left: 16px;
                 }
 
-                /* Tablet (md to lg): photo and map on left, details on right, price and buttons full-width row under them */
+                /* Tablet (md to lg) */
                 @media (min-width: 768px) and (max-width: 1023px) {
                     .tour-card-item {
-                        grid-template-columns: 180px minmax(0, 1fr);
-                        gap: 16px;
+                        grid-template-columns: 190px minmax(0, 1fr);
+                        gap: 18px;
                     }
 
                     .tour-card-pricing {
@@ -339,7 +339,7 @@
                         border-left: none;
                         border-top: 1px solid #f1f5f9;
                         padding-left: 0;
-                        padding-top: 14px;
+                        padding-top: 16px;
                         flex-direction: row;
                         align-items: center;
                         justify-content: space-between;
@@ -348,13 +348,13 @@
                     }
                 }
 
-                /* Phone (max-width: 767px): stacks in one column, photo and map side by side at top */
+                /* Phone (max-width: 767px) */
                 @media (max-width: 767px) {
                     .tour-card-item {
                         display: flex;
                         flex-direction: column;
-                        gap: 14px;
-                        padding: 14px;
+                        gap: 16px;
+                        padding: 16px;
                     }
 
                     .tour-card-media {
@@ -362,24 +362,24 @@
                         min-width: 0;
                         max-width: 100%;
                         flex-direction: row;
-                        gap: 10px;
+                        gap: 12px;
                     }
 
                     .tour-card-photo-wrap {
                         flex: 1;
                         width: 50%;
-                        height: 130px;
+                        height: 135px;
                     }
 
                     .tour-card-photo {
                         width: 100%;
-                        height: 130px;
+                        height: 135px;
                     }
 
                     .tour-card-map-wrap {
                         flex: 1;
                         width: 50%;
-                        height: 130px;
+                        height: 135px;
                     }
 
                     .tour-card-pricing {
@@ -389,7 +389,7 @@
                         border-left: none;
                         border-top: 1px solid #f1f5f9;
                         padding-left: 0;
-                        padding-top: 14px;
+                        padding-top: 16px;
                         text-align: left;
                         min-height: auto;
                     }
@@ -434,13 +434,13 @@
                         {{-- Photo with Wishlist Heart --}}
                         <div class="tour-card-photo-wrap">
                             <img src="{{ $tour->featured_image_url }}"
-                                 width="180" height="135"
+                                 width="190" height="140"
                                  alt="{{ $titleStr }}"
                                  class="tour-card-photo group-hover:scale-105 transition-transform duration-500 ease-out"
                                  loading="lazy" decoding="async">
 
                             {{-- Heart / Save Button --}}
-                            <button type="button" aria-label="Save tour" class="absolute top-2.5 right-2.5 z-10 w-7 h-7 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-stone-700 hover:text-rose-500 shadow-xs transition-colors">
+                            <button type="button" aria-label="Save tour" class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-stone-700 hover:text-rose-500 shadow-xs transition-colors">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.684a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                             </button>
                         </div>
@@ -452,12 +452,12 @@
                                     {!! $tour->map_location !!}
                                 </div>
                             @else
-                                <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=400&q=60" width="180" height="92" class="w-full h-full object-cover opacity-50 pointer-events-none" alt="Route Map" loading="lazy">
+                                <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=400&q=60" width="190" height="96" class="w-full h-full object-cover opacity-50 pointer-events-none" alt="Route Map" loading="lazy">
                             @endif
 
                             {{-- View Map Button --}}
-                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#route-map" class="absolute z-10 px-2.5 py-1 bg-white/95 backdrop-blur-md rounded-full shadow-xs border border-stone-200 text-stone-800 text-[10px] font-bold flex items-center gap-1 hover:bg-stone-900 transition-colors">
-                                <svg class="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#route-map" class="absolute z-10 px-3 py-1 bg-white/95 backdrop-blur-md rounded-full shadow-xs border border-stone-200 text-stone-800 text-[11px] font-bold flex items-center gap-1.5 hover:bg-stone-900 transition-colors">
+                                <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
                                 <span>{{ __('View Map') }}</span>
                             </a>
                         </div>
@@ -468,18 +468,18 @@
                         {{-- Badges at Top --}}
                         <div class="flex items-center gap-2 flex-wrap">
                             @if($tour->is_bestseller || $tour->is_featured)
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold rounded-md">
-                                <svg class="w-3 h-3 text-sky-600" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                            <span class="inline-flex items-center gap-1 px-3 py-0.5 bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold rounded-md">
+                                <svg class="w-3.5 h-3.5 text-sky-600" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                                 {{ __('Best Seller') }}
                             </span>
                             @endif
-                            <span class="px-2.5 py-0.5 bg-stone-100 text-stone-700 text-[10px] font-bold rounded-md uppercase tracking-wider">
+                            <span class="px-3 py-0.5 bg-stone-100 text-stone-700 text-xs font-bold rounded-md uppercase tracking-wider">
                                 {{ $tour->category?->name ?? __('New Tour') }}
                             </span>
                         </div>
 
-                        {{-- Tour Title --}}
-                        <h3 class="font-display font-black text-stone-900 text-base md:text-lg leading-snug group-hover:text-amber-800 transition-colors mt-0.5">
+                        {{-- Tour Title (Clean 18px-20px Bold Display Header) --}}
+                        <h3 class="font-display font-black text-stone-900 text-lg md:text-xl leading-snug group-hover:text-amber-800 transition-colors mt-0.5">
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}">
                                 {{ $titleStr }}
                             </a>
@@ -487,11 +487,11 @@
 
                         {{-- Rating Stars & Count (Only when approved reviews exist) --}}
                         @if($revCount > 0)
-                        <div class="flex items-center gap-1.5 text-xs text-stone-700 font-bold">
+                        <div class="flex items-center gap-1.5 text-xs sm:text-sm text-stone-800 font-bold">
                             <span>★ {{ number_format($avgRating, 1) }} ({{ $revCount }} {{ $revCount === 1 ? 'review' : 'reviews' }})</span>
                             <div class="flex text-amber-500">
                                 @for($i = 0; $i < round($avgRating); $i++)
-                                    <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                                 @endfor
                             </div>
                         </div>
@@ -499,14 +499,14 @@
 
                         {{-- Customer Quote Box (Only when approved reviews exist) --}}
                         @if($latestReview)
-                        <div class="my-1 p-2.5 rounded-xl bg-stone-50/80 border-l-2 border-stone-300 text-[11px] text-stone-600 leading-relaxed italic">
-                            "{{ \Illuminate\Support\Str::limit($latestReview->content, 110) }}"
-                            <span class="block not-italic text-[10px] text-stone-400 font-medium mt-0.5">— {{ $latestReview->name }}</span>
+                        <div class="my-1.5 p-3 rounded-xl bg-stone-50 border-l-3 border-stone-300 text-xs sm:text-[13px] text-stone-700 leading-relaxed italic">
+                            "{{ \Illuminate\Support\Str::limit($latestReview->content, 120) }}"
+                            <span class="block not-italic text-xs text-stone-500 font-medium mt-1">— {{ $latestReview->name }}</span>
                         </div>
                         @endif
 
-                        {{-- Facts List --}}
-                        <div class="grid grid-cols-[105px_1fr] gap-x-3 gap-y-1 text-[11px] text-stone-700 font-medium pt-1">
+                        {{-- Facts List (Clean, well-spaced 2-column key-value grid) --}}
+                        <div class="grid grid-cols-[120px_1fr] gap-x-4 gap-y-1.5 text-xs sm:text-[13px] text-stone-800 font-medium pt-1.5">
                             <span class="text-stone-500 font-bold">{{ __('Duration') }}</span>
                             <span class="font-bold text-stone-900">{{ $tour->duration_text }}</span>
 
@@ -523,9 +523,9 @@
                             <span class="text-stone-800">Northern Circuit Tanzania</span>
 
                             <span class="text-stone-500 font-bold">{{ __('Operator') }}</span>
-                            <span class="font-bold text-amber-800 flex items-center gap-1">
+                            <span class="font-bold text-amber-800 flex items-center gap-1.5">
                                 <span>Twina Safaris</span>
-                                <span class="px-1 py-0.2 rounded bg-amber-100 text-amber-900 text-[9px] uppercase tracking-wider font-extrabold">Verified</span>
+                                <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] uppercase tracking-wider font-extrabold">Verified</span>
                             </span>
 
                             <span class="text-stone-500 font-bold">{{ __('Operated in') }}</span>
@@ -533,25 +533,25 @@
                         </div>
                     </div>
 
-                    {{-- COLUMN 3: RIGHT PRICING & ACTIONS (No discount, No % off, No crossed out price) --}}
+                    {{-- COLUMN 3: RIGHT PRICING & ACTIONS (View Tour & Download Brochure Buttons side-by-side / stacked cleanly) --}}
                     <div class="tour-card-pricing">
-                        <div class="space-y-0.5 w-full">
-                            <span class="text-[10px] text-stone-500 font-bold uppercase block">{{ __('From') }}</span>
-                            <div class="text-xl font-black text-stone-900 leading-tight">
+                        <div class="space-y-1 w-full">
+                            <span class="text-xs text-stone-500 font-bold uppercase block">{{ __('From') }}</span>
+                            <div class="text-2xl font-black text-stone-900 leading-tight">
                                 US<span class="text-cyan-800">${{ number_format($tour->price ?? 1000) }}</span>
-                                <span class="text-[10px] font-normal text-stone-500 block">{{ __('per person') }}</span>
+                                <span class="text-xs font-normal text-stone-500 block">{{ __('per person') }}</span>
                             </div>
-                            <span class="text-[10px] text-stone-500 block pt-1 font-medium">{{ __('Price based on Base price') }}</span>
+                            <span class="text-xs text-stone-500 block pt-1 font-medium">{{ __('Price based on Base price') }}</span>
                         </div>
 
-                        {{-- Action Buttons (min-h-[44px] touch targets for mobile accessibility) --}}
-                        <div class="w-full space-y-2 pt-4">
+                        {{-- Action Buttons --}}
+                        <div class="w-full space-y-2.5 pt-4">
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}"
-                               class="block w-full min-h-[44px] flex items-center justify-center py-2.5 px-4 bg-[#0e7490] hover:bg-[#0891b2] text-white font-black text-xs text-center rounded-full shadow-xs transition-all tracking-wider uppercase">
+                               class="block w-full min-h-[44px] flex items-center justify-center py-3 px-4 bg-[#0e7490] hover:bg-[#0891b2] text-white font-black text-xs text-center rounded-full shadow-xs transition-all tracking-wider uppercase">
                                 {{ __('View Tour') }}
                             </a>
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#brochure"
-                               class="block w-full min-h-[44px] flex items-center justify-center py-2 px-3 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-[11px] text-center rounded-full border border-sky-200 transition-colors">
+                               class="block w-full min-h-[44px] flex items-center justify-center py-2.5 px-3 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-xs text-center rounded-full border border-sky-200 transition-colors">
                                 {{ __('Download Brochure') }}
                             </a>
                         </div>
