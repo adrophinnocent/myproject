@@ -598,34 +598,34 @@
                         </div>
                         @endif
 
-                        {{-- Facts List (Exact 2-column key-value layout from screenshot) --}}
-                        <div class="grid grid-cols-[140px_1fr] gap-x-4 gap-y-2 text-xs sm:text-sm pt-2">
-                            <span class="font-bold text-slate-800">{{ __('Duration') }}</span>
+                        {{-- Facts List (Exact inline 2-column layout matching prompt) --}}
+                        <div class="grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 text-xs sm:text-sm pt-2">
+                            <span class="font-bold text-slate-800 shrink-0">{{ __('Duration') }}</span>
                             <span class="text-slate-700 font-normal">{{ $tour->duration_text }}</span>
 
-                            <span class="font-bold text-slate-800">{{ __('Destinations') }}</span>
-                            <span class="text-slate-700 font-normal leading-relaxed">
-                                {{ $firstDest }}, {{ $secondDest }}@if($moreCount > 0),
-                                    <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline block sm:inline">+{{ $moreCount }} more</a>
+                            <span class="font-bold text-slate-800 shrink-0">{{ __('Destinations') }}</span>
+                            <span class="text-slate-700 font-normal inline">
+                                {{ $firstDest }}@if(!empty($secondDest)), {{ $secondDest }}@endif @if($moreCount > 0)
+                                    <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline inline">, +{{ $moreCount }} more</a>
                                 @endif
                             </span>
 
-                            <span class="font-bold text-slate-800">{{ __('Starts / Ends in') }}</span>
+                            <span class="font-bold text-slate-800 shrink-0">{{ __('Starts / Ends in') }}</span>
                             <span class="text-slate-700 font-normal">{{ $startEnd }}</span>
 
-                            <span class="font-bold text-slate-800">{{ __('Age range') }}</span>
+                            <span class="font-bold text-slate-800 shrink-0">{{ __('Age range') }}</span>
                             <span class="text-slate-700 font-normal">
                                 @if(!empty($tour->min_age) && !empty($tour->max_age))
                                     {{ $tour->min_age }} to {{ $tour->max_age }} years
                                 @else
-                                    All ages
+                                    7 to 80 years
                                 @endif
                             </span>
 
-                            <span class="font-bold text-slate-800">{{ __('Regions') }}</span>
+                            <span class="font-bold text-slate-800 shrink-0">{{ __('Regions') }}</span>
                             <span class="text-slate-700 font-normal">Northern Circuit Tanzania</span>
 
-                            <span class="font-bold text-slate-800">{{ __('Operator') }}</span>
+                            <span class="font-bold text-slate-800 shrink-0">{{ __('Operator') }}</span>
                             <span class="text-slate-800 font-medium inline-flex items-center gap-1.5 flex-wrap">
                                 <span>Twina Safaris</span>
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f1f5f9] text-[#475569] text-xs font-semibold border border-[#e2e8f0]">
@@ -634,9 +634,9 @@
                                 </span>
                             </span>
 
-                            <span class="font-bold text-slate-800">{{ __('Operated in') }}</span>
-                            <span class="text-slate-700 font-normal">
-                                {{ $languages }}
+                            <span class="font-bold text-slate-800 shrink-0">{{ __('Operated in') }}</span>
+                            <span class="text-slate-700 font-normal inline">
+                                English 🇬🇧@if($tour->languages_offered && count($tour->languages_offered) > 1), <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline inline">+{{ count($tour->languages_offered) - 1 }} more</a>@else, <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline inline">+1 more</a>@endif
                             </span>
                         </div>
                     </div>
