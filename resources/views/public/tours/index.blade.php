@@ -634,7 +634,12 @@
 
                             <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Operated in') }}</span>
                             <span class="text-slate-700 font-normal">
-                                English 🇬🇧@if($tour->languages_offered && count($tour->languages_offered) > 1), <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline inline">+{{ count($tour->languages_offered) - 1 }} more</a>@else, <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline inline">+1 more</a>@endif
+                                @php
+                                    $langs = is_array($tour->languages_offered) ? $tour->languages_offered : (is_string($tour->languages_offered) && $tour->languages_offered !== '' ? array_map('trim', explode(',', $tour->languages_offered)) : ['English']);
+                                    $firstLang = $langs[0] ?? 'English';
+                                    $langMoreCount = count($langs) > 1 ? count($langs) - 1 : 0;
+                                @endphp
+                                {{ $firstLang }} 🇬🇧@if($langMoreCount > 0), <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline inline">+{{ $langMoreCount }} more</a>@endif
                             </span>
                         </div>
                     </div>
