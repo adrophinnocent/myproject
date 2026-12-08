@@ -598,34 +598,46 @@
                         </div>
                         @endif
 
-                        {{-- Facts List (Clean, well-spaced 2-column key-value grid) --}}
-                        <div class="grid grid-cols-[120px_1fr] gap-x-4 gap-y-1.5 text-xs sm:text-[13px] text-stone-800 font-medium pt-1.5">
-                            <span class="text-stone-500 font-bold">{{ __('Duration') }}</span>
-                            <span class="font-bold text-stone-900">{{ $tour->duration_text }}</span>
+                        {{-- Facts List (Exact 2-column key-value layout from screenshot) --}}
+                        <div class="grid grid-cols-[140px_1fr] gap-x-4 gap-y-2 text-xs sm:text-sm pt-2">
+                            <span class="font-bold text-slate-800">{{ __('Duration') }}</span>
+                            <span class="text-slate-700 font-normal">{{ $tour->duration_text }}</span>
 
-                            <span class="text-stone-500 font-bold">{{ __('Destinations') }}</span>
-                            <span class="text-stone-800 leading-normal">{{ $firstDest }}, {{ $secondDest }}@if($moreCount > 0), <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-cyan-700 font-bold hover:underline">+{{ $moreCount }} more</a>@endif</span>
+                            <span class="font-bold text-slate-800">{{ __('Destinations') }}</span>
+                            <span class="text-slate-700 font-normal leading-relaxed">
+                                {{ $firstDest }}, {{ $secondDest }}@if($moreCount > 0),
+                                    <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline block sm:inline">+{{ $moreCount }} more</a>
+                                @endif
+                            </span>
 
-                            <span class="text-stone-500 font-bold">{{ __('Starts / Ends in') }}</span>
-                            <span class="text-stone-800">{{ $startEnd }}</span>
+                            <span class="font-bold text-slate-800">{{ __('Starts / Ends in') }}</span>
+                            <span class="text-slate-700 font-normal">{{ $startEnd }}</span>
 
-                            <span class="text-stone-500 font-bold">{{ __('Age range') }}</span>
-                            <span class="text-stone-800">{{ ($tour->min_age ?? 5) }} {{ __('to') }} {{ ($tour->max_age ?? 85) }} {{ __('years') }}</span>
+                            <span class="font-bold text-slate-800">{{ __('Age range') }}</span>
+                            <span class="text-slate-700 font-normal">
+                                @if(!empty($tour->min_age) && !empty($tour->max_age))
+                                    {{ $tour->min_age }} to {{ $tour->max_age }} years
+                                @else
+                                    All ages
+                                @endif
+                            </span>
 
-                            <span class="text-stone-500 font-bold">{{ __('Regions') }}</span>
-                            <span class="text-stone-800">Northern Circuit Tanzania</span>
+                            <span class="font-bold text-slate-800">{{ __('Regions') }}</span>
+                            <span class="text-slate-700 font-normal">Northern Circuit Tanzania</span>
 
-                            <span class="text-stone-500 font-bold">{{ __('Operator') }}</span>
-                            <span class="font-bold text-stone-900 flex items-center gap-1.5">
+                            <span class="font-bold text-slate-800">{{ __('Operator') }}</span>
+                            <span class="text-slate-800 font-medium inline-flex items-center gap-1.5 flex-wrap">
                                 <span>Twina Safaris</span>
-                                <span class="px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-700 text-[10px] uppercase font-extrabold flex items-center gap-1">
-                                    <svg class="w-3 h-3 text-stone-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f1f5f9] text-[#475569] text-xs font-semibold border border-[#e2e8f0]">
+                                    <svg class="w-3 h-3 text-[#64748b] fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                                     Platinum
                                 </span>
                             </span>
 
-                            <span class="text-stone-500 font-bold">{{ __('Operated in') }}</span>
-                            <span class="text-stone-800">{{ $languages }}</span>
+                            <span class="font-bold text-slate-800">{{ __('Operated in') }}</span>
+                            <span class="text-slate-700 font-normal">
+                                {{ $languages }}
+                            </span>
                         </div>
                     </div>
 
