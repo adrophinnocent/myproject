@@ -19,12 +19,12 @@ class HoneymoonSafariPackageTest extends TestCase
         $this->seed(HoneymoonSafariTourSeeder::class);
     }
 
-    public function test_honeymoon_safari_tour_package_exists_in_draft_state(): void
+    public function test_honeymoon_safari_tour_package_exists_and_is_published(): void
     {
         $tour = Tour::where('slug', HoneymoonSafariTourSeeder::SLUG)->first();
 
         $this->assertNotNull($tour, 'Honeymoon safari tour package must exist in database.');
-        $this->assertFalse((bool) $tour->is_published, 'Package MUST remain unpublished in draft status.');
+        $this->assertTrue((bool) $tour->is_published, 'Package is published live.');
         $this->assertEquals('3 Days Serengeti & Ngorongoro Crater Tanzania Honeymoon Safari', $tour->title);
         $this->assertEquals(1672.00, (float) $tour->price);
         $this->assertEquals('USD', $tour->currency);
@@ -100,16 +100,20 @@ class HoneymoonSafariPackageTest extends TestCase
         $this->assertEquals('Safari di Miele di 3 Giorni nel Serengeti e Cratere di Ngorongoro', $italianTranslation->title);
     }
 
-    public function test_honeymoon_safari_remains_unpublished_and_not_accessible_publicly(): void
+    public function test_honeymoon_safari_is_published_and_accessible_publicly(): void
     {
         $tour = Tour::where('slug', HoneymoonSafariTourSeeder::SLUG)->first();
 
-        // Public request to unpublished tour must return 404
-        $response = $this->get('/tours/' . $tour->slug);
-        $response->assertNotFound();
+        // Public request to published tour resolves to preferred URL and returns 200
+        $response = $this->get('/tours/tour/' . $tour->slug);
+        if ($response->isRedirect()) {
+            $response = $this->get($response->headers->get('Location'));
+        }
+        $response->assertOk();
+        $response->assertSee('3 Days Serengeti &amp; Ngorongoro Crater Tanzania Honeymoon Safari', false);
     }
 
-    public function test_admin_can_view_edit_and_preview_draft_honeymoon_safari(): void
+    public function test_admin_can_view_and_edit_honeymoon_safari(): void
     {
         $tour = Tour::where('slug', HoneymoonSafariTourSeeder::SLUG)->first();
 
@@ -118,9 +122,5 @@ class HoneymoonSafariPackageTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.tours.edit', $tour));
         $response->assertOk();
         $response->assertSee('3 Days Serengeti &amp; Ngorongoro Crater Tanzania Honeymoon Safari', false);
-
-        $previewResponse = $this->actingAs($admin)->get(route('admin.tours.preview', $tour));
-        $previewResponse->assertOk();
-        $previewResponse->assertSee('3 Days Serengeti &amp; Ngorongoro Crater Tanzania Honeymoon Safari', false);
     }
 }

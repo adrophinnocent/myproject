@@ -205,9 +205,9 @@ class HoneymoonSafariTourSeeder extends Seeder
             'available_slots' => 2,
             'capacity_per_day' => 2,
             'availability_notes' => 'Operates daily year-round with private 4x4 vehicles. Subject to lodge availability during peak migration months (July–October and December–February).',
-            'is_published' => false, // MUST REMAIN DRAFT / UNPUBLISHED
-            'is_featured' => false,
-            'is_bestseller' => false,
+            'is_published' => true, // PUBLISHED LIVE
+            'is_featured' => true,
+            'is_bestseller' => true,
             'is_new' => true,
             'meta_title' => '3 Days Serengeti & Ngorongoro Honeymoon Safari | Twina Safaris',
             'meta_description' => 'Enjoy a romantic 3-day Tanzania honeymoon safari to Serengeti and Ngorongoro Crater. Discover wildlife, private game drives and romantic lodge stays.',
@@ -316,7 +316,7 @@ class HoneymoonSafariTourSeeder extends Seeder
                     'group_size_min' => 2,
                     'group_size_max' => 2,
                     'is_private' => true,
-                    'is_published' => false,
+                    'is_published' => true,
                     'selling_price' => 1672.00,
                     'currency' => 'USD',
                     'highlights' => $tour->highlights,
