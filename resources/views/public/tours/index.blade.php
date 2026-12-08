@@ -53,7 +53,7 @@
         'itemListElement' => collect($tours->items())->map(fn ($tour, $index) => [
             '@type' => 'ListItem',
             'position' => $index + 1,
-            'name' => trim(strip_tags((string) ($tour->translate('title') ?: $tour->title ?: ''))),
+            'name' => trim(strip_tags((string) (is_object($tour) && method_exists($tour, 'translate') ? ($tour->translate('title') ?: $tour->title) : (is_object($tour) ? ($tour->title ?? '') : '')))),
             'url' => route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']),
         ])->values()->all(),
     ];
@@ -211,7 +211,7 @@
                             <option value="">{{ __('All Destinations') }}</option>
                             @foreach($destinations as $dest)
                             <option value="{{ $dest->id }}" {{ (request('destination') == $dest->id || request('tour_type') == $dest->slug) ? 'selected' : '' }}>
-                                {{ $dest->translate('name') }}
+                                {{ is_object($dest) && method_exists($dest, 'translate') ? ($dest->translate('name') ?: $dest->name) : ($dest->name ?? '') }}
                             </option>
                             @endforeach
                         </select>
@@ -463,10 +463,10 @@
 
             @forelse($tours as $tour)
                 @php
-                    $rawTitle = $tour->translate('title') ?: $tour->title;
+                    $rawTitle = is_object($tour) && method_exists($tour, 'translate') ? ($tour->translate('title') ?: $tour->title) : ($tour->title ?? '');
                     $titleStr = \App\Helpers\AssetHelper::asString($rawTitle);
 
-                    $rawDesc = $tour->translate('short_description') ?: $tour->short_description;
+                    $rawDesc = is_object($tour) && method_exists($tour, 'translate') ? ($tour->translate('short_description') ?: $tour->short_description) : ($tour->short_description ?? '');
                     $descStr = \App\Helpers\AssetHelper::asString($rawDesc);
 
                     $destName = is_string($tour->destination?->name ?? null) ? $tour->destination->name : 'Tarangire, Serengeti, Ngorongoro';
