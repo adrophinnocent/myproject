@@ -298,6 +298,21 @@ class AdminTourPackageSaveWorkflowTest extends TestCase
         $this->assertSame(1800.0, (float) $package->selling_price);
         $this->assertSame(1, $package->itineraryDays()->count());
         $this->assertSame('Only day', $package->itineraryDays()->firstOrFail()->title);
+
+        // A partial update that does not submit the itinerary/translations
+        // sections must not erase them.
+        $this->actingAs($admin)->put(route('admin.tour-packages.update', $package), [
+            'name' => 'Partially Updated Package',
+            'tour_id' => $tour->id,
+            'selling_price' => 1900,
+            'currency' => 'USD',
+            'save_action' => 'draft',
+        ])->assertRedirect(route('admin.tour-packages.index'));
+
+        $package->refresh();
+        $this->assertSame('Partially Updated Package', $package->name);
+        $this->assertSame(1, $package->itineraryDays()->count());
+        $this->assertSame('Only day', $package->itineraryDays()->firstOrFail()->title);
     }
 
     public function test_save_still_succeeds_when_newer_columns_are_missing(): void

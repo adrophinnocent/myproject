@@ -4,6 +4,12 @@
 @section('page-title', 'Create Tour')
 
 @section('content')
+@php
+    // Old input may already be normalised to an array by the controller;
+    // render the comma-separated string the input expects.
+    $oldLanguages = old('languages_offered');
+    $languagesDisplay = is_array($oldLanguages) ? implode(', ', $oldLanguages) : ($oldLanguages ?? 'English, Kiswahili');
+@endphp
 <div class="max-w-7xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6">
     @if ($errors->any())
         <div class="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
@@ -21,8 +27,9 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('admin.tours.store') }}" enctype="multipart/form-data">
+    <form id="tour-form" method="POST" action="{{ route('admin.tours.store') }}" enctype="multipart/form-data">
         @csrf
+        <input type="hidden" name="_submission_token" value="{{ \Illuminate\Support\Str::uuid() }}">
 
         <!-- Tabs Navigation (All 18 Distinct Tabs) -->
         <div class="border-b border-gray-200 mb-6 overflow-x-auto no-scrollbar">
@@ -210,7 +217,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Languages Offered</label>
-                    <input type="text" name="languages_offered" value="{{ old('languages_offered', 'English, Kiswahili') }}" placeholder="e.g. English, Kiswahili, French, German" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <input type="text" name="languages_offered" value="{{ $languagesDisplay }}" placeholder="e.g. English, Kiswahili, French, German" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Assigned Lead Guide</label>
@@ -839,6 +846,32 @@ document.addEventListener('DOMContentLoaded', function() {
             if (metaTitleInput && metaTitleInput.value.trim() === '') {
                 metaTitleInput.value = this.value;
             }
+        });
+    }
+
+    const tourForm = document.getElementById('tour-form');
+    if (tourForm) {
+        tourForm.addEventListener('submit', function (event) {
+            if (tourForm.dataset.submitted === '1') {
+                event.preventDefault();
+                return;
+            }
+            let fileCount = 0;
+            tourForm.querySelectorAll('input[type="file"]').forEach(function (input) {
+                fileCount += (input.files ? input.files.length : 0);
+            });
+            const maxFileUploads = @js((int) ini_get('max_file_uploads'));
+            if (maxFileUploads > 0 && fileCount > maxFileUploads) {
+                alert('You selected ' + fileCount + ' images, but the server accepts at most ' + maxFileUploads + ' files in one submission. Remove some images and try again.');
+                event.preventDefault();
+                return;
+            }
+            tourForm.dataset.submitted = '1';
+            tourForm.querySelectorAll('button[type="submit"]').forEach(function (btn) {
+                btn.disabled = true;
+                btn.dataset.label = btn.textContent.trim();
+                btn.textContent = 'Saving…';
+            });
         });
     }
 });

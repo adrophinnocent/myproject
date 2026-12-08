@@ -729,6 +729,12 @@ class TourPackageAdminController extends Controller
 
     private function syncTranslations(TourPackage $package, Request $request): void
     {
+        // Only replace translations when the section was actually submitted;
+        // a partial update must not erase other sections.
+        if (! $request->has('translations')) {
+            return;
+        }
+
         if (! Schema::hasTable('tour_package_translations')) {
             $this->noteSkipped('tour_package_translations table');
 
@@ -774,6 +780,10 @@ class TourPackageAdminController extends Controller
 
     private function syncItinerary(TourPackage $package, Request $request): void
     {
+        if (! $request->has('itinerary_days')) {
+            return;
+        }
+
         if (! Schema::hasTable('package_itinerary_days')) {
             $this->noteSkipped('package_itinerary_days table');
 
@@ -886,6 +896,10 @@ class TourPackageAdminController extends Controller
 
     private function syncRoomOptions(TourPackage $package, Request $request): void
     {
+        if (! $request->has('room_options') && ! $request->has('room_supplements')) {
+            return;
+        }
+
         if (! Schema::hasTable('package_room_options')) {
             $this->noteSkipped('package_room_options table');
 
@@ -949,6 +963,10 @@ class TourPackageAdminController extends Controller
 
     private function syncDepartures(TourPackage $package, Request $request): void
     {
+        if (! $request->has('departures')) {
+            return;
+        }
+
         if (! Schema::hasTable('package_departures')) {
             $this->noteSkipped('package_departures table');
 

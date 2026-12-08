@@ -8,6 +8,7 @@ use App\Models\Destination;
 use App\Models\Tour;
 use App\Models\TourImage;
 use App\Models\TourRouteStop;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
@@ -84,6 +85,29 @@ class TourController extends Controller
     public function store(Request $request)
     {
         try {
+            $token = is_string($request->input('_submission_token')) ? trim($request->input('_submission_token')) : '';
+
+            if ($token !== '') {
+                try {
+                    return Cache::lock('tour-submit:'.$token, 60)->block(35, function () use ($request, $token) {
+                        if (Cache::get('tour-submit:'.$token) !== null) {
+                            return redirect()->route('admin.tours.index')->with('success', 'Tour created successfully!');
+                        }
+
+                        $response = $this->handleStore($request);
+
+                        if (session('success')) {
+                            Cache::put('tour-submit:'.$token, 1, now()->addMinutes(30));
+                        }
+
+                        return $response;
+                    });
+                } catch (LockTimeoutException $lockError) {
+                    Log::notice('Tour submit lock timed out, saving without it: '.$lockError->getMessage());
+                    // Fall through to the unlocked save below.
+                }
+            }
+
             return $this->handleStore($request);
         } catch (ValidationException|HttpExceptionInterface $e) {
             throw $e;
@@ -168,6 +192,7 @@ class TourController extends Controller
             'is_new' => 'nullable',
             'limited_offer' => 'nullable',
             'availability_notes' => 'nullable|string',
+            'internal_notes' => 'nullable|string',
             'gallery_images.*' => 'nullable|image|max:10240',
             'translations' => 'nullable|array',
             'itinerary_raw' => 'nullable|string',
@@ -211,7 +236,7 @@ class TourController extends Controller
             'accommodation_options' => 'nullable|array',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token']);
 
         // Auto-add extras column if missing on production database
         try {
@@ -606,6 +631,7 @@ class TourController extends Controller
             'is_new' => 'nullable',
             'limited_offer' => 'nullable',
             'availability_notes' => 'nullable|string',
+            'internal_notes' => 'nullable|string',
             'gallery_images.*' => 'nullable|image|max:10240',
             'translations' => 'nullable|array',
             'itinerary_raw' => 'nullable|string',
@@ -649,7 +675,7 @@ class TourController extends Controller
             'accommodation_options' => 'nullable|array',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token']);
 
         // Auto-add extras and accommodation_options column if missing on production database
         try {
