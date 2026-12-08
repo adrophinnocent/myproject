@@ -218,12 +218,12 @@
                 @endphp
 
                 {{-- TourRadar Horizontal Tour Card (100% Wide & Balanced Layout) --}}
-                <div class="bg-white border border-stone-200/90 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col lg:flex-row gap-6 group hover:border-[#b8920d]/60 items-start">
+                <div class="bg-white border border-stone-200/90 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row gap-6 group hover:border-[#b8920d]/60 items-start">
 
-                    {{-- LEFT COLUMN: Image & Route Map Preview (Fixed 240px Width) --}}
-                    <div class="w-full sm:w-64 lg:w-56 xl:w-64 shrink-0 flex flex-col gap-3">
+                    {{-- LEFT COLUMN: Image & Route Map Preview (Fixed 250px Width) --}}
+                    <div class="w-full sm:w-64 md:w-60 lg:w-64 shrink-0 flex flex-col gap-3">
                         {{-- Top Cover Photo Box --}}
-                        <div class="relative h-44 sm:h-48 xl:h-44 w-full rounded-2xl overflow-hidden bg-stone-900 shrink-0">
+                        <div class="relative h-44 sm:h-48 md:h-44 w-full rounded-2xl overflow-hidden bg-stone-900 shrink-0">
                             <img src="{{ $tour->featured_image_url }}"
                                  width="400" height="250"
                                  alt="{{ $titleStr }}"
@@ -311,15 +311,15 @@
                     </div>
 
                     {{-- RIGHT COLUMN: Pricing & Action Buttons --}}
-                    <div class="w-full lg:w-56 shrink-0 flex flex-col justify-between items-start lg:items-end border-t lg:border-t-0 lg:border-l border-stone-200/80 pt-4 lg:pt-0 lg:pl-6 space-y-4 text-left lg:text-right">
+                    <div class="w-full md:w-52 lg:w-56 shrink-0 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-l border-stone-200/80 pt-4 md:pt-0 md:pl-6 space-y-4 text-left md:text-right">
                         {{-- Price Block --}}
-                        <div class="text-left lg:text-right space-y-1 w-full">
+                        <div class="text-left md:text-right space-y-1 w-full">
                             <span class="text-[11px] text-stone-500 font-bold uppercase block">{{ __('From') }}</span>
                             <div class="text-2xl md:text-3xl font-black text-stone-900">
                                 US<span class="text-amber-800">{{ $tour->display_price_formatted }}</span>
                                 <span class="text-xs font-normal text-stone-500 block">{{ __('per person') }}</span>
                             </div>
-                            <div class="flex items-center justify-start lg:justify-end gap-1 text-[11px] font-bold text-teal-700 pt-1">
+                            <div class="flex items-center justify-start md:justify-end gap-1 text-[11px] font-bold text-teal-700 pt-1">
                                 <span class="px-1.5 py-0.5 bg-teal-50 rounded font-black border border-teal-200">t+</span>
                                 <span>{{ __('Sign up to unlock savings') }}</span>
                             </div>
