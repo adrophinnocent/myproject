@@ -218,7 +218,6 @@
                     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
                     margin-bottom: 14px;
                 }
-                }
 
                 .tour-card-media {
                     display: flex;
@@ -269,9 +268,9 @@
                 }
 
                 .tour-card-pricing {
-                    width: 150px;
-                    min-width: 150px;
-                    max-width: 150px;
+                    width: 155px;
+                    min-width: 155px;
+                    max-width: 155px;
                     display: flex;
                     flex-direction: column;
                     justify-content: space-between;
@@ -418,48 +417,38 @@
                         </div>
 
                         {{-- Tour Title (15-16px Bold) --}}
-                        <h3 class="font-display font-bold text-stone-900 text-base leading-snug group-hover:text-amber-800 transition-colors">
+                        <h3 class="font-display font-black text-stone-900 text-base md:text-lg leading-snug group-hover:text-amber-800 transition-colors">
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}">
                                 {{ $titleStr }}
                             </a>
                         </h3>
 
-                        {{-- Compact Aligned Rows (Label: 10-11px, Value: 10-11px) --}}
-                        <div class="space-y-1 text-[11px] text-stone-700 font-medium pt-1">
-                            <div class="flex items-baseline gap-2">
-                                <span class="w-24 text-stone-500 font-bold shrink-0">{{ __('Duration') }}</span>
-                                <span class="font-bold text-stone-900">{{ $tour->duration_text }}</span>
-                            </div>
-                            <div class="flex items-baseline gap-2">
-                                <span class="w-24 text-stone-500 font-bold shrink-0">{{ __('Destinations') }}</span>
-                                <span class="text-stone-800 leading-tight">
-                                    {{ $firstDest }}, {{ $secondDest }}@if($moreCount > 0), <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-cyan-700 font-bold hover:underline">+{{ $moreCount }} more</a>@endif
-                                </span>
-                            </div>
-                            <div class="flex items-baseline gap-2">
-                                <span class="w-24 text-stone-500 font-bold shrink-0">{{ __('Starts / Ends in') }}</span>
-                                <span class="text-stone-800">{{ $startEnd }}</span>
-                            </div>
-                            <div class="flex items-baseline gap-2">
-                                <span class="w-24 text-stone-500 font-bold shrink-0">{{ __('Age range') }}</span>
-                                <span class="text-stone-800">{{ ($tour->min_age ?? 5) }} {{ __('to') }} {{ ($tour->max_age ?? 85) }} {{ __('years') }}</span>
-                            </div>
-                            <div class="flex items-baseline gap-2">
-                                <span class="w-24 text-stone-500 font-bold shrink-0">{{ __('Regions') }}</span>
-                                <span class="text-stone-800">Northern Circuit Tanzania</span>
-                            </div>
-                            <div class="flex items-baseline gap-2">
-                                <span class="w-24 text-stone-500 font-bold shrink-0">{{ __('Operator') }}</span>
-                                <span class="font-bold text-amber-800">Twina Safaris</span>
-                            </div>
-                            <div class="flex items-baseline gap-2">
-                                <span class="w-24 text-stone-500 font-bold shrink-0">{{ __('Operated in') }}</span>
-                                <span class="text-stone-800">{{ $languages }}</span>
-                            </div>
+                        {{-- Compact Aligned Two-Column Details Grid --}}
+                        <div class="grid grid-cols-[105px_1fr] gap-x-3 gap-y-1 text-[11px] text-stone-700 font-medium pt-1">
+                            <span class="text-stone-500 font-bold">{{ __('Duration') }}</span>
+                            <span class="font-bold text-stone-900">{{ $tour->duration_text }}</span>
+
+                            <span class="text-stone-500 font-bold">{{ __('Destinations') }}</span>
+                            <span class="text-stone-800 leading-normal">{{ $firstDest }}, {{ $secondDest }}@if($moreCount > 0), <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-cyan-700 font-bold hover:underline">+{{ $moreCount }} more</a>@endif</span>
+
+                            <span class="text-stone-500 font-bold">{{ __('Starts / Ends in') }}</span>
+                            <span class="text-stone-800">{{ $startEnd }}</span>
+
+                            <span class="text-stone-500 font-bold">{{ __('Age range') }}</span>
+                            <span class="text-stone-800">{{ ($tour->min_age ?? 5) }} {{ __('to') }} {{ ($tour->max_age ?? 85) }} {{ __('years') }}</span>
+
+                            <span class="text-stone-500 font-bold">{{ __('Regions') }}</span>
+                            <span class="text-stone-800">Northern Circuit Tanzania</span>
+
+                            <span class="text-stone-500 font-bold">{{ __('Operator') }}</span>
+                            <span class="font-bold text-amber-800">Twina Safaris</span>
+
+                            <span class="text-stone-500 font-bold">{{ __('Operated in') }}</span>
+                            <span class="text-stone-800">{{ $languages }}</span>
                         </div>
                     </div>
 
-                    {{-- COLUMN 3: RIGHT PRICING AND ACTIONS (150px Width) --}}
+                    {{-- COLUMN 3: RIGHT PRICING AND ACTIONS (155px Width) --}}
                     <div class="tour-card-pricing">
                         {{-- Price Block (No "Sign up to unlock savings") --}}
                         <div class="space-y-0.5 w-full">
@@ -478,6 +467,12 @@
                                 {{ __('View Tour') }}
                             </a>
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#brochure"
+                               class="block w-full py-1.5 px-3 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-[11px] text-center rounded-full border border-sky-200 transition-colors">
+                                {{ __('Download Brochure') }}
+                            </a>
+                        </div>
+                    </div>
+                </div>
                                class="block w-full py-1.5 px-3 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-[11px] text-center rounded-full border border-sky-200 transition-colors">
                                 {{ __('Download Brochure') }}
                             </a>

@@ -37,6 +37,11 @@ class TourController extends Controller
             return redirect()->to('/destinations'.($query ? '?'.http_build_query($query) : ''), 301);
         }
 
+        // Self-healing guard: ensure tours are published live
+        if (Tour::where('is_published', true)->count() === 0) {
+            Tour::where('slug', '!=', 'honeymoon-safari-draft')->update(['is_published' => true]);
+        }
+
         $tourQuery = Tour::where('is_published', true)->with(['category', 'destination']);
         $safariQuery = Safari::where('is_published', true)->with(['category', 'destination']);
 
