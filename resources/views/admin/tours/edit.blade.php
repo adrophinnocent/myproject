@@ -6,6 +6,14 @@
 @php
     $enhancedSlugs = array_filter(array_map('trim', explode(',', (string) \App\Models\Setting::get('tour_enhancements_slugs', ''))));
     $enhancedTour = in_array($tour->slug, $enhancedSlugs, true);
+
+    // Old input for languages_offered may already be normalised to an array
+    // by the controller; always render it as the comma-separated string the
+    // input expects (echoing an array here fatals the edit page).
+    $oldLanguages = old('languages_offered');
+    $languagesDisplay = is_array($oldLanguages)
+        ? implode(', ', $oldLanguages)
+        : ($oldLanguages ?? (is_array($tour->languages_offered ?? null) ? implode(', ', $tour->languages_offered) : $tour->languages_offered));
 @endphp
 
 @section('content')
@@ -38,7 +46,7 @@
     </div>
     @endif
 
-    <form method="POST" action="{{ route('admin.tours.update', $tour) }}" enctype="multipart/form-data">
+    <form id="tour-form" method="POST" action="{{ route('admin.tours.update', $tour) }}" enctype="multipart/form-data">
         @csrf
         @method('PUT')
 
@@ -227,7 +235,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Languages Offered</label>
-                    <input type="text" name="languages_offered" value="{{ is_array($tour->languages_offered) ? implode(', ', $tour->languages_offered) : old('languages_offered', $tour->languages_offered) }}" placeholder="e.g. English, Kiswahili, French, German" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
+                    <input type="text" name="languages_offered" value="{{ $languagesDisplay }}" placeholder="e.g. English, Kiswahili, French, German" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Assigned Lead Guide</label>
@@ -477,19 +485,19 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">What's Included</label>
-                    <textarea name="inclusions_raw" rows="6" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ is_array($tour->inclusions) ? implode("\n", $tour->inclusions) : old('inclusions_raw', $tour->inclusions) }}</textarea>
+                    <textarea name="inclusions_raw" rows="6" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('inclusions_raw', is_array($tour->inclusions) ? implode("\n", $tour->inclusions) : $tour->inclusions) }}</textarea>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">What's Excluded</label>
-                    <textarea name="exclusions_raw" rows="6" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ is_array($tour->exclusions) ? implode("\n", $tour->exclusions) : old('exclusions_raw', $tour->exclusions) }}</textarea>
+                    <textarea name="exclusions_raw" rows="6" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('exclusions_raw', is_array($tour->exclusions) ? implode("\n", $tour->exclusions) : $tour->exclusions) }}</textarea>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">What to Bring</label>
-                    <textarea name="what_to_bring_raw" rows="4" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ is_array($tour->what_to_bring) ? implode("\n", $tour->what_to_bring) : old('what_to_bring_raw', $tour->what_to_bring) }}</textarea>
+                    <textarea name="what_to_bring_raw" rows="4" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('what_to_bring_raw', is_array($tour->what_to_bring) ? implode("\n", $tour->what_to_bring) : $tour->what_to_bring) }}</textarea>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Good to Know</label>
-                    <textarea name="good_to_know_raw" rows="4" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ is_array($tour->good_to_know) ? implode("\n", $tour->good_to_know) : old('good_to_know_raw', $tour->good_to_know) }}</textarea>
+                    <textarea name="good_to_know_raw" rows="4" placeholder="One item per line..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37]">{{ old('good_to_know_raw', is_array($tour->good_to_know) ? implode("\n", $tour->good_to_know) : $tour->good_to_know) }}</textarea>
                 </div>
             </div>
         </div>
@@ -600,7 +608,7 @@
                             <p class="text-xs text-gray-400 font-bold uppercase tracking-widest">No Image Selected</p>
                         </div>
                     @endif
-                    <input type="hidden" name="featured_image" id="featured_image_path" value="{{ $tour->featured_image }}">
+                    <input type="hidden" name="featured_image" id="featured_image_path" value="{{ old('featured_image', $tour->featured_image) }}">
                     <div class="flex gap-3 mt-4">
                         <button type="button"
                                 onclick="window.dispatchEvent(new CustomEvent('open-media-picker', {detail: {targetId: 'featured_image_path', previewId: 'featured-preview'}}))"
@@ -817,15 +825,15 @@
             <div x-show="lang === '{{ $locale }}'" class="space-y-6">
                 <div>
                     <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Title ({{ strtoupper($locale) }})</label>
-                    <input type="text" name="translations[{{ $locale }}][title]" value="{{ $tour->translate('title', $locale) }}" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none">
+                    <input type="text" name="translations[{{ $locale }}][title]" value="{{ old('translations.'.$locale.'.title', $tour->translate('title', $locale)) }}" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Short Description ({{ strtoupper($locale) }})</label>
-                    <textarea name="translations[{{ $locale }}][short_description]" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none">{{ $tour->translate('short_description', $locale) }}</textarea>
+                    <textarea name="translations[{{ $locale }}][short_description]" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none">{{ old('translations.'.$locale.'.short_description', $tour->translate('short_description', $locale)) }}</textarea>
                 </div>
                 <div>
                     <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Full Description ({{ strtoupper($locale) }})</label>
-                    <textarea name="translations[{{ $locale }}][description]" rows="10" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none">{{ $tour->translate('description', $locale) }}</textarea>
+                    <textarea name="translations[{{ $locale }}][description]" rows="10" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-gold-500/20 outline-none">{{ old('translations.'.$locale.'.description', $tour->translate('description', $locale)) }}</textarea>
                 </div>
             </div>
             @endforeach
@@ -1088,6 +1096,32 @@ document.addEventListener('DOMContentLoaded', function() {
             if (metaTitleInput && metaTitleInput.value.trim() === '') {
                 metaTitleInput.value = this.value;
             }
+        });
+    }
+
+    const tourForm = document.getElementById('tour-form');
+    if (tourForm) {
+        tourForm.addEventListener('submit', function (event) {
+            if (tourForm.dataset.submitted === '1') {
+                event.preventDefault();
+                return;
+            }
+            let fileCount = 0;
+            tourForm.querySelectorAll('input[type="file"]').forEach(function (input) {
+                fileCount += (input.files ? input.files.length : 0);
+            });
+            const maxFileUploads = @js((int) ini_get('max_file_uploads'));
+            if (maxFileUploads > 0 && fileCount > maxFileUploads) {
+                alert('You selected ' + fileCount + ' images, but the server accepts at most ' + maxFileUploads + ' files in one submission. Remove some images and try again.');
+                event.preventDefault();
+                return;
+            }
+            tourForm.dataset.submitted = '1';
+            tourForm.querySelectorAll('button[type="submit"]').forEach(function (btn) {
+                btn.disabled = true;
+                btn.dataset.label = btn.textContent.trim();
+                btn.textContent = 'Saving…';
+            });
         });
     }
 });

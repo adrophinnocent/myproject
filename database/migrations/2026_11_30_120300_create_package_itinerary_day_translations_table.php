@@ -19,8 +19,14 @@ return new class extends Migration
 
         Schema::create('package_itinerary_day_translations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('package_itinerary_day_id')
-                ->constrained('package_itinerary_days')
+            $table->foreignId('package_itinerary_day_id');
+            // Explicit short constraint name: the default
+            // "package_itinerary_day_translations_package_itinerary_day_id_foreign"
+            // exceeds MySQL's 64-character identifier limit and makes a fresh
+            // `migrate` fail (SQLite tolerates it, which hid the problem).
+            $table->foreign('package_itinerary_day_id', 'pkg_day_translations_day_fk')
+                ->references('id')
+                ->on('package_itinerary_days')
                 ->cascadeOnDelete();
             $table->string('locale', 10)->index();
 

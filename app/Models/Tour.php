@@ -49,6 +49,14 @@ class Tour extends Model
         'meeting_point_google_maps_url', 'pickup_pricing_type', 'pickup_fee', 'pickup_area_name', 'pickup_time_info',
         'dropoff_arrangements', 'pickup_instructions', 'canonical_url', 'robots_indexing', 'og_title', 'og_description',
         'og_image', 'focus_keyword',
+        'internal_notes',
+    ];
+
+    /**
+     * Confidential staff notes must never leak into public JSON.
+     */
+    protected $hidden = [
+        'internal_notes',
     ];
 
     protected function casts(): array
@@ -215,6 +223,7 @@ class Tour extends Model
             if (str_starts_with($img, 'storage/')) {
                 return asset($img);
             }
+
             return Storage::disk('public')->url($img);
         }
 
