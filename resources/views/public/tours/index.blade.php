@@ -309,55 +309,55 @@
 
                 .tour-card-item {
                     display: grid;
-                    grid-template-columns: 190px minmax(0, 1fr) 180px;
-                    gap: 20px;
+                    grid-template-columns: 172px minmax(0, 1fr) 150px;
+                    gap: 18px;
                     align-items: start;
-                    padding: 20px;
+                    padding: 14px;
                     width: 100%;
                     min-width: 0;
                     background-color: #ffffff;
                     border: 1px solid #e2e8f0;
-                    border-radius: 24px;
-                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
-                    transition: all 0.25s ease-in-out;
+                    border-radius: 18px;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+                    margin-bottom: 14px;
                 }
 
                 .tour-card-item:hover {
                     border-color: #cbd5e1;
-                    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06);
+                    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.06);
                 }
 
                 .tour-card-media {
                     display: flex;
                     flex-direction: column;
-                    gap: 10px;
-                    width: 190px;
-                    min-width: 190px;
-                    max-width: 190px;
+                    gap: 6px;
+                    width: 172px;
+                    min-width: 172px;
+                    max-width: 172px;
                 }
 
                 .tour-card-photo-wrap {
                     position: relative;
-                    width: 190px;
-                    height: 140px;
-                    border-radius: 18px;
+                    width: 172px;
+                    height: 127px;
+                    border-radius: 12px;
                     overflow: hidden;
                     background-color: #0f172a;
                     flex-shrink: 0;
                 }
 
                 .tour-card-photo {
-                    width: 190px;
-                    height: 140px;
+                    width: 172px;
+                    height: 127px;
                     object-fit: cover;
                     display: block;
                 }
 
                 .tour-card-map-wrap {
                     position: relative;
-                    width: 190px;
-                    height: 96px;
-                    border-radius: 18px;
+                    width: 172px;
+                    height: 90px;
+                    border-radius: 12px;
                     overflow: hidden;
                     background-color: #f8fafc;
                     border: 1px solid #e2e8f0;
@@ -372,28 +372,28 @@
                     width: 100%;
                     display: flex;
                     flex-direction: column;
-                    gap: 8px;
+                    gap: 6px;
                 }
 
                 .tour-card-pricing {
-                    width: 180px;
-                    min-width: 180px;
-                    max-width: 180px;
+                    width: 150px;
+                    min-width: 150px;
+                    max-width: 150px;
                     display: flex;
                     flex-direction: column;
                     justify-content: space-between;
                     height: 100%;
-                    min-height: 230px;
+                    min-height: 210px;
                     text-align: right;
                     border-left: 1px solid #f1f5f9;
-                    padding-left: 16px;
+                    padding-left: 12px;
                 }
 
                 /* Tablet (md to lg) */
                 @media (min-width: 768px) and (max-width: 1023px) {
                     .tour-card-item {
-                        grid-template-columns: 190px minmax(0, 1fr);
-                        gap: 18px;
+                        grid-template-columns: 172px minmax(0, 1fr);
+                        gap: 14px;
                     }
 
                     .tour-card-pricing {
@@ -404,7 +404,7 @@
                         border-left: none;
                         border-top: 1px solid #f1f5f9;
                         padding-left: 0;
-                        padding-top: 16px;
+                        padding-top: 12px;
                         flex-direction: row;
                         align-items: center;
                         justify-content: space-between;
@@ -418,33 +418,31 @@
                     .tour-card-item {
                         display: flex;
                         flex-direction: column;
-                        gap: 16px;
-                        padding: 16px;
+                        gap: 12px;
+                        padding: 12px;
                     }
 
                     .tour-card-media {
                         width: 100%;
                         min-width: 0;
                         max-width: 100%;
-                        flex-direction: row;
-                        gap: 12px;
+                        flex-direction: column;
+                        gap: 6px;
                     }
 
                     .tour-card-photo-wrap {
-                        flex: 1;
-                        width: 50%;
-                        height: 135px;
+                        width: 100%;
+                        height: 200px;
                     }
 
                     .tour-card-photo {
                         width: 100%;
-                        height: 135px;
+                        height: 200px;
                     }
 
                     .tour-card-map-wrap {
-                        flex: 1;
-                        width: 50%;
-                        height: 135px;
+                        width: 100%;
+                        height: 120px;
                     }
 
                     .tour-card-pricing {
