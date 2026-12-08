@@ -469,25 +469,26 @@
                     $rawDesc = $tour->translate('short_description') ?: $tour->short_description;
                     $descStr = \App\Helpers\AssetHelper::asString($rawDesc);
 
-                    $destName = $tour->destination?->name ?? 'Tarangire, Serengeti, Ngorongoro';
-                    $destArray = is_array($tour->destinations) && count($tour->destinations) > 0
-                        ? $tour->destinations
-                        : array_map('trim', explode(',', $destName));
+                    $destName = is_string($tour->destination?->name ?? null) ? $tour->destination->name : 'Tarangire, Serengeti, Ngorongoro';
+                    if (is_array($tour->destinations) && count($tour->destinations) > 0) {
+                        $destArray = $tour->destinations;
+                    } elseif (is_string($tour->destinations) && trim($tour->destinations) !== '') {
+                        $destArray = array_map('trim', explode(',', $tour->destinations));
+                    } else {
+                        $destArray = array_map('trim', explode(',', $destName));
+                    }
 
                     $firstDest = $destArray[0] ?? 'Serengeti National Park';
                     $secondDest = $destArray[1] ?? 'Ngorongoro Crater';
                     $moreCount = count($destArray) > 2 ? count($destArray) - 2 : 0;
 
                     $startEnd = ($tour->departure_location ?? 'Arusha') . ' / ' . ($tour->return_location ?? 'Moshi');
-                    $languages = is_array($tour->languages_offered) && count($tour->languages_offered) > 0
-                        ? implode(', ', array_slice($tour->languages_offered, 0, 2)) . (count($tour->languages_offered) > 2 ? ' +'.(count($tour->languages_offered)-2).' more' : '')
-                        : 'English, Swahili';
 
                     $tourTypeLabel = ucfirst($tour->category?->name ?? $tour->item_type ?? 'Safari Tour');
-                    $avgRating = $tour->average_rating;
-                    $revCount = $tour->review_count;
+                    $avgRating = (float) ($tour->average_rating ?? $tour->reviews_avg_rating ?? 0);
+                    $revCount = (int) ($tour->review_count ?? $tour->reviews_count ?? 0);
 
-                    $hasApprovedReview = $revCount > 0 && $tour->relationLoaded('reviews') && $tour->reviews->isNotEmpty();
+                    $hasApprovedReview = $revCount > 0 && $tour->relationLoaded('reviews') && !empty($tour->reviews) && method_exists($tour->reviews, 'isNotEmpty') && $tour->reviews->isNotEmpty();
                     $latestReview = $hasApprovedReview ? $tour->reviews->first() : null;
                 @endphp
 

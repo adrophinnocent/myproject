@@ -42,8 +42,10 @@ class TourController extends Controller
             Tour::where('slug', '!=', 'honeymoon-safari-draft')->update(['is_published' => true]);
         }
 
+        $hasSafarisTable = Schema::hasTable('safaris');
+
         $tourQuery = Tour::where('is_published', true)->with(['category', 'destination']);
-        $safariQuery = Safari::where('is_published', true)->with(['category', 'destination']);
+        $safariQuery = $hasSafarisTable ? Safari::where('is_published', true)->with(['category', 'destination']) : null;
 
         // The tour_type slug check used to run inside the closure, i.e. twice
         // (once per model query). Resolve it once; the filter itself is unchanged.
@@ -53,6 +55,10 @@ class TourController extends Controller
 
         // Helper to apply filters to both queries
         $applyFilters = function ($query) use ($request, $tourTypeIsDestination) {
+            if (! $query) {
+                return null;
+            }
+
             if ($request->search) {
                 $query->where(function ($q) use ($request) {
                     $q->where('title', 'LIKE', "%{$request->search}%")
@@ -106,19 +112,20 @@ class TourController extends Controller
         };
 
         $tourQuery = $applyFilters($tourQuery);
-        $safariQuery = $applyFilters($safariQuery);
+        $safariQuery = $safariQuery ? $applyFilters($safariQuery) : null;
 
         // Fetch all and merge
-        $tours = $tourQuery->get()->map(function ($t) {
+        $tours = $tourQuery ? $tourQuery->get()->map(function ($t) {
             $t->item_type = 'tour';
 
             return $t;
-        });
-        $safaris = $safariQuery->get()->map(function ($s) {
+        }) : collect();
+
+        $safaris = $safariQuery ? $safariQuery->get()->map(function ($s) {
             $s->item_type = 'safari';
 
             return $s;
-        });
+        }) : collect();
 
         $combined = $tours->concat($safaris);
 
