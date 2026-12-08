@@ -544,14 +544,14 @@
                             <span class="text-xs text-stone-500 block pt-1 font-medium">{{ __('Price based on Base price') }}</span>
                         </div>
 
-                        {{-- Action Buttons --}}
-                        <div class="w-full space-y-2.5 pt-4">
+                        {{-- Action Buttons (View Tour & Download Brochure placed side-by-side / together) --}}
+                        <div class="w-full flex flex-col gap-2.5 pt-4">
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}"
-                               class="block w-full min-h-[44px] flex items-center justify-center py-3 px-4 bg-[#0e7490] hover:bg-[#0891b2] text-white font-black text-xs text-center rounded-full shadow-xs transition-all tracking-wider uppercase">
+                               class="w-full min-h-[44px] inline-flex items-center justify-center py-3 px-4 bg-[#0e7490] hover:bg-[#0891b2] text-white font-black text-xs text-center rounded-full shadow-xs transition-all tracking-wider uppercase">
                                 {{ __('View Tour') }}
                             </a>
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#brochure"
-                               class="block w-full min-h-[44px] flex items-center justify-center py-2.5 px-3 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-xs text-center rounded-full border border-sky-200 transition-colors">
+                               class="w-full min-h-[44px] inline-flex items-center justify-center py-2.5 px-3 bg-[#e0f2fe] hover:bg-[#bae6fd] text-[#0369a1] font-bold text-xs text-center rounded-full border border-sky-200 transition-colors">
                                 {{ __('Download Brochure') }}
                             </a>
                         </div>
