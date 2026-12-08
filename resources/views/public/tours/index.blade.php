@@ -108,19 +108,18 @@
     </div>
 </section>
 
-<div class="max-w-7xl mx-auto px-4 py-12">
-    {{-- 2-Column Main Layout: Left Sidebar + Right Tour Grid --}}
-    <div class="flex flex-col lg:flex-row gap-8 items-start">
+<div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-8">
+    {{-- 2-Column Main Layout: Left Sidebar + Right Wide Tour Grid --}}
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
 
-        {{-- Left Column: Filter Sidebar --}}
-        <aside class="w-full lg:w-72 shrink-0">
+        {{-- Left Column: Filter Sidebar (Fixed 256px Width) --}}
+        <aside class="w-full lg:w-64 shrink-0">
             {{-- Day Trips Direct Banner --}}
             <a href="{{ route('day-trips.index') }}" class="block p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 hover:border-amber-500 transition-all mb-5 group shadow-xs">
                 <div>
                     <h4 class="font-bold text-stone-900 text-xs uppercase tracking-wider group-hover:text-amber-800 transition-colors">{{ __('Looking for Day Trips?') }}</h4>
                     <p class="text-[11px] text-stone-600 leading-tight mt-0.5">{{ __('Browse 1-day hikes, waterfall tours & town excursions →') }}</p>
                 </div>
-            </a>
             </a>
 
             <div class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sticky top-24">
@@ -200,24 +199,25 @@
             </div>
         </aside>
 
-        {{-- Right Column: Tour Cards --}}
-        <div class="flex-1 w-full min-w-0 space-y-3">
+        {{-- Right Column: Tour Cards (Takes Full Remaining Wide Width) --}}
+        <div class="flex-1 w-full min-w-0 space-y-4">
 
             {{-- Exact TourCard CSS Grid Styles to guarantee 100% pixel-perfect layout across all browsers --}}
             <style>
                 .tour-card-item {
                     display: grid;
-                    grid-template-columns: 172px minmax(0, 1fr) 150px;
-                    gap: 16px;
+                    grid-template-columns: 172px minmax(0, 1fr) 155px;
+                    gap: 18px;
                     align-items: start;
-                    padding: 12px;
+                    padding: 14px;
                     width: 100%;
                     min-width: 0;
                     background-color: #ffffff;
                     border: 1px solid #e2e8f0;
                     border-radius: 18px;
                     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-                    margin-bottom: 12px;
+                    margin-bottom: 14px;
+                }
                 }
 
                 .tour-card-media {
