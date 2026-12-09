@@ -49,8 +49,13 @@ class TourController extends Controller
 
             $hasSafarisTable = Schema::hasTable('safaris');
 
+            $tourEager = ['category', 'destination'];
+            if (Schema::hasTable('tour_route_stops')) {
+                $tourEager[] = 'routeStops';
+            }
+
             $tourQuery = Tour::where('is_published', true)
-                ->with(['category', 'destination'])
+                ->with($tourEager)
                 ->withAvg('reviews as reviews_avg_rating', 'rating')
                 ->withCount('reviews as reviews_count');
             $safariQuery = $hasSafarisTable ? Safari::where('is_published', true)

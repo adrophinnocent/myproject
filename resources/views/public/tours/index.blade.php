@@ -643,11 +643,22 @@
                                     <circle cx="140" cy="25" r="2" fill="#fff"/>
                                 </svg>
                             @endif
-                            {{-- View Map Button --}}
-                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#route-map" class="absolute z-10 px-3 py-1 bg-white/95 backdrop-blur-md rounded-full shadow-xs border border-stone-200 text-stone-800 text-[11px] font-bold flex items-center gap-1.5 hover:bg-stone-900 transition-colors">
+                            {{-- View Map Button — opens interactive modal (TourRadar-style) --}}
+                            @php
+                                $mapStops = ($tour->item_type ?? 'tour') === 'tour'
+                                    && isset($tour->routeStops)
+                                    ? $tour->routeStops
+                                        ->filter(fn($s) => $s->is_visible && $s->hasCoordinates())
+                                        ->sortBy('sort_order')
+                                        ->values()
+                                    : collect();
+                            @endphp
+                            <button type="button"
+                                @click="$dispatch('open-tour-map', { stops: @js($mapStops->map(fn($s, $i) => ['number' => $i + 1, 'title' => $s->title, 'day' => $s->day_number, 'lat' => (float) $s->latitude, 'lng' => (float) $s->longitude])->values()), title: @js($titleStr), url: @js(route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default'])) })"
+                                class="absolute z-10 px-3 py-1 bg-white/95 backdrop-blur-md rounded-full shadow-xs border border-stone-200 text-stone-800 text-[11px] font-bold flex items-center gap-1.5 hover:bg-stone-900 transition-colors cursor-pointer">
                                 <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
                                 <span>{{ __('View Map') }}</span>
-                            </a>
+                            </button>
                         </div>
                     </div>
 
@@ -819,4 +830,171 @@
         </div>
     </section>
 </div>
+
+{{-- TourRadar-style Map Modal --}}
+<div
+    x-data="tourMapModal()"
+    @open-tour-map.window="open($event.detail)"
+    x-show="isOpen"
+    x-transition.opacity
+    @keydown.escape.window="close()"
+    class="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+    style="display: none;"
+>
+    {{-- Backdrop --}}
+    <div class="absolute inset-0 bg-stone-900/80 backdrop-blur-sm" @click="close()"></div>
+
+    {{-- Modal Panel --}}
+    <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+         x-transition.scale.origin.center>
+        {{-- Header --}}
+        <div class="flex items-center justify-between px-5 py-4 border-b border-stone-200 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <svg class="w-5 h-5 text-[#8f6e0a] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                </svg>
+                <h3 class="font-display font-bold text-stone-900 text-sm sm:text-base truncate" x-text="tourTitle"></h3>
+            </div>
+            <button type="button" @click="close()" class="shrink-0 w-9 h-9 flex items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        {{-- Map Container --}}
+        <div class="flex-1 relative min-h-[400px]">
+            <div id="tour-listing-map" class="absolute inset-0"></div>
+
+            {{-- No stops fallback --}}
+            <div x-show="stops.length === 0" class="absolute inset-0 flex items-center justify-center bg-stone-50" style="display: none;">
+                <div class="text-center px-6">
+                    <svg class="w-12 h-12 mx-auto text-stone-300 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                    </svg>
+                    <p class="text-stone-500 text-sm font-medium">{{ __('Route map details are being prepared for this tour.') }}</p>
+                    <a :href="tourUrl" class="inline-flex items-center gap-1.5 mt-4 px-5 py-2.5 bg-[#8f6e0a] text-white text-xs font-bold uppercase tracking-wider rounded-full hover:bg-[#7a5e08] transition-colors">
+                        {{ __('View tour details') }}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {{-- Footer: Stops summary + CTA --}}
+        <div class="px-5 py-3.5 border-t border-stone-200 shrink-0 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2 text-xs text-stone-600">
+                <svg class="w-4 h-4 text-[#8f6e0a] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span><strong x-text="stops.length"></strong> {{ __('stops on this route') }}</span>
+            </div>
+            <a :href="tourUrl" class="inline-flex items-center gap-1.5 px-4 py-2 bg-stone-900 text-white text-xs font-bold uppercase tracking-wider rounded-full hover:bg-stone-700 transition-colors">
+                {{ __('View tour') }}
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+function tourMapModal() {
+    return {
+        isOpen: false,
+        stops: [],
+        tourTitle: '',
+        tourUrl: '',
+        map: null,
+        markers: [],
+        routeLine: null,
+
+        open(detail) {
+            this.stops = detail.stops || [];
+            this.tourTitle = detail.title || '';
+            this.tourUrl = detail.url || '';
+            this.isOpen = true;
+
+            this.$nextTick(() => {
+                this.renderMap();
+            });
+        },
+
+        close() {
+            this.isOpen = false;
+            if (this.map) {
+                this.map.remove();
+                this.map = null;
+                this.markers = [];
+                this.routeLine = null;
+            }
+        },
+
+        renderMap() {
+            const el = document.getElementById('tour-listing-map');
+            if (!el || this.stops.length === 0) return;
+
+            if (this.map) {
+                this.map.remove();
+            }
+
+            this.map = L.map(el, { scrollWheelZoom: true });
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(this.map);
+
+            this.markers = [];
+            const latlngs = [];
+
+            this.stops.forEach((stop) => {
+                const lat = stop.lat;
+                const lng = stop.lng;
+                if (isNaN(lat) || isNaN(lng)) return;
+
+                const icon = L.divIcon({
+                    className: 'tour-map-marker',
+                    html: '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:#8f6e0a;color:#fff;border-radius:50%;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">' + stop.number + '</div>',
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16],
+                });
+
+                const marker = L.marker([lat, lng], { icon }).addTo(this.map);
+                marker.bindPopup(
+                    '<div style="font-family:system-ui,sans-serif;font-size:13px;">' +
+                    '<strong style="color:#8f6e0a;">Stop ' + stop.number + '</strong><br>' +
+                    '<span>' + stop.title + '</span>' +
+                    (stop.day ? '<br><span style="color:#78716c;font-size:11px;">Day ' + stop.day + '</span>' : '') +
+                    '</div>'
+                );
+                this.markers.push(marker);
+                latlngs.push([lat, lng]);
+            });
+
+            if (latlngs.length >= 2) {
+                this.routeLine = L.polyline(latlngs, {
+                    color: '#8f6e0a',
+                    weight: 3,
+                    opacity: 0.7,
+                    dashArray: '6 4',
+                }).addTo(this.map);
+            }
+
+            if (latlngs.length > 0) {
+                this.map.fitBounds(L.latLngBounds(latlngs).pad(0.15));
+            }
+
+            setTimeout(() => { if (this.map) this.map.invalidateSize(); }, 100);
+        }
+    };
+}
+</script>
 @endsection
