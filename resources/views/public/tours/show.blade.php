@@ -1707,16 +1707,11 @@
     <button type="button" aria-label="{{ __('Close photo viewer') }}" class="absolute top-6 right-6 text-white text-4xl font-light hover:text-gold-400 transition-colors" onclick="closeLightbox()">&times;</button>
 </div>
 
-{{-- Interactive Brochure Lead Capture Modal --}}
+{{-- Interactive Brochure Lead Capture Modal — Email Only --}}
 <div id="brochure-modal" data-recaptcha-site-key="{{ $captchaProvider === 'recaptcha' ? $captchaSiteKey : '' }}" x-data="{
     open: false,
-    name: '',
     email: '',
-    phone: '',
-    country: '',
     website: '',
-    language: '{{ app()->getLocale() === 'sw' ? 'sw' : 'en' }}',
-    marketing_consent: false,
     loading: false,
     successMsg: '',
     errorMsg: '',
@@ -1749,8 +1744,8 @@
         return execute();
     },
     async submitLead() {
-        if (!this.name || !this.email || !this.language) {
-            this.errorMsg = '{{ __('Please provide your name, email address and preferred language.') }}';
+        if (!this.email) {
+            this.errorMsg = '{{ __('Please enter your email address to download the brochure.') }}';
             return;
         }
         this.loading = true;
@@ -1767,13 +1762,8 @@
                     'Accept': 'application/json'
                 },
                 body: JSON.stringify({
-                    name: this.name,
                     email: this.email,
-                    phone: this.phone,
-                    country: this.country,
                     website: this.website,
-                    language: this.language,
-                    marketing_consent: this.marketing_consent,
                     'cf-turnstile-response': captcha.turnstile,
                     'g-recaptcha-response': captcha.recaptcha
                 })
@@ -1809,7 +1799,7 @@ aria-modal="true" role="dialog">
                 📄
             </div>
             <h3 class="font-display text-2xl font-black text-stone-900 leading-tight">{{ __('Download PDF Brochure') }}</h3>
-            <p class="text-xs text-stone-500 mt-1 font-medium">{{ __('Get the complete day-by-day itinerary & pricing delivered instantly.') }}</p>
+            <p class="text-xs text-stone-500 mt-1 font-medium">{{ __('Enter your email to receive the complete day-by-day itinerary & pricing.') }}</p>
         </div>
 
         <template x-if="successMsg">
@@ -1834,52 +1824,21 @@ aria-modal="true" role="dialog">
             </div>
 
             <div>
-                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Full Name') }} *</label>
-                <input type="text" x-model="name" required placeholder="{{ __('Your full name') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Email Address') }} *</label>
-                <input type="email" x-model="email" required placeholder="{{ __('your@email.com') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Phone') }} <span class="font-medium normal-case text-stone-400">({{ __('optional') }})</span></label>
-                    <input type="tel" x-model="phone" autocomplete="tel" placeholder="+255 ..." class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Country') }} <span class="font-medium normal-case text-stone-400">({{ __('optional') }})</span></label>
-                    <input type="text" x-model="country" autocomplete="country-name" placeholder="{{ __('Your country') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">{{ __('Preferred Language') }} *</label>
-                <select x-model="language" required class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-2.5 text-xs font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
-                    <option value="en">English (Official Brochure)</option>
-                    <option value="sw">Kiswahili (Broshua ya Kiswahili)</option>
-                </select>
+                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1.5">{{ __('Email Address') }} *</label>
+                <input type="email" x-model="email" required placeholder="{{ __('your@email.com') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-3 text-sm font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
             </div>
 
             @if($captchaProvider === 'turnstile' && $captchaSiteKey)
                 <div class="cf-turnstile" data-sitekey="{{ $captchaSiteKey }}" data-theme="light"></div>
             @endif
 
-            <div class="pt-2 border-t border-stone-100">
-                <label class="flex items-start gap-2.5 cursor-pointer text-xs text-stone-600">
-                    <input type="checkbox" x-model="marketing_consent" class="w-4 h-4 text-amber-600 rounded border-stone-300 focus:ring-amber-500 mt-0.5">
-                    <span class="leading-tight text-[11px]">{{ __('I would like to receive optional safari news and exclusive discounts from Twina Safaris.') }}</span>
-                </label>
-            </div>
-
             <p class="text-[10px] text-stone-400 leading-tight italic">
-                {{ __('Your email address will be used to deliver the requested brochure and assist with your safari enquiry. We respect your privacy.') }}
+                {{ __('Your email will be used to deliver the brochure. We respect your privacy.') }}
             </p>
 
             <button type="submit" :disabled="loading" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-black py-3.5 rounded-xl text-xs uppercase tracking-widest shadow-md transition-all text-center hover:scale-105 disabled:opacity-50">
-                <span x-show="!loading">{{ __('Download & Send to Email') }}</span>
-                <span x-show="loading">{{ __('Processing Brochure...') }}</span>
+                <span x-show="!loading">{{ __('Submit & Download Brochure') }}</span>
+                <span x-show="loading">{{ __('Processing...') }}</span>
             </button>
         </form>
     </div>

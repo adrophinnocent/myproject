@@ -773,10 +773,11 @@
                                class="tour-btn-primary w-full min-h-[44px] inline-flex items-center justify-center py-3 px-5 font-bold text-xs text-center rounded-full shadow-md hover:shadow-lg transition-all tracking-wider uppercase">
                                 {{ __('View tour') }}
                             </a>
-                            <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#brochure"
-                               class="tour-btn-secondary w-full min-h-[44px] inline-flex items-center justify-center py-2.5 px-4 font-bold text-xs text-center rounded-full transition-colors">
+                            <button type="button"
+                                @click="$dispatch('open-listing-brochure', { slug: @js($tour->slug ?? ''), title: @js($titleStr) })"
+                               class="tour-btn-secondary w-full min-h-[44px] inline-flex items-center justify-center py-2.5 px-4 font-bold text-xs text-center rounded-full transition-colors cursor-pointer">
                                 {{ __('Download brochure') }}
-                            </a>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -896,6 +897,118 @@
                 </svg>
             </a>
         </div>
+    </div>
+</div>
+
+{{-- Brochure Email Capture Modal (Listing Page) --}}
+<div
+    x-data="{
+        open: false,
+        email: '',
+        website: '',
+        tourSlug: '',
+        tourTitle: '',
+        loading: false,
+        successMsg: '',
+        errorMsg: '',
+        async submitLead() {
+            if (!this.email) {
+                this.errorMsg = '{{ __('Please enter your email address to download the brochure.') }}';
+                return;
+            }
+            if (!this.tourSlug) {
+                this.errorMsg = '{{ __('Could not identify the tour. Please try again.') }}';
+                return;
+            }
+            this.loading = true;
+            this.errorMsg = '';
+            this.successMsg = '';
+
+            try {
+                const response = await fetch('/tours/' + this.tourSlug + '/brochure-lead', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: this.email,
+                        website: this.website,
+                    })
+                });
+                const data = await response.json();
+                this.loading = false;
+                if (data.success) {
+                    this.successMsg = data.message;
+                    if (data.download_url) {
+                        setTimeout(() => {
+                            window.location.href = data.download_url;
+                        }, 800);
+                    }
+                } else {
+                    this.errorMsg = data.message || '{{ __('Failed to process request.') }}';
+                }
+            } catch (err) {
+                this.loading = false;
+                this.errorMsg = '{{ __('An error occurred. Please try again.') }}';
+            }
+        }
+    }"
+    @open-listing-brochure.window="tourSlug = $event.detail.slug; tourTitle = $event.detail.title; email = ''; errorMsg = ''; successMsg = ''; open = true"
+    x-show="open"
+    x-cloak
+    class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+    aria-modal="true" role="dialog"
+    style="display: none;"
+>
+    <div @click.outside="open = false" class="bg-white rounded-3xl max-w-md w-full p-6 md:p-8 border border-stone-200 shadow-2xl relative text-left">
+        <button type="button" @click="open = false" aria-label="{{ __('Close modal') }}" class="absolute top-4 right-4 text-stone-400 hover:text-stone-900 text-2xl font-bold">&times;</button>
+
+        <div class="text-center mb-6">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center mx-auto mb-3 font-black text-xl">
+                📄
+            </div>
+            <h3 class="font-display text-2xl font-black text-stone-900 leading-tight">{{ __('Download PDF Brochure') }}</h3>
+            <p class="text-xs text-stone-500 mt-1 font-medium" x-text="tourTitle"></p>
+            <p class="text-xs text-stone-500 mt-0.5">{{ __('Enter your email to receive the complete day-by-day itinerary & pricing.') }}</p>
+        </div>
+
+        <template x-if="successMsg">
+            <div class="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span x-text="successMsg"></span>
+            </div>
+        </template>
+
+        <template x-if="errorMsg">
+            <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-2xl text-xs font-bold flex items-center gap-2">
+                <span>✕</span>
+                <span x-text="errorMsg"></span>
+            </div>
+        </template>
+
+        <form @submit.prevent="submitLead" class="space-y-4">
+            {{-- Honeypot --}}
+            <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+                <label for="listing-brochure-website">{{ __('Website') }}</label>
+                <input id="listing-brochure-website" type="text" x-model="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1.5">{{ __('Email Address') }} *</label>
+                <input type="email" x-model="email" required placeholder="{{ __('your@email.com') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-3 text-sm font-semibold text-stone-900 outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+
+            <p class="text-[10px] text-stone-400 leading-tight italic">
+                {{ __('Your email will be used to deliver the brochure. We respect your privacy.') }}
+            </p>
+
+            <button type="submit" :disabled="loading" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-black py-3.5 rounded-xl text-xs uppercase tracking-widest shadow-md transition-all text-center hover:scale-105 disabled:opacity-50">
+                <span x-show="!loading">{{ __('Submit & Download Brochure') }}</span>
+                <span x-show="loading">{{ __('Processing...') }}</span>
+            </button>
+        </form>
     </div>
 </div>
 @endsection

@@ -21,13 +21,33 @@
         </div>
     </div>
 
+    {{-- Summary Stats --}}
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">Total Requests</p>
+            <p class="text-2xl font-black text-stone-900">{{ $leads->total() }}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">New Leads</p>
+            <p class="text-2xl font-black text-amber-700">{{ $leads->where('status', 'new')->count() }}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">Booked</p>
+            <p class="text-2xl font-black text-emerald-700">{{ $leads->where('status', 'booked')->count() }}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">This Page</p>
+            <p class="text-2xl font-black text-stone-700">{{ $leads->count() }}</p>
+        </div>
+    </div>
+
     {{-- Filters & Search --}}
     <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
-        <form method="GET" action="{{ route('admin.brochure-leads.index') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+        <form method="GET" action="{{ route('admin.brochure-leads.index') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-7 gap-3">
             {{-- Search --}}
             <div class="md:col-span-2">
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">Search Lead or Package</label>
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Name, email, package..." class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-amber-500 outline-none">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">Search Email or Package</label>
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Email, package..." class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-amber-500 outline-none">
             </div>
 
             {{-- Status Filter --}}
@@ -41,14 +61,16 @@
                 </select>
             </div>
 
-            {{-- Language Filter --}}
+            {{-- Date From --}}
             <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">Language</label>
-                <select name="language" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-amber-500 outline-none">
-                    <option value="">All Languages</option>
-                    <option value="en" {{ request('language') === 'en' ? 'selected' : '' }}>English (EN)</option>
-                    <option value="sw" {{ request('language') === 'sw' ? 'selected' : '' }}>Kiswahili (SW)</option>
-                </select>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">Date From</label>
+                <input type="date" name="date_from" value="{{ request('date_from') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-amber-500 outline-none">
+            </div>
+
+            {{-- Date To --}}
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">Date To</label>
+                <input type="date" name="date_to" value="{{ request('date_to') }}" class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-amber-500 outline-none">
             </div>
 
             {{-- Filter Button --}}
@@ -56,7 +78,7 @@
                 <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-xl text-xs uppercase tracking-wider transition-colors shadow-xs">
                     Filter
                 </button>
-                @if(request()->anyFilled(['search', 'status', 'language']))
+                @if(request()->anyFilled(['search', 'status', 'date_from', 'date_to']))
                     <a href="{{ route('admin.brochure-leads.index') }}" class="py-2 px-3 bg-stone-200 text-stone-700 font-bold rounded-xl text-xs hover:bg-stone-300 transition-colors">
                         Reset
                     </a>
@@ -79,14 +101,12 @@
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-stone-100 border-b border-stone-200 text-stone-700 uppercase font-black tracking-wider text-[10px]">
-                        <th class="p-3.5">Customer Name & Email</th>
+                        <th class="p-3.5">Email Address</th>
                         <th class="p-3.5">Package Requested</th>
-                        <th class="p-3.5 text-center">Lang</th>
                         <th class="p-3.5 text-center">Downloads</th>
                         <th class="p-3.5">Status</th>
                         <th class="p-3.5">Linked Booking / Quote</th>
-                        <th class="p-3.5">Consent</th>
-                        <th class="p-3.5">Date</th>
+                        <th class="p-3.5">Submission Date</th>
                         <th class="p-3.5 text-right">Actions</th>
                     </tr>
                 </thead>
@@ -104,22 +124,17 @@
                         };
                     @endphp
                     <tr class="hover:bg-stone-50/80 transition-colors">
-                        {{-- Name & Email --}}
+                        {{-- Email --}}
                         <td class="p-3.5">
-                            <div class="font-bold text-stone-900">{{ $lead->name }}</div>
-                            <div class="text-[11px] text-stone-500 font-mono">{{ $lead->email }}</div>
+                            <div class="font-bold text-stone-900 font-mono text-[12px]">{{ $lead->email }}</div>
+                            @if($lead->name)
+                                <div class="text-[10px] text-stone-500">{{ $lead->name }}</div>
+                            @endif
                         </td>
 
                         {{-- Package --}}
                         <td class="p-3.5 font-semibold text-stone-800 max-w-xs truncate">
                             {{ $latestDl ? $latestDl->package_title : 'N/A' }}
-                        </td>
-
-                        {{-- Language --}}
-                        <td class="p-3.5 text-center">
-                            <span class="inline-block px-2 py-0.5 rounded font-black text-[10px] uppercase bg-stone-100 text-stone-800 border border-stone-300">
-                                {{ strtoupper($latestDl ? $latestDl->language : ($lead->preferred_language ?? 'EN')) }}
-                            </span>
                         </td>
 
                         {{-- Downloads count --}}
@@ -157,19 +172,6 @@
                             @endif
                         </td>
 
-                        {{-- Marketing Consent --}}
-                        <td class="p-3.5">
-                            @if($lead->marketing_consent)
-                                <span class="inline-block text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                                    ✓ Opted-in
-                                </span>
-                            @else
-                                <span class="inline-block text-[10px] font-medium text-stone-400 bg-stone-100 px-2 py-0.5 rounded">
-                                    No
-                                </span>
-                            @endif
-                        </td>
-
                         {{-- Request Date --}}
                         <td class="p-3.5 text-stone-500 text-[11px] whitespace-nowrap">
                             {{ $lead->created_at->format('M d, Y') }}
@@ -185,7 +187,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="9" class="p-12 text-center text-stone-400 italic">
+                        <td colspan="7" class="p-12 text-center text-stone-400 italic">
                             No brochure leads found matching your criteria.
                         </td>
                     </tr>

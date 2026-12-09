@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AdminBrochureLeadNotification;
 use App\Mail\BrochureDeliveryMail;
 use App\Models\Booking;
 use App\Models\BrochureLead;
@@ -412,14 +413,16 @@ class TourController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
-            'language' => 'required|string|in:en,sw',
+            'name' => 'nullable|string|max:255',
+            'language' => 'nullable|string|in:en,sw',
             'phone' => 'nullable|string|max:50',
             'country' => 'nullable|string|max:100',
             'marketing_consent' => 'nullable|boolean',
         ]);
 
+        // Captcha is only enforced when a provider is explicitly configured.
+        // verify() returns true automatically when no captcha keys are set.
         if (! app(CaptchaService::class)->verify($request)) {
             $message = __('Please complete the security check and try again.');
 
@@ -435,8 +438,8 @@ class TourController extends Controller
         }
 
         $email = strtolower(trim($validated['email']));
-        $name = trim($validated['name']);
-        $language = strtolower($validated['language']);
+        $name = trim((string) ($validated['name'] ?? ''));
+        $language = strtolower($validated['language'] ?? 'en');
         $phone = filled($validated['phone'] ?? null) ? trim((string) $validated['phone']) : null;
         $country = filled($validated['country'] ?? null) ? trim((string) $validated['country']) : null;
         $marketingConsent = (bool) ($validated['marketing_consent'] ?? false);
@@ -577,6 +580,22 @@ class TourController extends Controller
             'email_error' => $emailError,
             'download_ip' => $request->ip(),
         ]);
+
+        // 6. Send Admin Notification
+        try {
+            $adminEmail = \App\Models\Setting::publicEmail();
+            Mail::to($adminEmail)->send(new AdminBrochureLeadNotification(
+                customerEmail: $email,
+                packageTitle: $tour->title,
+                packageUrl: $packageUrl ?? route('tours.show', [
+                    'type' => $this->tourType($tour),
+                    'slug' => $tour->slug,
+                ]),
+                downloadUrl: $downloadUrl,
+            ));
+        } catch (\Exception $e) {
+            Log::error('Admin brochure lead notification failed: '.$e->getMessage());
+        }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

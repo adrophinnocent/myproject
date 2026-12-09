@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AdminBrochureLeadNotification;
 use App\Mail\BrochureDeliveryMail;
 use App\Models\Booking;
 use App\Models\BrochureLead;
@@ -333,22 +334,57 @@ class BrochureLeadManagementTest extends TestCase
         ]);
     }
 
-    public function test_language_is_required_and_validated(): void
+    public function test_language_is_optional_and_defaults_to_english(): void
     {
         Mail::fake();
 
+        // Language is now optional — defaults to 'en' when omitted
         $payload = $this->validPayload();
         unset($payload['language']);
 
         $this->postJson(route('tours.brochure-lead', $this->tour->slug), $payload)
+            ->assertOk();
+
+        $this->assertDatabaseHas('brochure_leads', [
+            'email' => 'johndoe@example.com',
+            'preferred_language' => 'en',
+        ]);
+
+        // Invalid language values are still rejected
+        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload([
+            'email' => 'another@example.com',
+            'language' => 'fr',
+        ]))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['language']);
+    }
 
-        $this->postJson(route('tours.brochure-lead', $this->tour->slug), $this->validPayload(['language' => 'fr']))
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['language']);
+    public function test_email_only_submission_creates_lead_and_notifies_admin(): void
+    {
+        Mail::fake();
 
-        $this->assertSame(0, BrochureLead::count());
+        $response = $this->postJson(route('tours.brochure-lead', $this->tour->slug), [
+            'email' => 'simpleresident@example.com',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson(['success' => true])
+            ->assertJsonStructure(['success', 'message', 'download_url', 'email_sent']);
+
+        $this->assertDatabaseHas('brochure_leads', [
+            'email' => 'simpleresident@example.com',
+            'preferred_language' => 'en',
+            'status' => BrochureLead::STATUS_NEW,
+        ]);
+
+        // Admin notification email is sent
+        Mail::assertSent(AdminBrochureLeadNotification::class, function ($mail) {
+            return $mail->customerEmail === 'simpleresident@example.com'
+                && $mail->packageTitle === 'Serengeti Migration Safari';
+        });
+
+        // Customer brochure email is also sent
+        Mail::assertSent(BrochureDeliveryMail::class);
     }
 
     public function test_honeypot_submission_is_silently_rejected_without_creating_a_lead(): void
