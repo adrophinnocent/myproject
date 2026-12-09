@@ -20,7 +20,6 @@ use App\Services\PdfService;
 use App\Services\TravelerPricingService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -519,20 +518,9 @@ class BookingController extends Controller
         $booking->pickup_status = 'unconfirmed';
 
         // ---- Calculate pickup fee (never double-charge when included) ----
-        // $selectedPackage is set later in this method; fee is resolved there.
+        // The selected package (which can override the pickup config) is not
+        // resolved yet; it is resolved below. Default to no charge until then.
         $pickupFee = 0.00;
-        $pickupFee = 0.00;
-        $pricingType = $pickupConfig['pickup_pricing_type'] ?? 'included';
-
-        if ($pricingType === 'additional_charge') {
-            $pickupFee = (float) ($pickupConfig['pickup_fee'] ?? 0);
-        } elseif ($pricingType === 'area_based_free_or_charge') {
-            // Area-based: free if within the configured area, otherwise charge.
-            // The guest's address is not validated against the area at booking
-            // time — Twina confirms and adjusts via the admin pickup screen.
-            $pickupFee = (float) ($pickupConfig['pickup_fee'] ?? 0);
-        }
-        // 'included' => $pickupFee stays 0.00
 
         $booking->pickup_fee_charged = $pickupFee;
         $booking->payment_method = $validated['payment_method'] ?? 'bank_transfer';
@@ -591,7 +579,6 @@ class BookingController extends Controller
         // 2. Process Fixed Departure Selection & Availability
         $departureId = $request->input('package_departure_id');
         $selectedDeparture = null;
-        $totalGuests = max(1, (int) $booking->number_of_adults + (int) $booking->number_of_children);
         if ($departureId && Schema::hasTable('package_departures')) {
             $selectedDeparture = PackageDeparture::find($departureId);
 
@@ -1390,9 +1377,8 @@ class BookingController extends Controller
     private function ensureTablesExist(): void
     {
         try {
-            if (! Schema::hasTable('package_departures') || ! Schema::hasTable('brochure_leads')) {
-                Artisan::call('migrate', ['--force' => true]);
-            }
+            // Schema changes (including creating missing tables) must happen at
+            // deploy time via `php artisan migrate`, never on a customer request.
 
             if (Schema::hasTable('bookings') && ! Schema::hasColumn('bookings', 'selected_accommodation_tier')) {
                 Schema::table('bookings', function (Blueprint $table) {

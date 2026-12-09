@@ -23,9 +23,11 @@ class ReviewController extends Controller
             'country' => 'nullable|string|max:100',
         ]);
 
-        $validated['is_approved'] = false; // Admin must moderate
-
-        $review = Review::create($validated);
+        // Moderation state is not mass-assignable; every new review starts
+        // unapproved until an administrator approves it.
+        $review = new Review($validated);
+        $review->is_approved = false;
+        $review->save();
 
         $itemTitle = $review->tour?->title ?? $review->safari?->title ?? 'Tanzania Safari';
 

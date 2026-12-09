@@ -20,7 +20,8 @@ class ReviewAdminController extends Controller
 
     public function approve(Review $review)
     {
-        $review->update(['is_approved' => ! $review->is_approved]);
+        $review->is_approved = ! $review->is_approved;
+        $review->save();
 
         return back()->with('success', 'Review '.($review->is_approved ? 'approved' : 'unapproved').'!');
     }

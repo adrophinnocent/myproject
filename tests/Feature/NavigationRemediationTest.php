@@ -66,21 +66,23 @@ class NavigationRemediationTest extends TestCase
     {
         $tour = $this->publishedTour('Reviewed Safari', 'reviewed-safari');
 
-        Review::create([
+        $approved = new Review([
             'tour_id' => $tour->id,
             'rating' => 4,
             'content' => 'A wonderful trip.',
             'name' => 'Approved Guest',
-            'is_approved' => true,
         ]);
+        $approved->is_approved = true;
+        $approved->save();
 
-        Review::create([
+        $pending = new Review([
             'tour_id' => $tour->id,
             'rating' => 1,
             'content' => 'A hidden draft review.',
             'name' => 'Unapproved Guest',
-            'is_approved' => false,
         ]);
+        $pending->is_approved = false;
+        $pending->save();
 
         $response = $this->get(route('tours.index'));
 

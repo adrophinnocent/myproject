@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
@@ -464,30 +463,12 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
 
-            if (Schema::hasTable('sliders')) {
-                try {
-                    \App\Models\Slider::where('page', 'home')->where('order', 1)->update([
-                        'image' => 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1920&q=80',
-                    ]);
-                } catch (\Throwable $e) {
-                    // Ignore if sliders unready
-                }
-            }
-
             if (Schema::hasTable('users')) {
                 if (! Schema::hasColumn('users', 'is_admin')) {
                     Schema::table('users', function ($table) {
                         $table->boolean('is_admin')->default(false)->after('email_verified_at');
                     });
                 }
-
-                User::whereIn('email', [
-                    'twinasafaris@gmail.com',
-                    'admin@twinasafaris.com',
-                    'info@twinasafaris.com',
-                    'admin@tourism.com',
-                    'bellainnos@gmail.com',
-                ])->where('is_admin', false)->update(['is_admin' => true]);
             }
 
             if (! Schema::hasTable('booking_payments')) {

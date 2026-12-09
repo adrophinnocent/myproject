@@ -81,7 +81,7 @@ Route::get('/admin/clear-cache', function () {
             'error' => $e->getMessage(),
         ], 500);
     }
-})->name('admin.clear-cache');
+})->middleware(['auth', IsAdmin::class])->name('admin.clear-cache');
 
 Route::get('/admin/run-migrations', function () {
     try {
@@ -100,7 +100,7 @@ Route::get('/admin/run-migrations', function () {
             'error' => $e->getMessage(),
         ], 500);
     }
-})->name('admin.run-migrations');
+})->middleware(['auth', IsAdmin::class])->name('admin.run-migrations');
 
 Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () {
     // Universal Tour Package & Accommodation Management System Routes

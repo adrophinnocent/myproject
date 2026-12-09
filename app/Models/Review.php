@@ -9,7 +9,7 @@ class Review extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['tour_id', 'safari_id', 'name', 'email', 'country', 'rating', 'title', 'content', 'trip_date', 'is_approved', 'helpful_count'];
+    protected $fillable = ['tour_id', 'safari_id', 'name', 'email', 'country', 'rating', 'title', 'content', 'trip_date'];
 
     protected function casts(): array
     {
