@@ -733,8 +733,8 @@
                                                 <div class="flex flex-wrap gap-2">
                                                     @foreach(['Breakfast', 'Lunch', 'Dinner'] as $meal)
                                                         <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-[#061812]/70 cursor-pointer text-sm">
-                                                            <input type="checkbox" :name="'itinerary['+index+'][meals][]'" :value="{{$meal}}" x-model="day.meals" class="w-3.5 h-3.5 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
-                                                            <span>{{$meal}}</span>
+                                                            <input type="checkbox" :name="'itinerary['+index+'][meals][]'" value="{{ $meal }}" x-model="day.meals" class="w-3.5 h-3.5 rounded border-white/20 bg-[#061812] text-amber-500 focus:ring-amber-400">
+                                                            <span>{{ $meal }}</span>
                                                         </label>
                                                     @endforeach
                                                 </div>
