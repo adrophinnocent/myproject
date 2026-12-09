@@ -12,7 +12,7 @@ class LocaleHelper
      */
     public const LABELS = [
         'en' => 'English',
-        'sw' => 'Swahili',
+        'sw' => 'Kiswahili',
         'de' => 'German',
         'fr' => 'French',
         'es' => 'Spanish',

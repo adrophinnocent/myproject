@@ -71,8 +71,8 @@ class TourController extends Controller
 
     public function create()
     {
-        $categories = Category::all();
-        $destinations = Destination::all();
+        $categories = Category::orderBy('name')->get();
+        $destinations = Destination::orderBy('name')->get();
 
         return view('admin.tours.create', compact('categories', 'destinations'));
     }
@@ -127,26 +127,33 @@ class TourController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255',
-            'short_description' => 'nullable|string',
+            'short_description' => 'nullable|string|max:160',
             'description' => 'nullable|string',
             'highlights' => 'nullable|array',
-            'price' => 'required|numeric',
+            'price' => 'required|numeric|min:0',
             'price_note' => 'nullable|string',
-            'child_price' => 'nullable|numeric',
+            'price_basis' => 'nullable|in:base_price,double_room,single_room,shared_room',
+            'child_price' => 'nullable|numeric|min:0',
+            'child_discount_percent' => 'nullable|numeric|min:0|max:100',
+            'deposit_required_percent' => 'nullable|numeric|min:0|max:100',
             'child_age_brackets' => 'nullable|array',
             'child_age_brackets.*.min_age' => 'required_with:child_age_brackets|integer|min:0|max:17',
             'child_age_brackets.*.max_age' => 'required_with:child_age_brackets|integer|min:0|max:17',
             'child_age_brackets.*.pricing_type' => 'required_with:child_age_brackets|in:fixed,percentage',
             'child_age_brackets.*.value' => 'required_with:child_age_brackets|numeric|min:0',
-            'group_discount' => 'nullable|numeric',
-            'deposit_percent' => 'nullable|integer',
-            'currency' => 'nullable|string',
-            'duration_days' => 'required|integer',
-            'duration_nights' => 'nullable|integer',
-            'group_size_min' => 'nullable|integer',
-            'group_size_max' => 'nullable|integer',
+            'group_discount' => 'nullable|numeric|min:0',
+            'deposit_percent' => 'nullable|integer|min:0|max:100',
+            'currency' => 'nullable|string|max:3',
+            'duration_days' => 'required|integer|min:1|max:365',
+            'duration_nights' => 'nullable|integer|min:0|max:365',
+            'nights' => 'nullable|integer|min:0|max:365',
+            'group_size_min' => 'nullable|integer|min:1|max:1000',
+            'group_size_max' => 'nullable|integer|min:1|max:1000',
             'difficulty_level' => 'nullable|string',
+            'difficulty' => 'nullable|in:easy,moderate,challenging,strenuous',
+            'fitness_level' => 'nullable|in:low,moderate,high,very_high',
             'tour_type' => 'nullable|string',
+            'tour_type_enum' => 'nullable|string',
             'accommodation_type' => 'nullable|string',
             'transport_type' => 'nullable|string',
             'departure_location' => 'nullable|string',
@@ -161,19 +168,21 @@ class TourController extends Controller
             'special_notes' => 'nullable|string',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date',
-            'available_slots' => 'nullable|integer',
+            'available_slots' => 'nullable|integer|min:0',
             'seasonal_tag' => 'nullable|string',
             'seasonal_pricing' => 'nullable|array',
             'availability_dates' => 'nullable|array',
-            'booking_deadline_days' => 'nullable|integer',
-            'min_age' => 'nullable|integer',
-            'max_age' => 'nullable|integer',
+            'booking_deadline_days' => 'nullable|integer|min:0',
+            'min_age' => 'nullable|integer|min:0|max:120',
+            'max_age' => 'nullable|integer|min:0|max:120',
             'itinerary' => 'nullable|array',
             'inclusions' => 'nullable|array',
             'exclusions' => 'nullable|array',
             'faqs' => 'nullable|array',
             'what_to_bring' => 'nullable|array',
             'good_to_know' => 'nullable|array',
+            'activities' => 'nullable|array',
+            'best_time_to_go' => 'nullable|array',
             'inclusions_raw' => 'nullable|string',
             'exclusions_raw' => 'nullable|string',
             'what_to_bring_raw' => 'nullable|string',
@@ -181,7 +190,7 @@ class TourController extends Controller
             'featured_image' => 'nullable|string',
             'featured_image_upload' => 'nullable|image|max:10240',
             'video_url' => 'nullable|string',
-            'meta_title' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string',
             'meta_keywords' => 'nullable|string',
             'category_id' => 'nullable|exists:categories,id',
@@ -234,9 +243,52 @@ class TourController extends Controller
             'route_stops.*.sort_order' => 'nullable|integer|min:0',
             'route_stops.*.is_visible' => 'nullable|boolean',
             'accommodation_options' => 'nullable|array',
+            // New fields
+            'destinations' => 'nullable|array',
+            'region' => 'nullable|string|max:255',
+            'country' => 'nullable|string|max:255',
+            'starts_in' => 'nullable|string|max:255',
+            'ends_in' => 'nullable|string|max:255',
+            'departure_type' => 'nullable|in:every_day,fixed_dates,on_request',
+            'spots_per_departure' => 'nullable|integer|min:1',
+            'available_from' => 'nullable|date',
+            'available_until' => 'nullable|date',
+            'dates_not_available' => 'nullable|array',
+            'category_label' => 'nullable|string|max:255',
+            'feature_on_home' => 'nullable|boolean',
+            'promo_line' => 'nullable|string|max:255',
+            'rating' => 'nullable|numeric|min:0|max:5',
+            'number_of_reviews' => 'nullable|integer|min:0',
+            'customer_quote' => 'nullable|string',
+            'customer_quote_author' => 'nullable|string|max:255',
+            'seo_title' => 'nullable|string|max:60',
+            'seo_description' => 'nullable|string|max:160',
+            'seo_focus_keyword' => 'nullable|string|max:255',
+            'seo_secondary_keywords' => 'nullable|array',
+            'seo_slug' => 'nullable|string|max:255',
+            'seo_canonical_url' => 'nullable|string|max:255',
+            'seo_featured_image' => 'nullable|string|max:500',
+            'seo_image_alt_text' => 'nullable|string|max:125',
+            'twitter_title' => 'nullable|string|max:60',
+            'twitter_description' => 'nullable|string|max:160',
+            'twitter_image' => 'nullable|string|max:500',
+            'canonical_mode' => 'nullable|in:auto,custom',
+            'sitemap_included' => 'nullable|boolean',
+            'schema_product' => 'nullable|boolean',
+            'schema_offer' => 'nullable|boolean',
+            'schema_tourist_trip' => 'nullable|boolean',
+            'schema_breadcrumb' => 'nullable|boolean',
+            'schema_faq' => 'nullable|boolean',
+            'schema_organization' => 'nullable|boolean',
+            'seo_translations' => 'nullable|array',
+            'what_to_pack' => 'nullable|array',
+            'visa_and_health' => 'nullable|array',
+            'payment_terms' => 'nullable|string',
+            'emergency_contact' => 'nullable|array',
+            'operator' => 'nullable|string|max:255',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token', 'save_action', 'custom_activity']);
 
         // Auto-add extras column if missing on production database
         try {
@@ -455,7 +507,14 @@ class TourController extends Controller
             }
         }
 
-        $data['is_published'] = $request->has('is_published') ? 1 : 0;
+        // save_action from the form determines draft vs publish.
+        // If is_published is sent directly (without save_action), honor it.
+        $saveAction = $request->input('save_action', 'draft');
+        if ($saveAction === 'publish') {
+            $data['is_published'] = 1;
+        } else {
+            $data['is_published'] = $request->has('is_published') ? (int) (bool) $request->input('is_published') : 0;
+        }
         $data['is_featured'] = $request->has('is_featured') ? 1 : 0;
         $data['is_bestseller'] = $request->has('is_bestseller') ? 1 : 0;
         $data['is_new'] = $request->has('is_new') ? 1 : 0;
@@ -534,8 +593,8 @@ class TourController extends Controller
 
     public function edit(Tour $tour)
     {
-        $categories = Category::all();
-        $destinations = Destination::all();
+        $categories = Category::orderBy('name')->get();
+        $destinations = Destination::orderBy('name')->get();
 
         return view('admin.tours.edit', compact('tour', 'categories', 'destinations'));
     }
@@ -566,26 +625,33 @@ class TourController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255',
-            'short_description' => 'nullable|string',
+            'short_description' => 'nullable|string|max:160',
             'description' => 'nullable|string',
             'highlights' => 'nullable|array',
-            'price' => 'required|numeric',
+            'price' => 'required|numeric|min:0',
             'price_note' => 'nullable|string',
-            'child_price' => 'nullable|numeric',
+            'price_basis' => 'nullable|in:base_price,double_room,single_room,shared_room',
+            'child_price' => 'nullable|numeric|min:0',
+            'child_discount_percent' => 'nullable|numeric|min:0|max:100',
+            'deposit_required_percent' => 'nullable|numeric|min:0|max:100',
             'child_age_brackets' => 'nullable|array',
             'child_age_brackets.*.min_age' => 'required_with:child_age_brackets|integer|min:0|max:17',
             'child_age_brackets.*.max_age' => 'required_with:child_age_brackets|integer|min:0|max:17',
             'child_age_brackets.*.pricing_type' => 'required_with:child_age_brackets|in:fixed,percentage',
             'child_age_brackets.*.value' => 'required_with:child_age_brackets|numeric|min:0',
-            'group_discount' => 'nullable|numeric',
-            'deposit_percent' => 'nullable|integer',
-            'currency' => 'nullable|string',
-            'duration_days' => 'required|integer',
-            'duration_nights' => 'nullable|integer',
-            'group_size_min' => 'nullable|integer',
-            'group_size_max' => 'nullable|integer',
+            'group_discount' => 'nullable|numeric|min:0',
+            'deposit_percent' => 'nullable|integer|min:0|max:100',
+            'currency' => 'nullable|string|max:3',
+            'duration_days' => 'required|integer|min:1|max:365',
+            'duration_nights' => 'nullable|integer|min:0|max:365',
+            'nights' => 'nullable|integer|min:0|max:365',
+            'group_size_min' => 'nullable|integer|min:1|max:1000',
+            'group_size_max' => 'nullable|integer|min:1|max:1000',
             'difficulty_level' => 'nullable|string',
+            'difficulty' => 'nullable|in:easy,moderate,challenging,strenuous',
+            'fitness_level' => 'nullable|in:low,moderate,high,very_high',
             'tour_type' => 'nullable|string',
+            'tour_type_enum' => 'nullable|string',
             'accommodation_type' => 'nullable|string',
             'transport_type' => 'nullable|string',
             'departure_location' => 'nullable|string',
@@ -600,19 +666,21 @@ class TourController extends Controller
             'special_notes' => 'nullable|string',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date',
-            'available_slots' => 'nullable|integer',
+            'available_slots' => 'nullable|integer|min:0',
             'seasonal_tag' => 'nullable|string',
             'seasonal_pricing' => 'nullable|array',
             'availability_dates' => 'nullable|array',
-            'booking_deadline_days' => 'nullable|integer',
-            'min_age' => 'nullable|integer',
-            'max_age' => 'nullable|integer',
+            'booking_deadline_days' => 'nullable|integer|min:0',
+            'min_age' => 'nullable|integer|min:0|max:120',
+            'max_age' => 'nullable|integer|min:0|max:120',
             'itinerary' => 'nullable|array',
             'inclusions' => 'nullable|array',
             'exclusions' => 'nullable|array',
             'faqs' => 'nullable|array',
             'what_to_bring' => 'nullable|array',
             'good_to_know' => 'nullable|array',
+            'activities' => 'nullable|array',
+            'best_time_to_go' => 'nullable|array',
             'inclusions_raw' => 'nullable|string',
             'exclusions_raw' => 'nullable|string',
             'what_to_bring_raw' => 'nullable|string',
@@ -620,7 +688,7 @@ class TourController extends Controller
             'featured_image' => 'nullable|string',
             'featured_image_upload' => 'nullable|image|max:10240',
             'video_url' => 'nullable|string',
-            'meta_title' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string',
             'meta_keywords' => 'nullable|string',
             'category_id' => 'nullable|exists:categories,id',
@@ -673,9 +741,52 @@ class TourController extends Controller
             'route_stops.*.sort_order' => 'nullable|integer|min:0',
             'route_stops.*.is_visible' => 'nullable|boolean',
             'accommodation_options' => 'nullable|array',
+            // New fields
+            'destinations' => 'nullable|array',
+            'region' => 'nullable|string|max:255',
+            'country' => 'nullable|string|max:255',
+            'starts_in' => 'nullable|string|max:255',
+            'ends_in' => 'nullable|string|max:255',
+            'departure_type' => 'nullable|in:every_day,fixed_dates,on_request',
+            'spots_per_departure' => 'nullable|integer|min:1',
+            'available_from' => 'nullable|date',
+            'available_until' => 'nullable|date',
+            'dates_not_available' => 'nullable|array',
+            'category_label' => 'nullable|string|max:255',
+            'feature_on_home' => 'nullable|boolean',
+            'promo_line' => 'nullable|string|max:255',
+            'rating' => 'nullable|numeric|min:0|max:5',
+            'number_of_reviews' => 'nullable|integer|min:0',
+            'customer_quote' => 'nullable|string',
+            'customer_quote_author' => 'nullable|string|max:255',
+            'seo_title' => 'nullable|string|max:60',
+            'seo_description' => 'nullable|string|max:160',
+            'seo_focus_keyword' => 'nullable|string|max:255',
+            'seo_secondary_keywords' => 'nullable|array',
+            'seo_slug' => 'nullable|string|max:255',
+            'seo_canonical_url' => 'nullable|string|max:255',
+            'seo_featured_image' => 'nullable|string|max:500',
+            'seo_image_alt_text' => 'nullable|string|max:125',
+            'twitter_title' => 'nullable|string|max:60',
+            'twitter_description' => 'nullable|string|max:160',
+            'twitter_image' => 'nullable|string|max:500',
+            'canonical_mode' => 'nullable|in:auto,custom',
+            'sitemap_included' => 'nullable|boolean',
+            'schema_product' => 'nullable|boolean',
+            'schema_offer' => 'nullable|boolean',
+            'schema_tourist_trip' => 'nullable|boolean',
+            'schema_breadcrumb' => 'nullable|boolean',
+            'schema_faq' => 'nullable|boolean',
+            'schema_organization' => 'nullable|boolean',
+            'seo_translations' => 'nullable|array',
+            'what_to_pack' => 'nullable|array',
+            'visa_and_health' => 'nullable|array',
+            'payment_terms' => 'nullable|string',
+            'emergency_contact' => 'nullable|array',
+            'operator' => 'nullable|string|max:255',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token', 'save_action', 'custom_activity']);
 
         // Auto-add extras and accommodation_options column if missing on production database
         try {
@@ -899,7 +1010,14 @@ class TourController extends Controller
             }
         }
 
-        $data['is_published'] = $request->has('is_published') ? 1 : 0;
+        // save_action from the form determines draft vs publish.
+        // If is_published is sent directly (without save_action), honor it.
+        $saveAction = $request->input('save_action', 'draft');
+        if ($saveAction === 'publish') {
+            $data['is_published'] = 1;
+        } else {
+            $data['is_published'] = $request->has('is_published') ? (int) (bool) $request->input('is_published') : 0;
+        }
         $data['is_featured'] = $request->has('is_featured') ? 1 : 0;
         $data['is_bestseller'] = $request->has('is_bestseller') ? 1 : 0;
         $data['is_new'] = $request->has('is_new') ? 1 : 0;
@@ -1112,21 +1230,63 @@ class TourController extends Controller
             );
         }
 
-        // Inclusions / Exclusions / What to Bring / Good to Know are plain
-        // one-item-per-line textareas; store them in their array columns.
-        $rawFields = [
+        // Textarea fields that store one item per line but are cast as arrays.
+        // Supports both direct field names (current form) and *_raw legacy names (tests).
+        $listFields = [
             'inclusions_raw' => 'inclusions',
             'exclusions_raw' => 'exclusions',
             'what_to_bring_raw' => 'what_to_bring',
             'good_to_know_raw' => 'good_to_know',
+            'inclusions' => 'inclusions',
+            'exclusions' => 'exclusions',
+            'what_to_bring' => 'what_to_bring',
+            'good_to_know' => 'good_to_know',
+            'highlights' => 'highlights',
+            'what_to_pack' => 'what_to_pack',
+            'visa_and_health' => 'visa_and_health',
+            'dates_not_available' => 'dates_not_available',
+            'seo_secondary_keywords' => 'seo_secondary_keywords',
         ];
 
-        foreach ($rawFields as $rawKey => $column) {
-            if ($request->filled($rawKey) && ! is_array($request->input($column))) {
-                $merge[$column] = $this->splitIntoList(
-                    (string) $request->input($rawKey),
-                    '/\r\n|\r|\n/'
-                );
+        foreach ($listFields as $inputKey => $column) {
+            $val = $request->input($inputKey);
+            if (is_string($val) && $val !== '' && ! is_array($request->input($column))) {
+                $merge[$column] = $this->splitIntoList($val, '/\r\n|\r|\n/');
+            }
+        }
+
+        // Activities: sent as JSON string from Alpine.js, decode to array
+        $activities = $request->input('activities');
+        if (is_string($activities) && $activities !== '') {
+            $decoded = json_decode($activities, true);
+            if (is_array($decoded)) {
+                $merge['activities'] = array_values(array_filter($decoded, fn ($v) => $v !== null && $v !== ''));
+            }
+        }
+
+        // Handle custom activity submitted by admin — save to shared list
+        $customActivity = trim((string) $request->input('custom_activity', ''));
+        if ($customActivity !== '') {
+            try {
+                $slug = Str::slug($customActivity);
+                $existing = \App\Models\Activity::where('slug', $slug)->first();
+                if (! $existing) {
+                    $newActivity = \App\Models\Activity::create([
+                        'name' => $customActivity,
+                        'slug' => $slug,
+                        'category' => 'Custom',
+                        'is_active' => true,
+                        'sort_order' => 999,
+                    ]);
+                    // Add to the selected activities list
+                    $currentActivities = $merge['activities'] ?? (is_array($request->input('activities')) ? $request->input('activities') : []);
+                    if (! in_array($newActivity->id, $currentActivities)) {
+                        $currentActivities[] = $newActivity->id;
+                    }
+                    $merge['activities'] = array_values($currentActivities);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Failed to save custom activity: '.$e->getMessage());
             }
         }
 

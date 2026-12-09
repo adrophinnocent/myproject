@@ -58,27 +58,46 @@ class TourController extends Controller
                 ->withAvg('reviews as reviews_avg_rating', 'rating')
                 ->withCount('reviews as reviews_count') : null;
 
-            // The tour_type slug check used to run inside the closure, i.e. twice
-            // (once per model query). Resolve it once; the filter itself is unchanged.
-            $tourTypeIsDestination = $request->tour_type && ! is_numeric($request->tour_type)
-                ? Destination::where('slug', $request->tour_type)->exists()
-                : false;
-
             // Helper to apply filters to both queries
-            $applyFilters = function ($query) use ($request, $tourTypeIsDestination) {
+            $applyFilters = function ($query) use ($request) {
                 if (! $query) {
                     return null;
                 }
 
+                // 1. Search - matches tour name, destinations, type and category label
                 if ($request->search) {
-                    $query->where(function ($q) use ($request) {
-                        $q->where('title', 'LIKE', "%{$request->search}%")
-                            ->orWhere('short_description', 'LIKE', "%{$request->search}%")
-                            ->orWhere('description', 'LIKE', "%{$request->search}%");
+                    $searchTerm = $request->search;
+                    $query->where(function ($q) use ($searchTerm) {
+                        $q->where('title', 'LIKE', "%{$searchTerm}%")
+                            ->orWhere('short_description', 'LIKE', "%{$searchTerm}%")
+                            ->orWhere('description', 'LIKE', "%{$searchTerm}%")
+                            ->orWhere('tour_type_enum', 'LIKE', "%{$searchTerm}%")
+                            ->orWhere('category_label', 'LIKE', "%{$searchTerm}%")
+                            ->orWhereHas('category', function ($subQ) use ($searchTerm) {
+                                $subQ->where('name', 'LIKE', "%{$searchTerm}%")
+                                    ->orWhere('slug', 'LIKE', "%{$searchTerm}%");
+                            })
+                            ->orWhereHas('destination', function ($subQ) use ($searchTerm) {
+                                $subQ->where('name', 'LIKE', "%{$searchTerm}%")
+                                    ->orWhere('slug', 'LIKE', "%{$searchTerm}%");
+                            });
                     });
                 }
 
-                if ($request->destination) {
+                // 2. Tour Type filter (multiple) - from tour_type_enum column
+                if ($request->filled('type')) {
+                    $types = is_array($request->type) ? $request->type : [$request->type];
+                    $types = array_filter($types);
+                    if (! empty($types)) {
+                        $query->where(function ($q) use ($types) {
+                            $q->whereIn('tour_type_enum', $types)
+                                ->orWhereIn('tour_type', $types);
+                        });
+                    }
+                }
+
+                // 3. Destination filter (multiple) - from destinations JSON array or destination_id
+                if ($request->filled('destination')) {
                     $destParam = is_array($request->destination) ? $request->destination : [$request->destination];
                     $destIds = array_filter($destParam, 'is_numeric');
                     $destSlugs = array_values(array_filter($destParam, fn ($v) => ! is_numeric($v)));
@@ -93,11 +112,22 @@ class TourController extends Controller
                                     $subQ->whereIn('slug', $destSlugs);
                                 });
                             }
+                            // Also check the destinations JSON array
+                            foreach ($destIds as $id) {
+                                $q->orWhereJsonContains('destinations', (int) $id);
+                            }
+                            foreach ($destSlugs as $slug) {
+                                // Need to join destinations table to check by slug in JSON
+                                $q->orWhereHas('destination', function ($subQ) use ($slug) {
+                                    $subQ->where('slug', $slug);
+                                });
+                            }
                         });
                     }
                 }
 
-                $categoryParam = $request->category ?? $request->tour_type ?? $request->type;
+                // 4. Category filter (legacy support)
+                $categoryParam = $request->category ?? $request->tour_type;
                 if (! empty($categoryParam)) {
                     if (is_array($categoryParam)) {
                         $query->whereHas('category', function ($q) use ($categoryParam) {
@@ -112,24 +142,26 @@ class TourController extends Controller
                     }
                 }
 
-                // Special handling for 'tour_type' if it refers to a destination
-                if ($tourTypeIsDestination) {
-                    $query->whereHas('destination', function ($q) use ($request) {
-                        $q->where('slug', $request->tour_type);
-                    });
-                }
-
-                if ($request->difficulty) {
-                    $query->where('difficulty_level', $request->difficulty);
-                }
-
-                if ($request->duration) {
-                    [$min, $max] = explode('-', $request->duration) + [1 => 999];
-                    if ($max === '+') {
-                        $query->where('duration_days', '>=', $min);
-                    } else {
-                        $query->whereBetween('duration_days', [(int) $min, (int) $max]);
+                // 5. Duration filter
+                if ($request->filled('duration')) {
+                    $duration = $request->duration;
+                    if ($duration === '1-5') {
+                        $query->where('duration_days', '<=', 5);
+                    } elseif ($duration === '6-7') {
+                        $query->whereBetween('duration_days', [6, 7]);
+                    } elseif ($duration === '8+') {
+                        $query->where('duration_days', '>=', 8);
                     }
+                }
+
+                // 6. Difficulty filter
+                if ($request->filled('difficulty')) {
+                    $difficulty = $request->difficulty;
+                    // Check both difficulty_level and new difficulty column
+                    $query->where(function ($q) use ($difficulty) {
+                        $q->where('difficulty_level', $difficulty)
+                            ->orWhere('difficulty', $difficulty);
+                    });
                 }
 
                 return $query;
@@ -153,6 +185,7 @@ class TourController extends Controller
 
             $combined = $tours->concat($safaris);
 
+            // 7. Sort By
             switch ($request->sort) {
                 case 'price_asc':
                     $combined = $combined->sortBy('price');
@@ -162,9 +195,6 @@ class TourController extends Controller
                     break;
                 case 'duration':
                     $combined = $combined->sortBy('duration_days');
-                    break;
-                case 'newest':
-                    $combined = $combined->sortByDesc('created_at');
                     break;
                 case 'best_rated':
                     $combined = $combined->sortByDesc(function ($item) {
@@ -187,14 +217,24 @@ class TourController extends Controller
             );
 
             $tours = $paginatedItems;
-            $categories = Schema::hasColumn('categories', 'is_active')
-                ? Category::where('is_active', true)->get()
-                : Category::all();
-            $destinations = Schema::hasColumn('destinations', 'is_active')
-                ? Destination::where('is_active', true)->get()
-                : Destination::all();
 
-            return view('public.tours.index', compact('tours', 'categories', 'destinations'));
+            // Get categories and destinations for filters (from database, not hardcoded)
+            $categories = Schema::hasColumn('categories', 'is_active')
+                ? Category::where('is_active', true)->orderBy('name')->get()
+                : Category::orderBy('name')->get();
+            $destinations = Schema::hasColumn('destinations', 'is_active')
+                ? Destination::where('is_active', true)->orderBy('name')->get()
+                : Destination::orderBy('name')->get();
+
+            // Get distinct tour types from database for filter
+            $tourTypes = Tour::where('is_published', true)
+                ->whereNotNull('tour_type_enum')
+                ->distinct()
+                ->pluck('tour_type_enum')
+                ->filter()
+                ->values();
+
+            return view('public.tours.index', compact('tours', 'categories', 'destinations', 'tourTypes'));
         } catch (\Throwable $e) {
             Log::error('Public TourController index error: '.$e->getMessage(), ['exception' => $e]);
 
@@ -202,8 +242,9 @@ class TourController extends Controller
             $tours = Tour::where('is_published', true)->latest()->paginate(9);
             $categories = Category::all();
             $destinations = Destination::all();
+            $tourTypes = collect();
 
-            return view('public.tours.index', compact('tours', 'categories', 'destinations'));
+            return view('public.tours.index', compact('tours', 'categories', 'destinations', 'tourTypes'));
         }
     }
 

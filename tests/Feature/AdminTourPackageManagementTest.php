@@ -46,7 +46,7 @@ class AdminTourPackageManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Build a complete guest package')
             ->assertSee('Leave blank to inherit content from the parent Tour.')
-            ->assertSee('Swahili')
+            ->assertSee('Kiswahili')
             ->assertSee('German');
 
         $this->actingAs($admin)
@@ -329,7 +329,7 @@ class AdminTourPackageManagementTest extends TestCase
 
         $this->assertSame(3, $package->translations()->count());
         $this->assertSame(
-            ['English', 'Swahili', 'German'],
+            ['English', 'Kiswahili', 'German'],
             array_map(fn (string $locale) => LocaleHelper::label($locale), $package->availableTranslationLocales()),
         );
 

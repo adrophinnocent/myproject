@@ -164,6 +164,7 @@
             </a>
 
             <div class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-5 sticky top-24 space-y-5">
+
                 {{-- Heading with Clear All --}}
                 <div class="flex items-center justify-between border-b border-stone-100 pb-3">
                     <h3 class="font-bold text-stone-900 text-base flex items-center gap-2">
@@ -188,18 +189,17 @@
                         <div class="space-y-1 max-h-48 overflow-y-auto pr-1 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
                             @php
                                 $selectedTypes = (array) request('type', []);
-                                $activeCatParam = request('category') ?? request('tour_type');
                             @endphp
-                            @foreach($categories as $cat)
+                            @foreach($tourTypes as $type)
                                 @php
-                                    $catSlug = $cat->slug ?? '';
-                                    $isChecked = in_array($catSlug, $selectedTypes, true) || $activeCatParam == $catSlug;
+                                    $typeLabel = ucfirst(str_replace('_', ' ', $type));
+                                    $isChecked = in_array($type, $selectedTypes, true);
                                 @endphp
                                 <label class="flex items-center gap-2 cursor-pointer group py-0.5">
-                                    <input type="checkbox" name="type[]" value="{{ $catSlug }}"
+                                    <input type="checkbox" name="type[]" value="{{ $type }}"
                                            {{ $isChecked ? 'checked' : '' }}
                                            onchange="this.form.submit()" class="rounded text-amber-600 focus:ring-amber-500 w-3.5 h-3.5 border-stone-300">
-                                    <span class="text-stone-700 font-medium text-xs group-hover:text-amber-800 transition-colors">{{ $cat->name }}</span>
+                                    <span class="text-stone-700 font-medium text-xs group-hover:text-amber-800 transition-colors">{{ $typeLabel }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -211,15 +211,13 @@
                         <div class="space-y-1 max-h-48 overflow-y-auto pr-1 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
                             @php
                                 $selectedDests = (array) request('destination', []);
-                                $destTourType = request('tour_type');
                             @endphp
                             @foreach($destinations as $dest)
                                 @php
                                     $destVal = (string) $dest->id;
                                     $destSlug = $dest->slug ?? '';
                                     $isDestChecked = in_array($destVal, $selectedDests, true)
-                                        || in_array($destSlug, $selectedDests, true)
-                                        || $destTourType == $destSlug;
+                                        || in_array($destSlug, $selectedDests, true);
                                     $destName = is_object($dest) && method_exists($dest, 'translate') ? ($dest->translate('name') ?: $dest->name) : ($dest->name ?? '');
                                 @endphp
                                 <label class="flex items-center gap-2 cursor-pointer group py-0.5">
@@ -466,27 +464,32 @@
                         padding: 12px;
                     }
 
+                    /* Photo and map sit side by side at the top on phone */
                     .tour-card-media {
                         width: 100%;
                         min-width: 0;
                         max-width: 100%;
-                        flex-direction: column;
-                        gap: 6px;
+                        flex-direction: row;
+                        gap: 8px;
                     }
 
                     .tour-card-photo-wrap {
-                        width: 100%;
-                        height: 200px;
+                        flex: 1 1 auto;
+                        width: auto;
+                        height: 140px;
+                        min-width: 0;
                     }
 
                     .tour-card-photo {
                         width: 100%;
-                        height: 200px;
+                        height: 140px;
                     }
 
                     .tour-card-map-wrap {
-                        width: 100%;
-                        height: 120px;
+                        flex: 0 0 110px;
+                        width: 110px;
+                        min-width: 110px;
+                        height: 140px;
                     }
 
                     .tour-card-pricing {
@@ -552,14 +555,24 @@
                         $langHtml .= ' <a href="'.e($langUrl).'" class="text-[#8f6e0a] font-semibold hover:underline">+'.(int) $langMoreCount.' more</a>';
                     }
 
-                    $startEnd = ($tour->departure_location ?? 'Arusha') . ' / ' . ($tour->return_location ?? 'Moshi');
+                    $startEnd = ($tour->starts_in ?? $tour->departure_location ?? 'Arusha') . ' / ' . ($tour->ends_in ?? $tour->return_location ?? 'Moshi');
 
-                    $tourTypeLabel = ucfirst($tour->category?->name ?? $tour->item_type ?? 'Safari Tour');
+                    $tourTypeLabel = $tour->category?->name ?? $tour->tour_type_enum ?? $tour->tour_type ?? 'Safari Tour';
                     $avgRating = (float) ($tour->average_rating ?? $tour->reviews_avg_rating ?? 0);
                     $revCount = (int) ($tour->review_count ?? $tour->reviews_count ?? 0);
 
                     $hasApprovedReview = $revCount > 0 && $tour->relationLoaded('reviews') && !empty($tour->reviews) && method_exists($tour->reviews, 'isNotEmpty') && $tour->reviews->isNotEmpty();
                     $latestReview = $hasApprovedReview ? $tour->reviews->first() : null;
+
+                    // Price display
+                    $price = $tour->price ?? 0;
+                    $priceBasis = $tour->price_basis ?? 'base_price';
+                    $priceBasisLabel = match($priceBasis) {
+                        'double_room' => 'Double Room',
+                        'single_room' => 'Single Room',
+                        'shared_room' => 'Shared Room',
+                        default => 'Base price',
+                    };
                 @endphp
 
                 {{-- Tour Listing Card --}}
@@ -616,7 +629,19 @@
                                     {!! $tour->map_location !!}
                                 </div>
                             @else
-                                <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=400&q=60" width="190" height="96" class="w-full h-full object-cover opacity-50 pointer-events-none" alt="Route Map" loading="lazy">
+                                <svg class="w-full h-full" viewBox="0 0 172 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                                    <rect width="172" height="90" fill="#e8eef2"/>
+                                    <path d="M0 18 Q43 8 86 22 T172 14" fill="none" stroke="#c3d4e0" stroke-width="1" opacity="0.6"/>
+                                    <path d="M0 35 Q43 28 86 38 T172 30" fill="none" stroke="#c3d4e0" stroke-width="1" opacity="0.6"/>
+                                    <path d="M0 55 Q43 48 86 58 T172 50" fill="none" stroke="#c3d4e0" stroke-width="1" opacity="0.6"/>
+                                    <path d="M0 72 Q43 65 86 75 T172 68" fill="none" stroke="#c3d4e0" stroke-width="1" opacity="0.6"/>
+                                    <path d="M25 65 Q60 40 90 50 T140 25" fill="none" stroke="#8f6e0a" stroke-width="1.8" stroke-dasharray="4 2" opacity="0.7"/>
+                                    <circle cx="25" cy="65" r="4" fill="#8f6e0a" opacity="0.8"/>
+                                    <circle cx="25" cy="65" r="2" fill="#fff"/>
+                                    <circle cx="90" cy="50" r="3" fill="#8f6e0a" opacity="0.6"/>
+                                    <circle cx="140" cy="25" r="4" fill="#8f6e0a" opacity="0.8"/>
+                                    <circle cx="140" cy="25" r="2" fill="#fff"/>
+                                </svg>
                             @endif
                             {{-- View Map Button --}}
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#route-map" class="absolute z-10 px-3 py-1 bg-white/95 backdrop-blur-md rounded-full shadow-xs border border-stone-200 text-stone-800 text-[11px] font-bold flex items-center gap-1.5 hover:bg-stone-900 transition-colors">
@@ -636,9 +661,15 @@
                                 {{ __('Best Seller') }}
                             </span>
                             @endif
+                            @if($tour->category_label)
+                            <span class="px-3 py-0.5 bg-stone-100 text-stone-700 text-xs font-bold rounded-md uppercase tracking-wider">
+                                {{ $tour->category_label }}
+                            </span>
+                            @else
                             <span class="px-3 py-0.5 bg-stone-100 text-stone-700 text-xs font-bold rounded-md uppercase tracking-wider">
                                 {{ $tour->category?->name ?? __('New Tour') }}
                             </span>
+                            @endif
                         </div>
 
                         {{-- Tour Title (Clean 18px-20px Bold Display Header) --}}
@@ -699,12 +730,12 @@
 
                             <p>
                                 <span class="font-bold text-[#8f6e0a]">{{ __('Regions') }}:</span>
-                                <span class="text-black font-normal">Northern Circuit Tanzania</span>
+                                <span class="text-black font-normal">{{ $tour->region ?? 'Northern Circuit Tanzania' }}</span>
                             </p>
 
                             <p>
                                 <span class="font-bold text-[#8f6e0a]">{{ __('Operator') }}:</span>
-                                <span class="text-black font-normal">Twina Safaris - Platinum</span>
+                                <span class="text-black font-normal">{{ $tour->operator ?? 'Twina Safaris - Platinum' }}</span>
                             </p>
 
                             <p>
@@ -719,10 +750,10 @@
                         <div class="space-y-1 w-full">
                             <span class="text-xs text-stone-500 font-bold uppercase block">{{ __('From') }}</span>
                             <div class="text-2xl font-black text-stone-900 leading-tight">
-                                US<span class="text-[#8f6e0a]">${{ number_format($tour->price ?? 1000) }}</span>
+                                US<span class="text-[#8f6e0a]">${{ number_format($price) }}</span>
                                 <span class="text-xs font-normal text-stone-500 block">{{ __('per person') }}</span>
                             </div>
-                            <span class="text-xs text-stone-500 block pt-1 font-medium">{{ __('Price based on Base price') }}</span>
+                            <span class="text-xs text-stone-500 block pt-1 font-medium">{{ __('Price based on') }} {{ $priceBasisLabel }}</span>
                         </div>
 
                         {{-- Action Buttons (View Tour = brand gold, Download Brochure = brand gold outline) --}}
@@ -744,9 +775,9 @@
                     <div class="text-6xl mb-3" aria-hidden="true">🦁</div>
                     <h3 class="font-display text-xl text-stone-800 font-bold mb-1">{{ __('No tours match these filters') }}</h3>
                     @if($searchTerm !== '')
-                        <p class="text-stone-700 text-sm mb-2">
-                            {{ __('We could not find a tour matching') }} <strong class="text-amber-800">"{{ $searchTerm }}"</strong>.
-                        </p>
+                    <p class="text-stone-700 text-sm mb-2">
+                        {{ __('We could not find a tour matching') }} <strong class="text-amber-800">"{{ $searchTerm }}"</strong>.
+                    </p>
                     @endif
                     <p class="text-stone-600 text-xs mb-5 max-w-lg mx-auto">
                         {{ __('Try a different search term or remove a filter. You can also browse every tour, or tell us what you have in mind and we will plan a custom trip for you.') }}
