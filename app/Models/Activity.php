@@ -53,15 +53,37 @@ class Activity extends Model
 
     public static function getForAdminSelect(): array
     {
-        return self::active()
-            ->orderBy('category')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->groupBy('category')
-            ->map(function ($items) {
-                return $items->pluck('name', 'id')->toArray();
-            })
-            ->toArray();
+        try {
+            return self::active()
+                ->orderBy('category')
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get()
+                ->groupBy('category')
+                ->map(function ($items) {
+                    return $items->pluck('name', 'id')->toArray();
+                })
+                ->toArray();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Safely fetch active activities for the admin form.
+     * Returns an empty array if the table doesn't exist yet
+     * (e.g. migration hasn't been run on the server).
+     */
+    public static function safeList(): array
+    {
+        try {
+            return self::active()
+                ->orderBy('category')
+                ->orderBy('sort_order')
+                ->get(['id', 'name', 'slug', 'category'])
+                ->toArray();
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 }

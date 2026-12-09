@@ -117,7 +117,7 @@
     'faqs' => json_encode($valueArray('faqs')),
     'gallery' => json_encode($valueArray('gallery')),
     'galleryLibrary' => json_encode($tour?->images?->pluck('image_path')->toArray() ?? []),
-    'activitiesList' => json_encode(\App\Models\Activity::active()->orderBy('category')->orderBy('sort_order')->get(['id', 'name', 'slug', 'category'])),
+    'activitiesList' => json_encode(\App\Models\Activity::safeList()),
     'selectedActivityIds' => json_encode(array_map(fn($a) => is_array($a) ? ($a['id'] ?? null) : $a, array_filter((array) ($tour?->activities ?? [])))),
 ]))" class="space-y-6">
     @csrf
