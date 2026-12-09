@@ -327,24 +327,25 @@
                     box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.06);
                 }
 
-                /* Card action buttons — colours declared here so they never
-                   vanish if an arbitrary Tailwind hex utility is missing from
-                   a stale build (white text on a white card). */
+                /* Card action buttons — website brand gold (same palette as
+                   .btn-gold). Declared here so they never vanish if an
+                   arbitrary Tailwind hex utility is missing from a stale build. */
                 .tour-btn-primary {
-                    background-color: #0e7490;
-                    color: #ffffff;
+                    background: linear-gradient(135deg, #D4AF37, #fbbf24);
+                    color: #0a0703;
                 }
                 .tour-btn-primary:hover,
                 .tour-btn-primary:focus-visible {
-                    background-color: #085d75;
+                    background: linear-gradient(135deg, #b8920d, #D4AF37);
                 }
                 .tour-btn-secondary {
-                    background-color: #e0f2fe;
-                    color: #0369a1;
+                    background-color: #fdfbf0;
+                    color: #8f6e0a;
+                    border: 1px solid #f4e48a;
                 }
                 .tour-btn-secondary:hover,
                 .tour-btn-secondary:focus-visible {
-                    background-color: #bae6fd;
+                    background-color: #faf3cc;
                 }
 
                 .tour-card-media {
@@ -510,7 +511,7 @@
                     if (count($destShown) > 0) {
                         $destHtml = e(implode(', ', $destShown));
                         if ($destExtraCount > 0) {
-                            $destHtml .= ', <a href="'.e($destUrl).'" class="text-[#0284c7] font-medium hover:underline">+'.(int) $destExtraCount.' more</a>';
+                            $destHtml .= ', <a href="'.e($destUrl).'" class="text-[#8f6e0a] font-semibold hover:underline">+'.(int) $destExtraCount.' more</a>';
                         }
                     } else {
                         $destHtml = e(__('Northern Tanzania'));
@@ -525,7 +526,7 @@
                     $langUrl = route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']);
                     $langHtml = e($firstLang);
                     if ($langMoreCount > 0) {
-                        $langHtml .= ' <a href="'.e($langUrl).'" class="text-[#0284c7] font-medium hover:underline">+'.(int) $langMoreCount.' more</a>';
+                        $langHtml .= ' <a href="'.e($langUrl).'" class="text-[#8f6e0a] font-semibold hover:underline">+'.(int) $langMoreCount.' more</a>';
                     }
 
                     $startEnd = ($tour->departure_location ?? 'Arusha') . ' / ' . ($tour->return_location ?? 'Moshi');
@@ -607,8 +608,8 @@
                         {{-- Badges at Top --}}
                         <div class="flex items-center gap-2 flex-wrap">
                             @if($tour->is_bestseller || $tour->is_featured)
-                            <span class="inline-flex items-center gap-1 px-3 py-0.5 bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold rounded-md">
-                                <svg class="w-3.5 h-3.5 text-sky-600" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                            <span class="inline-flex items-center gap-1 px-3 py-0.5 bg-[#fdfbf0] text-[#8f6e0a] border border-[#f4e48a] text-xs font-bold rounded-md">
+                                <svg class="w-3.5 h-3.5 text-[#8f6e0a]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                                 {{ __('Best Seller') }}
                             </span>
                             @endif
@@ -644,26 +645,26 @@
                         </div>
                         @endif
 
-                        {{-- Facts List — strict inline rows: bold dark-blue label + normal black value on ONE line.
-                             No borders, no separator lines, no boxes. TourRadar-style. --}}
+                        {{-- Facts List — strict inline rows: bold brand-gold label + normal black value on ONE line.
+                             No borders, no separator lines, no boxes. Clean white background. --}}
                         <div class="text-xs sm:text-sm leading-snug pt-2 space-y-1.5">
                             <p>
-                                <span class="font-bold text-[#1e3a8a]">{{ __('Duration') }}:</span>
+                                <span class="font-bold text-[#8f6e0a]">{{ __('Duration') }}:</span>
                                 <span class="text-black font-normal">{{ $tour->duration_text }}</span>
                             </p>
 
                             <p>
-                                <span class="font-bold text-[#1e3a8a]">{{ __('Destinations') }}:</span>
+                                <span class="font-bold text-[#8f6e0a]">{{ __('Destinations') }}:</span>
                                 <span class="text-black font-normal">{!! $destHtml !!}</span>
                             </p>
 
                             <p>
-                                <span class="font-bold text-[#1e3a8a]">{{ __('Starts / Ends in') }}:</span>
+                                <span class="font-bold text-[#8f6e0a]">{{ __('Starts / Ends in') }}:</span>
                                 <span class="text-black font-normal">{{ $startEnd }}</span>
                             </p>
 
                             <p>
-                                <span class="font-bold text-[#1e3a8a]">{{ __('Age range') }}:</span>
+                                <span class="font-bold text-[#8f6e0a]">{{ __('Age range') }}:</span>
                                 <span class="text-black font-normal">
                                     @if(!empty($tour->min_age) && !empty($tour->max_age))
                                         {{ $tour->min_age }} to {{ $tour->max_age }} years
@@ -674,17 +675,17 @@
                             </p>
 
                             <p>
-                                <span class="font-bold text-[#1e3a8a]">{{ __('Regions') }}:</span>
+                                <span class="font-bold text-[#8f6e0a]">{{ __('Regions') }}:</span>
                                 <span class="text-black font-normal">Northern Circuit Tanzania</span>
                             </p>
 
                             <p>
-                                <span class="font-bold text-[#1e3a8a]">{{ __('Operator') }}:</span>
+                                <span class="font-bold text-[#8f6e0a]">{{ __('Operator') }}:</span>
                                 <span class="text-black font-normal">Twina Safaris - Platinum</span>
                             </p>
 
                             <p>
-                                <span class="font-bold text-[#1e3a8a]">{{ __('Operated in') }}:</span>
+                                <span class="font-bold text-[#8f6e0a]">{{ __('Operated in') }}:</span>
                                 <span class="text-black font-normal">{!! $langHtml !!}</span>
                             </p>
                         </div>
@@ -695,13 +696,13 @@
                         <div class="space-y-1 w-full">
                             <span class="text-xs text-stone-500 font-bold uppercase block">{{ __('From') }}</span>
                             <div class="text-2xl font-black text-stone-900 leading-tight">
-                                US<span class="text-cyan-800">${{ number_format($tour->price ?? 1000) }}</span>
+                                US<span class="text-[#8f6e0a]">${{ number_format($tour->price ?? 1000) }}</span>
                                 <span class="text-xs font-normal text-stone-500 block">{{ __('per person') }}</span>
                             </div>
                             <span class="text-xs text-stone-500 block pt-1 font-medium">{{ __('Price based on Base price') }}</span>
                         </div>
 
-                        {{-- Action Buttons (View Tour in Teal/Cyan & Download Brochure in Light Blue Pill) --}}
+                        {{-- Action Buttons (View Tour = brand gold, Download Brochure = brand gold outline) --}}
                         <div class="w-full flex flex-col gap-2.5 pt-4">
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}"
                                class="tour-btn-primary w-full min-h-[44px] inline-flex items-center justify-center py-3 px-5 font-bold text-xs text-center rounded-full shadow-md hover:shadow-lg transition-all tracking-wider uppercase">
