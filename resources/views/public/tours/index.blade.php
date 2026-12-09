@@ -467,18 +467,34 @@
                     $rawDesc = is_object($tour) && method_exists($tour, 'translate') ? ($tour->translate('short_description') ?: $tour->short_description) : ($tour->short_description ?? '');
                     $descStr = \App\Helpers\AssetHelper::asString($rawDesc);
 
-                    $destName = is_string($tour->destination?->name ?? null) ? $tour->destination->name : 'Tarangire, Serengeti, Ngorongoro';
-                    if (is_array($tour->destinations) && count($tour->destinations) > 0) {
-                        $destArray = $tour->destinations;
-                    } elseif (is_string($tour->destinations) && trim($tour->destinations) !== '') {
-                        $destArray = array_map('trim', explode(',', $tour->destinations));
+                    $destName = is_string($tour->destination?->name ?? null) ? $tour->destination->name : '';
+                    $rawDestinations = $tour->destinations ?? null;
+                    if (is_array($rawDestinations) && count($rawDestinations) > 0) {
+                        $destList = $rawDestinations;
+                    } elseif (is_string($rawDestinations) && trim($rawDestinations) !== '') {
+                        $destList = explode(',', $rawDestinations);
+                    } elseif ($destName !== '') {
+                        $destList = explode(',', $destName);
                     } else {
-                        $destArray = array_map('trim', explode(',', $destName));
+                        $destList = [];
                     }
 
-                    $firstDest = $destArray[0] ?? 'Serengeti National Park';
-                    $secondDest = $destArray[1] ?? 'Ngorongoro Crater';
-                    $moreCount = count($destArray) > 2 ? count($destArray) - 2 : 0;
+                    // Show the first two destinations and fold the remainder into a
+                    // "+N more" link. Assembled as a string so a single destination
+                    // is never duplicated and the summary can never half-render.
+                    $destList = array_values(array_filter(array_map('trim', $destList), fn ($dest) => $dest !== ''));
+                    $destShown = array_slice($destList, 0, 2);
+                    $destExtraCount = max(0, count($destList) - count($destShown));
+
+                    $destUrl = route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']);
+                    if (count($destShown) > 0) {
+                        $destHtml = e(implode(', ', $destShown));
+                        if ($destExtraCount > 0) {
+                            $destHtml .= ', <a href="'.e($destUrl).'" class="text-[#0284c7] font-medium hover:underline">+'.(int) $destExtraCount.' more</a>';
+                        }
+                    } else {
+                        $destHtml = e(__('Northern Tanzania'));
+                    }
 
                     $startEnd = ($tour->departure_location ?? 'Arusha') . ' / ' . ($tour->return_location ?? 'Moshi');
 
@@ -545,6 +561,7 @@
                                 </div>
                             @else
                                 <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=400&q=60" width="190" height="96" class="w-full h-full object-cover opacity-50 pointer-events-none" alt="Route Map" loading="lazy">
+                            @endif
                             {{-- View Map Button --}}
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#route-map" class="absolute z-10 px-3 py-1 bg-white/95 backdrop-blur-md rounded-full shadow-xs border border-stone-200 text-stone-800 text-[11px] font-bold flex items-center gap-1.5 hover:bg-stone-900 transition-colors">
                                 <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
@@ -601,9 +618,7 @@
                             <span class="text-slate-700 font-normal">{{ $tour->duration_text }}</span>
 
                             <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Destinations') }}</span>
-                            <span class="text-slate-700 font-normal leading-snug">
-                                {{ $firstDest }}@if(!empty($secondDest)), {{ $secondDest }}@endif@if($moreCount > 0) <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline inline-block">, +{{ $moreCount }} more</a>@endif
-                            </span>
+                            <span class="text-slate-700 font-normal leading-snug">{!! $destHtml !!}</span>
 
                             <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Starts / Ends in') }}</span>
                             <span class="text-slate-700 font-normal">{{ $startEnd }}</span>
