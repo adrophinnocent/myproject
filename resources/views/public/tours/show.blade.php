@@ -207,23 +207,32 @@
         'name' => trim(strip_tags((string) $tour->getTranslation('title'))),
     ];
 
-    // Generate hreflang links for published translations only.
-    // The default locale always has a link; other locales require a usable
-    // translation (title must be present). x-default points to the canonical.
+    // Generate hreflang links only for real, published translations.
+    // The default locale always has a link; other locales require a genuine
+    // translation where the title differs from the original (not a stub copy).
+    // x-default points to the canonical URL.
     $hreflangHtml = '';
     $contentLocales = \App\Helpers\LocaleHelper::contentLocales();
     $defaultLocale = \App\Helpers\LocaleHelper::defaultLocale();
+    $originalTitle = (string) $tour->title;
+    $hasRealTranslation = false;
     foreach ($contentLocales as $hlLocale) {
         if ($hlLocale === $defaultLocale) {
             $hreflangHtml .= '<link rel="alternate" hreflang="'.$hlLocale.'" href="'.$canonicalUrl.'">'."\n";
         } else {
             $hlTranslation = $tour->translations()->where('locale', $hlLocale)->first();
-            if ($hlTranslation && ! empty($hlTranslation->title)) {
+            // Only emit hreflang when the translation has a real title that is
+            // different from the source title — anything else is a stub.
+            if ($hlTranslation && ! empty($hlTranslation->title) && trim($hlTranslation->title) !== trim($originalTitle)) {
                 $hreflangHtml .= '<link rel="alternate" hreflang="'.$hlLocale.'" href="'.$canonicalUrl.'?lang='.$hlLocale.'">'."\n";
+                $hasRealTranslation = true;
             }
         }
     }
-    $hreflangHtml .= '<link rel="alternate" hreflang="x-default" href="'.$canonicalUrl.'">';
+    // x-default is only useful when at least one real alternate exists.
+    if ($hasRealTranslation) {
+        $hreflangHtml .= '<link rel="alternate" hreflang="x-default" href="'.$canonicalUrl.'">';
+    }
 
     // Computed before the sections so both the visible map and its script can
     // use exactly the same verified stops.

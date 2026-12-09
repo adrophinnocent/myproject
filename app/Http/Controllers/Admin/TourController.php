@@ -1566,10 +1566,11 @@ class TourController extends Controller
                 continue;
             }
 
-            // tour_translations.title is NOT NULL: a partially filled locale
-            // block used to throw a QueryException and abort the save.
+            // A translation without a title is incomplete — skip it entirely
+            // rather than copying the source title, which would create a stub
+            // record that looks like a real translation to hreflang and SEO.
             if (trim((string) ($fields['title'] ?? '')) === '') {
-                $fields['title'] = (string) $tour->title;
+                continue;
             }
 
             try {
