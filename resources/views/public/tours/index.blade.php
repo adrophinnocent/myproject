@@ -58,17 +58,6 @@
         ])->values()->all(),
     ];
 
-    $tourTypeOptions = [
-        'safari-tours' => 'Safari Tours',
-        'kilimanjaro-trekking' => 'Kilimanjaro Trekking',
-        'zanzibar-holidays' => 'Zanzibar Holidays',
-        'luxury-safaris' => 'Luxury Safaris',
-        'family-safaris' => 'Family Safaris',
-        'honeymoon-safaris' => 'Honeymoon Safaris',
-        'day-trips' => 'Day Trips',
-        'group-tours' => 'Group Tours',
-        'safari' => 'Safari',
-    ];
 @endphp
 
 @section('schema')
@@ -162,6 +151,18 @@
 
         {{-- Left Column: Filter Sidebar --}}
         <aside class="w-full lg:w-72 shrink-0" :class="mobileFilterOpen ? 'block' : 'hidden lg:block'">
+
+            {{-- Day Trips Banner --}}
+            <a href="{{ route('day-trips.index') }}" class="block mb-4 p-4 rounded-2xl bg-gradient-to-br from-[#fdfbf0] to-[#faf3cc] border border-[#f4e48a] hover:shadow-md transition-shadow group">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl" aria-hidden="true">🦁</span>
+                    <div>
+                        <p class="text-xs font-bold text-[#8f6e0a] uppercase tracking-wider">{{ __('Looking for day trips?') }}</p>
+                        <p class="text-[11px] text-stone-600 mt-0.5">{{ __('Short adventures from Arusha & Moshi') }}</p>
+                    </div>
+                </div>
+            </a>
+
             <div class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-5 sticky top-24 space-y-5">
                 {{-- Heading with Clear All --}}
                 <div class="flex items-center justify-between border-b border-stone-100 pb-3">
@@ -181,7 +182,7 @@
                                class="filter-input">
                     </div>
 
-                    {{-- 2. Tour Type (Full Width Checkboxes) --}}
+                    {{-- 2. Tour Type (Full Width Checkboxes — DB-driven) --}}
                     <div class="col-span-2">
                         <label class="filter-label">{{ __('Tour Type') }}</label>
                         <div class="space-y-1 max-h-48 overflow-y-auto pr-1 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
@@ -189,32 +190,46 @@
                                 $selectedTypes = (array) request('type', []);
                                 $activeCatParam = request('category') ?? request('tour_type');
                             @endphp
-                            @foreach($tourTypeOptions as $key => $label)
+                            @foreach($categories as $cat)
                                 @php
-                                    $isChecked = in_array($key, $selectedTypes, true) || $activeCatParam == $key;
+                                    $catSlug = $cat->slug ?? '';
+                                    $isChecked = in_array($catSlug, $selectedTypes, true) || $activeCatParam == $catSlug;
                                 @endphp
                                 <label class="flex items-center gap-2 cursor-pointer group py-0.5">
-                                    <input type="checkbox" name="type[]" value="{{ $key }}"
+                                    <input type="checkbox" name="type[]" value="{{ $catSlug }}"
                                            {{ $isChecked ? 'checked' : '' }}
                                            onchange="this.form.submit()" class="rounded text-amber-600 focus:ring-amber-500 w-3.5 h-3.5 border-stone-300">
-                                    <span class="text-stone-700 font-medium text-xs group-hover:text-amber-800 transition-colors">{{ __($label) }}</span>
+                                    <span class="text-stone-700 font-medium text-xs group-hover:text-amber-800 transition-colors">{{ $cat->name }}</span>
                                 </label>
                             @endforeach
                         </div>
                     </div>
 
-                    {{-- 3. Destination (Half Width / Full on Mobile) --}}
-                    <div class="col-span-2 sm:col-span-1">
+                    {{-- 3. Destination (Full Width Multi-Select Checkboxes — DB-driven) --}}
+                    <div class="col-span-2">
                         <label class="filter-label">{{ __('Destination') }}</label>
-                        <select name="destination" aria-label="{{ __('Filter by destination') }}" onchange="this.form.submit()"
-                                class="filter-input">
-                            <option value="">{{ __('All Destinations') }}</option>
+                        <div class="space-y-1 max-h-48 overflow-y-auto pr-1 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
+                            @php
+                                $selectedDests = (array) request('destination', []);
+                                $destTourType = request('tour_type');
+                            @endphp
                             @foreach($destinations as $dest)
-                            <option value="{{ $dest->id }}" {{ (request('destination') == $dest->id || request('tour_type') == $dest->slug) ? 'selected' : '' }}>
-                                {{ is_object($dest) && method_exists($dest, 'translate') ? ($dest->translate('name') ?: $dest->name) : ($dest->name ?? '') }}
-                            </option>
+                                @php
+                                    $destVal = (string) $dest->id;
+                                    $destSlug = $dest->slug ?? '';
+                                    $isDestChecked = in_array($destVal, $selectedDests, true)
+                                        || in_array($destSlug, $selectedDests, true)
+                                        || $destTourType == $destSlug;
+                                    $destName = is_object($dest) && method_exists($dest, 'translate') ? ($dest->translate('name') ?: $dest->name) : ($dest->name ?? '');
+                                @endphp
+                                <label class="flex items-center gap-2 cursor-pointer group py-0.5">
+                                    <input type="checkbox" name="destination[]" value="{{ $destVal }}"
+                                           {{ $isDestChecked ? 'checked' : '' }}
+                                           onchange="this.form.submit()" class="rounded text-amber-600 focus:ring-amber-500 w-3.5 h-3.5 border-stone-300">
+                                    <span class="text-stone-700 font-medium text-xs group-hover:text-amber-800 transition-colors">{{ $destName }}</span>
+                                </label>
                             @endforeach
-                        </select>
+                        </div>
                     </div>
 
                     {{-- 4. Duration (Half Width / Full on Mobile) --}}
@@ -223,7 +238,7 @@
                         <select name="duration" aria-label="{{ __('Filter by duration') }}" onchange="this.form.submit()"
                                 class="filter-input">
                             <option value="">{{ __('Any Duration') }}</option>
-                            @foreach(['1-3'=>'1-3 Days','4-7'=>'4-7 Days','8-14'=>'8-14 Days','15+'=>'15+ Days'] as $val=>$label)
+                            @foreach(['1-5'=>'Up to 5 Days','6-7'=>'6-7 Days','8+'=>'8 Days or More'] as $val=>$label)
                             <option value="{{ $val }}" {{ request('duration') === $val ? 'selected' : '' }}>{{ __($label) }}</option>
                             @endforeach
                         </select>
@@ -241,16 +256,16 @@
                         </select>
                     </div>
 
-                    {{-- 6. Sort By (Half Width / Full on Mobile) --}}
-                    <div class="col-span-2 sm:col-span-1">
+                    {{-- 6. Sort By (Full Width) --}}
+                    <div class="col-span-2">
                         <label class="filter-label">{{ __('Sort By') }}</label>
                         <select name="sort" aria-label="{{ __('Sort tours') }}" onchange="this.form.submit()"
                                 class="filter-input">
-                            <option value="featured" {{ request('sort','featured')==='featured'?'selected':'' }}>{{ __('Featured First') }}</option>
+                            <option value="">{{ __('Recommended') }}</option>
                             <option value="price_asc" {{ request('sort')==='price_asc'?'selected':'' }}>{{ __('Price: Low to High') }}</option>
                             <option value="price_desc" {{ request('sort')==='price_desc'?'selected':'' }}>{{ __('Price: High to Low') }}</option>
-                            <option value="duration" {{ request('sort')==='duration'?'selected':'' }}>{{ __('Shortest First') }}</option>
-                            <option value="newest" {{ request('sort')==='newest'?'selected':'' }}>{{ __('Newest') }}</option>
+                            <option value="duration" {{ request('sort')==='duration'?'selected':'' }}>{{ __('Duration: Short to Long') }}</option>
+                            <option value="best_rated" {{ request('sort')==='best_rated'?'selected':'' }}>{{ __('Best Rated') }}</option>
                         </select>
                     </div>
 
@@ -265,6 +280,14 @@
 
         {{-- Right Column: Tour Cards --}}
         <div class="flex-1 w-full min-w-0 space-y-10">
+
+            {{-- Tour Count --}}
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-bold text-stone-800">
+                    @php $totalTours = method_exists($tours, 'total') ? $tours->total() : $tours->count(); @endphp
+                    {{ $totalTours }} {{ $totalTours === 1 ? __('tour found') : __('tours found') }}
+                </p>
+            </div>
 
             {{-- Responsive Card CSS Grid matching developer brief with clean legible fonts and spacing --}}
             <style>
@@ -719,7 +742,7 @@
                 @php($searchTerm = \App\Helpers\AssetHelper::asString(request('search')))
                 <div class="text-center py-20 bg-stone-50 rounded-3xl border border-stone-200" role="status" aria-live="polite" aria-atomic="true">
                     <div class="text-6xl mb-3" aria-hidden="true">🦁</div>
-                    <h3 class="font-display text-xl text-stone-800 font-bold mb-1">{{ __('No Tours Found') }}</h3>
+                    <h3 class="font-display text-xl text-stone-800 font-bold mb-1">{{ __('No tours match these filters') }}</h3>
                     @if($searchTerm !== '')
                         <p class="text-stone-700 text-sm mb-2">
                             {{ __('We could not find a tour matching') }} <strong class="text-amber-800">"{{ $searchTerm }}"</strong>.

@@ -49,8 +49,14 @@ class TourController extends Controller
 
             $hasSafarisTable = Schema::hasTable('safaris');
 
-            $tourQuery = Tour::where('is_published', true)->with(['category', 'destination']);
-            $safariQuery = $hasSafarisTable ? Safari::where('is_published', true)->with(['category', 'destination']) : null;
+            $tourQuery = Tour::where('is_published', true)
+                ->with(['category', 'destination'])
+                ->withAvg('reviews as reviews_avg_rating', 'rating')
+                ->withCount('reviews as reviews_count');
+            $safariQuery = $hasSafarisTable ? Safari::where('is_published', true)
+                ->with(['category', 'destination'])
+                ->withAvg('reviews as reviews_avg_rating', 'rating')
+                ->withCount('reviews as reviews_count') : null;
 
             // The tour_type slug check used to run inside the closure, i.e. twice
             // (once per model query). Resolve it once; the filter itself is unchanged.
@@ -73,11 +79,20 @@ class TourController extends Controller
                 }
 
                 if ($request->destination) {
-                    if (is_numeric($request->destination)) {
-                        $query->where('destination_id', $request->destination);
-                    } else {
-                        $query->whereHas('destination', function ($q) use ($request) {
-                            $q->where('slug', $request->destination);
+                    $destParam = is_array($request->destination) ? $request->destination : [$request->destination];
+                    $destIds = array_filter($destParam, 'is_numeric');
+                    $destSlugs = array_values(array_filter($destParam, fn ($v) => ! is_numeric($v)));
+
+                    if (! empty($destIds) || ! empty($destSlugs)) {
+                        $query->where(function ($q) use ($destIds, $destSlugs) {
+                            if (! empty($destIds)) {
+                                $q->whereIn('destination_id', $destIds);
+                            }
+                            if (! empty($destSlugs)) {
+                                $q->orWhereHas('destination', function ($subQ) use ($destSlugs) {
+                                    $subQ->whereIn('slug', $destSlugs);
+                                });
+                            }
                         });
                     }
                 }
@@ -150,6 +165,11 @@ class TourController extends Controller
                     break;
                 case 'newest':
                     $combined = $combined->sortByDesc('created_at');
+                    break;
+                case 'best_rated':
+                    $combined = $combined->sortByDesc(function ($item) {
+                        return (float) ($item->average_rating ?? 0);
+                    })->values();
                     break;
                 default:
                     $combined = $combined->sortByDesc('is_featured')->values();

@@ -251,7 +251,7 @@ class NavigationRemediationTest extends TestCase
         $response = $this->get(route('tours.index', ['search' => 'ZZZNoSuchTour']));
 
         $response->assertOk();
-        $response->assertSee('No Tours Found');
+        $response->assertSee('No tours match these filters');
         $response->assertSee('aria-live="polite"', false);
         $response->assertSee('ZZZNoSuchTour');
         $response->assertSee('We could not find a tour matching');
