@@ -1282,27 +1282,27 @@
             @if((!empty($inclusions) && is_array($inclusions)) || (!empty($exclusions) && is_array($exclusions)))
             <div class="mb-10 pt-4">
                 <div class="mb-6">
-                    <p class="text-[11px] font-black uppercase tracking-widest text-amber-700 mb-1">{{ __('Clear pricing, no surprises') }}</p>
+                    <p class="text-[11px] font-black uppercase tracking-widest text-stone-500 mb-1">{{ __('Clear pricing, no surprises') }}</p>
                     <h2 class="font-display text-2xl md:text-3xl font-bold text-stone-900">{{ __('What Is Included in This Safari?') }}</h2>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {{-- INCLUDED CARD --}}
                     @if(!empty($inclusions) && is_array($inclusions))
-                    <div class="bg-emerald-50/60 border border-emerald-200/70 rounded-2xl p-5 md:p-6">
-                        <div class="flex items-center gap-3 mb-5">
-                            <span class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <div class="bg-white border border-stone-200 rounded-2xl p-5 md:p-6">
+                        <div class="flex items-center gap-3 mb-5 pb-4 border-b border-stone-100">
+                            <span class="w-9 h-9 rounded-full bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                             </span>
                             <div>
-                                <h3 class="text-sm font-black text-emerald-900 uppercase tracking-wider">{{ __('Included') }}</h3>
-                                <p class="text-[11px] text-emerald-800/70 font-medium">{{ count($inclusions) }} {{ __('services covered') }}</p>
+                                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">{{ __('Included') }}</h3>
+                                <p class="text-[11px] text-stone-500 font-medium">{{ count($inclusions) }} {{ __('services covered') }}</p>
                             </div>
                         </div>
                         <ul class="space-y-3">
                             @foreach($inclusions as $item)
                             <li class="flex items-start gap-2.5 text-stone-700 text-xs sm:text-sm font-medium">
-                                <span class="w-5 h-5 rounded-full bg-emerald-600/10 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+                                <span class="w-5 h-5 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center shrink-0 mt-0.5">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                                 </span>
                                 <span class="leading-snug">{{ is_array($item) ? implode(', ', $item) : __($item) }}</span>
@@ -1314,21 +1314,21 @@
 
                     {{-- NOT INCLUDED CARD --}}
                     @if(!empty($exclusions) && is_array($exclusions))
-                    <div class="bg-rose-50/50 border border-rose-200/70 rounded-2xl p-5 md:p-6">
-                        <div class="flex items-center gap-3 mb-5">
-                            <span class="w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                    <div class="bg-white border border-stone-200 rounded-2xl p-5 md:p-6">
+                        <div class="flex items-center gap-3 mb-5 pb-4 border-b border-stone-100">
+                            <span class="w-9 h-9 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h14"/></svg>
                             </span>
                             <div>
-                                <h3 class="text-sm font-black text-rose-900 uppercase tracking-wider">{{ __('Not Included') }}</h3>
-                                <p class="text-[11px] text-rose-800/70 font-medium">{{ count($exclusions) }} {{ __('items to plan separately') }}</p>
+                                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">{{ __('Not Included') }}</h3>
+                                <p class="text-[11px] text-stone-500 font-medium">{{ count($exclusions) }} {{ __('items to plan separately') }}</p>
                             </div>
                         </div>
                         <ul class="space-y-3">
                             @foreach($exclusions as $item)
                             <li class="flex items-start gap-2.5 text-stone-700 text-xs sm:text-sm font-medium">
-                                <span class="w-5 h-5 rounded-full bg-rose-600/10 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
+                                <span class="w-5 h-5 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center shrink-0 mt-0.5">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 12h14"/></svg>
                                 </span>
                                 <span class="leading-snug">{{ is_array($item) ? implode(', ', $item) : __($item) }}</span>
                             </li>
