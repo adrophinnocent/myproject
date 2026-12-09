@@ -1377,27 +1377,98 @@
             {{-- ================================================================ --}}
             {{-- Translations --}}
             {{-- ================================================================ --}}
-            <div x-show="tab === 'translations'" x-cloak class="space-y-6">
+            <div x-show="tab === 'translations'" x-cloak class="space-y-6" x-data="{ showForceConfirm: false }">
+                {{-- AI Translation Generator --}}
+                <div class="{{ $sectionClass }}">
+                    <div class="flex items-start justify-between gap-4 flex-wrap">
+                        <div>
+                            <h3 class="font-serif text-xl text-white">AI Auto-Translation</h3>
+                            <p class="{{ $helpClass }}">English is the source language. Click the button to translate Title, Short Description and Full Description into all supported languages automatically.</p>
+                        </div>
+                        @if($tour?->exists)
+                            <div class="flex flex-col gap-2 shrink-0">
+                                <form method="POST" action="{{ route('admin.tours.generate-translations', $tour) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-md transition-all hover:scale-105 flex items-center gap-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg>
+                                        <span>{{ $existingTranslations->isNotEmpty() ? 'Regenerate Translations' : 'Generate Translations' }}</span>
+                                    </button>
+                                </form>
+                                @if($existingTranslations->contains(fn($t) => $t->manually_edited))
+                                    <form method="POST" action="{{ route('admin.tours.generate-translations', $tour) }}" class="inline" x-show="showForceConfirm" x-cloak style="display:none;">
+                                        @csrf
+                                        <input type="hidden" name="force" value="1">
+                                        <button type="submit" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-md transition-all flex items-center gap-2 w-full justify-center">
+                                            <span>Overwrite All (Including Manual)</span>
+                                        </button>
+                                    </form>
+                                    <button type="button" @click="showForceConfirm = !showForceConfirm" class="text-[10px] text-amber-400/70 hover:text-amber-300 underline">
+                                        Some translations were manually edited
+                                    </button>
+                                @endif
+                            </div>
+                        @else
+                            <p class="text-xs text-stone-400 italic">Save the tour first to enable AI translation.</p>
+                        @endif
+                    </div>
+
+                    @if(session('error') && str_contains(session('error'), 'ranslation'))
+                        <div class="mt-3 p-3 bg-red-900/30 border border-red-700/40 text-red-300 rounded-xl text-xs font-bold">
+                            {{ session('error') }}
+                        </div>
+                    @endif
+                    @if(session('success') && str_contains(session('success'), 'ranslation'))
+                        <div class="mt-3 p-3 bg-emerald-900/30 border border-emerald-700/40 text-emerald-300 rounded-xl text-xs font-bold">
+                            {{ session('success') }}
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Manual Translation Review & Edit --}}
                 <div class="{{ $sectionClass }}">
                     <div>
-                        <h3 class="font-serif text-xl text-white">Multilingual Translations</h3>
-                        <p class="{{ $helpClass }}">Translate tour content for different locales.</p>
+                        <h3 class="font-serif text-xl text-white">Translation Review & Edit</h3>
+                        <p class="{{ $helpClass }}">Review and edit AI-generated translations. Manually edited translations are protected from being overwritten.</p>
                     </div>
 
                     @php
-                        $translationLocales = \App\Helpers\LocaleHelper::translationOptions();
+                        // Only show AI-supported locales (excludes Kiswahili)
+                        $aiLocales = \App\Services\AiTranslationService::TARGET_LOCALES;
                         $existingTranslations = $tour?->translations?->keyBy('locale') ?? collect();
                     @endphp
 
-                    @foreach($translationLocales as $code => $name)
+                    @foreach($aiLocales as $code => $name)
                         @php
                             $tr = old("translations.{$code}", $existingTranslations->get($code)?->toArray() ?? []);
                             $trTitle = is_array($tr) ? ($tr['title'] ?? '') : '';
                             $trShort = is_array($tr) ? ($tr['short_description'] ?? '') : '';
                             $trDesc = is_array($tr) ? ($tr['description'] ?? '') : '';
+                            $trRecord = $existingTranslations->get($code);
+                            $isOutdated = $trRecord?->is_outdated ?? false;
+                            $isManual = $trRecord?->manually_edited ?? false;
+                            $generatedAt = $trRecord?->generated_at;
                         @endphp
-                        <div class="border border-white/10 rounded-xl p-4 space-y-3">
-                            <h4 class="text-xs font-black uppercase tracking-widest text-amber-300/80">{{ $name }}</h4>
+                        <div class="border border-white/10 rounded-xl p-4 space-y-3 {{ $isOutdated ? 'border-amber-500/30' : '' }}">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="text-xs font-black uppercase tracking-widest text-amber-300/80">{{ $name }}</h4>
+                                <div class="flex items-center gap-1.5">
+                                    @if($trRecord)
+                                        @if($isManual)
+                                            <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-blue-500/20 text-blue-300 border border-blue-500/30">Manual</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">AI</span>
+                                        @endif
+                                        @if($isOutdated)
+                                            <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">Outdated</span>
+                                        @endif
+                                        @if($generatedAt)
+                                            <span class="text-[9px] text-stone-500">{{ $generatedAt->format('M d, H:i') }}</span>
+                                        @endif
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-stone-700/40 text-stone-400 border border-stone-600/30">Not generated</span>
+                                    @endif
+                                </div>
+                            </div>
                             <div>
                                 <label class="{{ $labelClass }}">Title</label>
                                 <input type="text" name="translations[{{ $code }}][title]" value="{{ $trTitle }}" class="{{ $inputClass }}">

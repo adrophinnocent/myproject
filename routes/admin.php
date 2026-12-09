@@ -219,6 +219,7 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () 
         'destroy' => 'admin.safaris.destroy',
     ]);
     Route::post('/tours/{tour}/toggle-publish', [TourController::class, 'togglePublish'])->name('admin.tours.toggle-publish');
+    Route::post('/tours/{tour}/generate-translations', [TourController::class, 'generateTranslations'])->name('admin.tours.generate-translations')->middleware('throttle:10,1');
     Route::get('/tours/{tour}/preview', [TourController::class, 'preview'])->name('admin.tours.preview')->middleware('throttle:30,1');
     Route::delete('/tours/images/{image}', [TourController::class, 'deleteImage'])->name('admin.tours.delete-image');
 

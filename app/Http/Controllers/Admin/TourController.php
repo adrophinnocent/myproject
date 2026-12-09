@@ -8,6 +8,7 @@ use App\Models\Destination;
 use App\Models\Tour;
 use App\Models\TourImage;
 use App\Models\TourRouteStop;
+use App\Services\AiTranslationService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -52,6 +53,44 @@ class TourController extends Controller
         Cache::forget('nav_categories_v7');
 
         return back()->with('success', 'Tour '.($tour->is_published ? 'published' : 'unpublished').'!');
+    }
+
+    /**
+     * Generate or regenerate AI translations for a tour.
+     *
+     * Translates the English title, short_description, and description
+     * into German, French, Spanish, Italian, Chinese, Russian, and Dutch.
+     */
+    public function generateTranslations(Request $request, Tour $tour, AiTranslationService $service)
+    {
+        if (! $service->isConfigured()) {
+            return back()->with('error', 'OpenAI API key is not configured. Set OPENAI_API_KEY in your .env file.');
+        }
+
+        $force = (bool) $request->input('force', false);
+
+        $result = $service->generateForTour($tour, $force);
+
+        $parts = [];
+        if ($result['created'] > 0) {
+            $parts[] = $result['created'].' created';
+        }
+        if ($result['updated'] > 0) {
+            $parts[] = $result['updated'].' updated';
+        }
+        if ($result['skipped'] > 0) {
+            $parts[] = $result['skipped'].' skipped (manually edited)';
+        }
+
+        $message = 'Translations: '.implode(', ', $parts ?: ['no changes']);
+
+        if (! empty($result['errors'])) {
+            $message .= '. Errors: '.implode('; ', $result['errors']);
+
+            return back()->with('error', $message);
+        }
+
+        return back()->with('success', $message);
     }
 
     /**
@@ -1072,6 +1111,11 @@ class TourController extends Controller
 
         $data = $this->guardTourColumns($data);
 
+        // Capture original English content to detect changes
+        $originalTitle = $tour->title;
+        $originalShort = $tour->short_description;
+        $originalDesc = $tour->description;
+
         try {
             $tour->update($data);
         } catch (\Throwable $e) {
@@ -1084,6 +1128,15 @@ class TourController extends Controller
 
         if ($request->has('route_stops')) {
             $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
+        }
+
+        // If English source content changed, mark existing translations as outdated
+        $englishChanged = $tour->title !== $originalTitle
+            || $tour->short_description !== $originalShort
+            || $tour->description !== $originalDesc;
+
+        if ($englishChanged && $tour->translations()->exists()) {
+            AiTranslationService::markOutdated($tour);
         }
 
         // Save Translations safely with schema guards.
@@ -1572,6 +1625,10 @@ class TourController extends Controller
             if (trim((string) ($fields['title'] ?? '')) === '') {
                 continue;
             }
+
+            // When the admin manually edits a translation, mark it as manually_edited
+            // so that AI regeneration will not overwrite it without confirmation.
+            $fields['manually_edited'] = true;
 
             try {
                 $tour->translations()->updateOrCreate(['locale' => $locale], $fields);
