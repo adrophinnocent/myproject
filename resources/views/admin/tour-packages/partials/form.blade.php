@@ -96,6 +96,8 @@
 
 <form id="tour-package-form" method="POST" action="{{ $action }}" enctype="multipart/form-data" x-data="packageEditor(@js([
     'tab' => $initialTab,
+    'tabKeys' => array_keys($tabs),
+    'tabLabels' => collect($tabs)->pluck('label')->all(),
     'days' => $formData['itineraryDays'],
     'translations' => $formData['translations'],
     'faqs' => $formData['faqs'],
@@ -187,19 +189,43 @@
         </div>
     @endif
 
-    {{-- Tab navigation --}}
-    <div class="glass-card p-2 overflow-x-auto no-scrollbar">
-        <div class="flex items-center gap-1 min-w-max">
-            @foreach($tabs as $key => $meta)
-                <button type="button" @click="tab = '{{ $key }}'"
-                        :class="tab === '{{ $key }}' ? 'bg-gradient-to-r from-amber-500/25 to-amber-500/5 text-amber-200 border-amber-400/40' : 'text-slate-400 border-transparent hover:text-white hover:bg-white/5'"
-                        class="px-3.5 py-2.5 rounded-xl border text-left transition-all">
-                    <span class="block text-[11px] font-black uppercase tracking-wider">{{ $meta['label'] }} @if(($tabErrorCounts[$key] ?? 0) > 0)<span class="ml-1 inline-flex items-center justify-center min-w-5 px-1 rounded-full bg-rose-500 text-white text-[10px] leading-5">{{ $tabErrorCounts[$key] }}</span>@endif</span>
-                    <span class="hidden 2xl:block text-[10px] mt-0.5 opacity-70">{{ $meta['hint'] }}</span>
-                </button>
-            @endforeach
+    {{-- Progress bar --}}
+    <div class="glass-card p-4">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-black uppercase tracking-widest text-amber-300/80">Completion</span>
+            <span class="text-sm font-bold text-white" x-text="progressPercent + '%'"></span>
+        </div>
+        <div class="h-2 rounded-full bg-white/5 overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-500"
+                 :style="'width:' + progressPercent + '%'"></div>
         </div>
     </div>
+
+    {{-- 2-column layout: section sidebar + content --}}
+    <div class="flex flex-col lg:flex-row gap-6">
+
+        {{-- Section sidebar (vertical on desktop, horizontal scroll on mobile) --}}
+        <aside class="lg:w-60 shrink-0">
+            <div class="glass-card p-2 lg:sticky lg:top-24">
+                <div class="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible no-scrollbar">
+                    @foreach($tabs as $key => $meta)
+                        <button type="button" @click="tab = '{{ $key }}'"
+                                :class="tab === '{{ $key }}' ? 'bg-gradient-to-r from-amber-500/25 to-amber-500/5 text-amber-200 border-amber-400/40' : 'text-slate-400 border-transparent hover:text-white hover:bg-white/5'"
+                                class="px-3.5 py-2.5 rounded-xl border text-left transition-all whitespace-nowrap lg:whitespace-normal flex items-center gap-2 shrink-0 lg:shrink">
+                            <span class="w-2 h-2 rounded-full shrink-0 transition-colors"
+                                  :class="(filledTabs['{{ $key }}'] || false) ? 'bg-emerald-400' : 'bg-slate-600'"></span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block text-[11px] font-black uppercase tracking-wider">{{ $meta['label'] }} @if(($tabErrorCounts[$key] ?? 0) > 0)<span class="ml-1 inline-flex items-center justify-center min-w-5 px-1 rounded-full bg-rose-500 text-white text-[10px] leading-5">{{ $tabErrorCounts[$key] }}</span>@endif</span>
+                                <span class="hidden lg:block text-[10px] mt-0.5 opacity-70">{{ $meta['hint'] }}</span>
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+        </aside>
+
+        {{-- Main content area --}}
+        <div class="flex-1 min-w-0">
 
     {{-- ================================================================ --}}
     {{-- OVERVIEW --}}
@@ -350,8 +376,8 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div>
-                    <label class="{{ $labelClass }}" for="duration_days">Duration (days)</label>
-                    <input id="duration_days" type="number" min="1" max="365" name="duration_days" value="{{ $value('duration_days') }}" class="{{ $inputClass }}">
+                    <label class="{{ $labelClass }}" for="duration_days">Duration (days) <span class="text-rose-300">*</span></label>
+                    <input id="duration_days" type="number" min="1" max="365" name="duration_days" value="{{ $value('duration_days') }}" required class="{{ $inputClass }}">
                     @error('duration_days')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
                 </div>
                 <div>
@@ -2115,6 +2141,24 @@
         </div>
     </div>
 
+    {{-- Back / Next navigation --}}
+    <div class="flex items-center justify-between pt-2">
+        <button type="button" @click="prevTab()"
+                :class="tabIndex === 0 ? 'opacity-30 pointer-events-none' : 'hover:text-white hover:border-amber-400/50'"
+                class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 text-[10px] font-black uppercase tracking-wider transition-all">
+            &larr; Back
+        </button>
+        <span class="text-[11px] text-slate-500 font-medium" x-text="tabLabel"></span>
+        <button type="button" @click="nextTab()"
+                :class="tabIndex === tabKeys.length - 1 ? 'opacity-30 pointer-events-none' : 'hover:bg-amber-500/20'"
+                class="px-4 py-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 text-amber-200 text-[10px] font-black uppercase tracking-wider transition-all">
+            Next &rarr;
+        </button>
+    </div>
+
+    </div>{{-- /main-content --}}
+    </div>{{-- /flex-container --}}
+
     {{-- Sticky save bar --}}
     <div class="sticky bottom-4 z-20">
         <div class="glass-panel rounded-2xl px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -2126,7 +2170,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('admin.tour-packages.index') }}" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 hover:text-white text-[10px] font-black uppercase tracking-wider">Cancel</a>
                 <button type="submit" name="save_action" value="draft" class="px-4 py-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-[10px] font-black uppercase tracking-wider">Save as Draft</button>
-                <button type="submit" name="save_action" value="publish" class="btn-gold px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Save and Publish</button>
+                <button type="submit" name="save_action" value="publish" @click="validatePublish($event)" class="btn-gold px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Save and Publish</button>
             </div>
         </div>
     </div>
@@ -2220,6 +2264,13 @@ function packageEditor(config) {
                     this.translations[locale].faqs = [];
                 }
             });
+
+            // Check filled state of each tab for progress bar and indicators
+            this.$nextTick(() => {
+                this.checkFilledTabs();
+                this.$el.addEventListener('input', () => this.checkFilledTabs());
+                this.$el.addEventListener('change', () => this.checkFilledTabs());
+            });
         },
 
         get totalCost() {
@@ -2309,6 +2360,83 @@ function packageEditor(config) {
                 day.gallery_images.push({ path, url: this.previewUrl(path) });
             }
             day.pendingGalleryPath = '';
+        },
+
+        // -- Section navigation, progress bar, filled indicators --
+
+        tabKeys: config.tabKeys || [],
+        tabLabels: config.tabLabels || [],
+        filledTabs: {},
+
+        get tabIndex() {
+            return this.tabKeys.indexOf(this.tab);
+        },
+
+        get tabLabel() {
+            const i = this.tabIndex;
+            return i >= 0 ? (this.tabLabels[i] || '') : '';
+        },
+
+        prevTab() {
+            const i = this.tabIndex;
+            if (i > 0) this.tab = this.tabKeys[i - 1];
+        },
+
+        nextTab() {
+            const i = this.tabIndex;
+            if (i < this.tabKeys.length - 1) this.tab = this.tabKeys[i + 1];
+        },
+
+        get progressPercent() {
+            const filled = Object.values(this.filledTabs).filter(v => v).length;
+            const total = this.tabKeys.length;
+            return total > 0 ? Math.round((filled / total) * 100) : 0;
+        },
+
+        checkFilledTabs() {
+            const result = {};
+            this.tabKeys.forEach(k => { result[k] = false; });
+            const form = this.$el;
+            if (!form) return;
+            const panels = form.querySelectorAll('[x-show^="tab ==="]');
+            panels.forEach(panel => {
+                const m = panel.getAttribute('x-show').match(/tab === \'([^\']+)\'/);
+                if (!m) return;
+                const key = m[1];
+                const inputs = panel.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]), select, textarea');
+                result[key] = Array.from(inputs).some(el => el.value && el.value.trim() !== '');
+            });
+            this.filledTabs = result;
+        },
+
+        validatePublish(event) {
+            const form = this.$el;
+            const panels = form.querySelectorAll('[x-show^="tab ==="]');
+            for (const panel of panels) {
+                const m = panel.getAttribute('x-show').match(/tab === \'([^\']+)\'/);
+                if (!m) continue;
+                const tabKey = m[1];
+                const requiredFields = panel.querySelectorAll('input[required], select[required], textarea[required]');
+                for (const field of requiredFields) {
+                    if (!field.value || field.value.trim() === '') {
+                        event.preventDefault();
+                        this.tab = tabKey;
+                        this.$nextTick(() => {
+                            field.focus();
+                            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        });
+                        const warning = document.getElementById('package-upload-warning');
+                        if (warning) {
+                            const label = (field.labels && field.labels[0]) ? field.labels[0].textContent.replace(/[*\s]/g, ' ').trim() : field.name;
+                            warning.textContent = 'Cannot publish: "' + label + '" is required. Please complete it before publishing.';
+                            warning.classList.remove('hidden');
+                            warning.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                        return false;
+                    }
+                }
+            }
+            return true;
         },
     };
 }
