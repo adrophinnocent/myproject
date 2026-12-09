@@ -120,7 +120,7 @@
     </div>
 </section>
 
-<div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-8" x-data="{ mobileFilterOpen: false }">
+<div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8" x-data="{ mobileFilterOpen: false }">
 
     {{-- Global Wishlist Notification Toast --}}
     <div x-data="{
@@ -158,7 +158,7 @@
     </div>
 
     {{-- 2-Column Layout: Filter Sidebar (Left) + Tour Cards Grid (Right) --}}
-    <div class="flex flex-col lg:flex-row gap-6 items-start">
+    <div class="flex flex-col lg:flex-row gap-6 lg:gap-10 items-start">
 
         {{-- Left Column: Filter Sidebar --}}
         <aside class="w-full lg:w-72 shrink-0" :class="mobileFilterOpen ? 'block' : 'hidden lg:block'">
@@ -264,7 +264,7 @@
         </aside>
 
         {{-- Right Column: Tour Cards --}}
-        <div class="flex-1 w-full min-w-0 space-y-5">
+        <div class="flex-1 w-full min-w-0 space-y-10">
 
             {{-- Responsive Card CSS Grid matching developer brief with clean legible fonts and spacing --}}
             <style>
@@ -319,7 +319,7 @@
                     border: 1px solid #e2e8f0;
                     border-radius: 18px;
                     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-                    margin-bottom: 14px;
+                    margin-bottom: 40px;
                 }
 
                 .tour-card-item:hover {
