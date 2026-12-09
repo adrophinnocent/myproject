@@ -52,7 +52,17 @@ class SitemapController extends Controller
             ['loc' => $siteUrl.'/terms-of-service', 'lastmod' => $staticLastmod, 'changefreq' => 'yearly', 'priority' => '0.3'],
         ];
 
-        foreach (Tour::published()->latest()->get() as $tour) {
+        // A tour is included in the XML sitemap only when it is Published,
+        // its robots directive allows indexing, and sitemap inclusion is on.
+        $sitemapTours = Tour::published()->latest()->get()->filter(function ($tour) {
+            $robots = $tour->robots_indexing ?? 'index, follow';
+            $isNoindex = str_contains(strtolower($robots), 'noindex');
+            $sitemapIncluded = $tour->sitemap_included ?? true;
+
+            return ! $isNoindex && $sitemapIncluded;
+        });
+
+        foreach ($sitemapTours as $tour) {
             if (! $tour->slug) {
                 continue;
             }

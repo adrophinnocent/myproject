@@ -189,6 +189,7 @@ class TourController extends Controller
             'good_to_know_raw' => 'nullable|string',
             'featured_image' => 'nullable|string',
             'featured_image_upload' => 'nullable|image|max:10240',
+            'brochure_upload' => 'nullable|file|mimes:pdf|max:10240',
             'video_url' => 'nullable|string',
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string',
@@ -288,7 +289,7 @@ class TourController extends Controller
             'operator' => 'nullable|string|max:255',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token', 'save_action', 'custom_activity']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'brochure_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token', 'save_action', 'custom_activity']);
 
         // Auto-add extras column if missing on production database
         try {
@@ -536,6 +537,13 @@ class TourController extends Controller
             $data['featured_image'] = $request->featured_image;
         }
 
+        if ($request->hasFile('brochure_upload')) {
+            $brochurePath = $this->storeBrochure($request->file('brochure_upload'));
+            if ($brochurePath !== null) {
+                $data['brochure_path'] = $brochurePath;
+            }
+        }
+
         $data = $this->guardTourColumns($data);
 
         try {
@@ -687,6 +695,7 @@ class TourController extends Controller
             'good_to_know_raw' => 'nullable|string',
             'featured_image' => 'nullable|string',
             'featured_image_upload' => 'nullable|image|max:10240',
+            'brochure_upload' => 'nullable|file|mimes:pdf|max:10240',
             'video_url' => 'nullable|string',
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string',
@@ -786,7 +795,7 @@ class TourController extends Controller
             'operator' => 'nullable|string|max:255',
         ]);
 
-        $data = $request->except(['featured_image', 'featured_image_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token', 'save_action', 'custom_activity']);
+        $data = $request->except(['featured_image', 'featured_image_upload', 'brochure_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token', 'save_action', 'custom_activity']);
 
         // Auto-add extras and accommodation_options column if missing on production database
         try {
@@ -1049,6 +1058,16 @@ class TourController extends Controller
                 $imgPath = Str::after($imgPath, 'storage/');
             }
             $data['featured_image'] = ltrim($imgPath, '/');
+        }
+
+        if ($request->hasFile('brochure_upload')) {
+            $brochurePath = $this->storeBrochure($request->file('brochure_upload'));
+            if ($brochurePath !== null) {
+                if ($tour->brochure_path) {
+                    Storage::disk('public')->delete($tour->brochure_path);
+                }
+                $data['brochure_path'] = $brochurePath;
+            }
         }
 
         $data = $this->guardTourColumns($data);
@@ -1444,6 +1463,22 @@ class TourController extends Controller
             return $file->store('tours', 'public');
         } catch (\Throwable $e) {
             Log::error('Storing the featured image failed: '.$e->getMessage());
+
+            return null;
+        }
+    }
+
+    /**
+     * Store an uploaded PDF brochure on the public disk.
+     *
+     * @return string|null path relative to the public disk
+     */
+    private function storeBrochure(UploadedFile $file): ?string
+    {
+        try {
+            return $file->store('tours/brochures', 'public');
+        } catch (\Throwable $e) {
+            Log::error('Brochure upload failed: '.$e->getMessage());
 
             return null;
         }

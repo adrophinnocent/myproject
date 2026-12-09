@@ -1,25 +1,59 @@
 @extends('public.layouts.app')
 @php
-    $seoTitle = \App\Helpers\SeoHelper::pageTitle($tour->meta_title ?: $tour->title ?: 'Tanzania Safari');
+    // Use dedicated SEO fields with fallback to legacy meta fields, then to tour content.
+    $rawSeoTitle = $tour->seo_title ?: $tour->meta_title ?: $tour->title ?: 'Tanzania Safari';
+    $seoTitle = \App\Helpers\SeoHelper::pageTitle($rawSeoTitle);
     $descriptionCompletion = sprintf(
         'Explore %s in %s with local expert guides. %s, transparent pricing and itineraries tailored to your travel dates.',
         $tour->title,
         $tour->destination?->name ?? 'Tanzania',
         $tour->duration_text
     );
+    $rawSeoDescription = $tour->seo_description ?: $tour->meta_description ?: $tour->short_description;
     $seoDescription = \App\Helpers\SeoHelper::contentDescription(
-        $tour->meta_description ?: $tour->short_description,
+        $rawSeoDescription,
         $descriptionCompletion
     );
+
+    // Meta robots from dedicated SEO field (defaults to index, follow).
+    $tourRobots = $tour->robots_indexing ?? 'index, follow';
+
+    // Canonical URL: use custom URL when canonical_mode is 'custom'.
+    $canonicalUrl = \App\Helpers\SeoHelper::canonicalUrl(request());
+    if (($tour->canonical_mode ?? 'auto') === 'custom' && $tour->seo_canonical_url) {
+        $canonicalUrl = $tour->seo_canonical_url;
+    }
+
+    $siteUrl = \App\Helpers\SeoHelper::siteUrl();
+
+    // OG overrides: dedicated OG fields, then inherit from Basic SEO, then from tour content.
+    $ogTitle = $tour->og_title ?: $rawSeoTitle;
+    $ogDescription = $tour->og_description ?: $rawSeoDescription;
+    $ogImage = $tour->og_image ?: $tour->seo_featured_image ?: $tour->featured_image_url;
+
+    // Twitter overrides: dedicated Twitter fields, then inherit from OG.
+    $twitterTitle = $tour->twitter_title ?: $ogTitle;
+    $twitterDescription = $tour->twitter_description ?: $ogDescription;
+    $twitterImage = $tour->twitter_image ?: $ogImage;
+
+    // SEO image alt text.
+    $seoImageAlt = $tour->seo_image_alt_text ?: ($tour->title . ' - Twina Safaris');
 @endphp
 @section('title', $seoTitle)
 @section('meta_description', $seoDescription)
 @section('meta_keywords', $tour->meta_keywords ?? '')
-@section('og_image', $tour->featured_image_url)
+@section('meta_robots', $tourRobots)
+@section('canonical_url', $canonicalUrl)
+@section('og_title', $ogTitle)
+@section('og_description', $ogDescription)
+@section('og_image', $ogImage)
+@section('og_image_alt', $seoImageAlt)
+@section('twitter_title', $twitterTitle)
+@section('twitter_description', $twitterDescription)
+@section('twitter_image', $twitterImage)
 
 @php
-    $canonicalUrl = \App\Helpers\SeoHelper::canonicalUrl(request());
-    $siteUrl = \App\Helpers\SeoHelper::siteUrl();
+    // $canonicalUrl and $siteUrl are set in the PHP block above.
 
     // Opt-in enhancements are enabled per package only. Other tours keep the
     // existing hard-coded labels and layout until explicitly added to this
@@ -89,7 +123,11 @@
         'image' => $tour->featured_image_url,
         'url' => $canonicalUrl,
         'brand' => ['@type' => 'Brand', 'name' => 'Twina Safaris'],
-        'offers' => [
+    ];
+
+    // Include Offer schema only when the schema_offer toggle is on.
+    if ($tour->schema_offer ?? true) {
+        $productSchema['offers'] = [
             '@type' => 'Offer',
             'priceCurrency' => 'USD',
             'price' => (string) $tour->price,
@@ -97,13 +135,13 @@
             'url' => $canonicalUrl,
             'priceValidUntil' => now()->addMonths(6)->format('Y-m-d'),
             'offeredBy' => ['@id' => $siteUrl.'/#organization'],
-        ],
-    ];
+        ];
+    }
 
     // Opt-in price range for packages with real multiple accommodation tiers.
     // The visible comparison table must show these exact prices; it does.
     // Other tours keep the original single Offer node.
-    if ($enhancedTour && is_array($tour->accommodation_options)) {
+    if ($enhancedTour && is_array($tour->accommodation_options) && ($tour->schema_offer ?? true)) {
         $tierPrices = array_values(array_filter(array_map(static function ($option) {
             return isset($option['price']) && is_numeric($option['price']) ? (float) $option['price'] : null;
         }, $tour->accommodation_options)));
@@ -169,6 +207,24 @@
         'name' => trim(strip_tags((string) $tour->getTranslation('title'))),
     ];
 
+    // Generate hreflang links for published translations only.
+    // The default locale always has a link; other locales require a usable
+    // translation (title must be present). x-default points to the canonical.
+    $hreflangHtml = '';
+    $contentLocales = \App\Helpers\LocaleHelper::contentLocales();
+    $defaultLocale = \App\Helpers\LocaleHelper::defaultLocale();
+    foreach ($contentLocales as $hlLocale) {
+        if ($hlLocale === $defaultLocale) {
+            $hreflangHtml .= '<link rel="alternate" hreflang="'.$hlLocale.'" href="'.$canonicalUrl.'">'."\n";
+        } else {
+            $hlTranslation = $tour->translations()->where('locale', $hlLocale)->first();
+            if ($hlTranslation && ! empty($hlTranslation->title)) {
+                $hreflangHtml .= '<link rel="alternate" hreflang="'.$hlLocale.'" href="'.$canonicalUrl.'?lang='.$hlLocale.'">'."\n";
+            }
+        }
+    }
+    $hreflangHtml .= '<link rel="alternate" hreflang="x-default" href="'.$canonicalUrl.'">';
+
     // Computed before the sections so both the visible map and its script can
     // use exactly the same verified stops.
     $mapStops = (\Illuminate\Support\Facades\Schema::hasTable('tour_route_stops') && $tour instanceof \App\Models\Tour && isset($tour->routeStops))
@@ -187,13 +243,20 @@
 @endphp
 
 @section('speakable', 'true')
+@section('hreflang', $hreflangHtml)
 
 @section('schema')
+@if($tour->schema_product ?? true)
 <script type="application/ld+json">@json($productSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+@endif
+@if($tour->schema_tourist_trip ?? true)
 <script type="application/ld+json">@json($tripSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+@endif
+@if($tour->schema_breadcrumb ?? true)
 <script type="application/ld+json">@json($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+@endif
 
-@if($schemaFaqs !== [])
+@if(($tour->schema_faq ?? true) && $schemaFaqs !== [])
 <script type="application/ld+json">@json($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 @endif
 @endsection

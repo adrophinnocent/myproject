@@ -31,7 +31,7 @@ class Tour extends Model
         'map_location', 'assigned_guide', 'special_notes',
         'itinerary', 'inclusions', 'exclusions', 'faqs',
         'what_to_bring', 'good_to_know', 'activities', 'best_time_to_go',
-        'featured_image', 'video_url',
+        'featured_image', 'video_url', 'brochure_path',
         'meta_title', 'meta_description', 'meta_keywords',
         'is_published', 'is_featured', 'is_bestseller', 'is_new',
         'limited_offer', 'sort_order', 'views_count',

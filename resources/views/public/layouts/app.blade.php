@@ -15,6 +15,13 @@
         $seoLocale = \App\Helpers\SeoHelper::defaultLocale();
         $canonical = \App\Helpers\SeoHelper::canonicalUrl(request());
 
+        // Allow individual pages to override the canonical URL (e.g. custom
+        // canonical mode in the SEO settings).
+        $canonicalOverride = trim((string) app('view')->yieldContent('canonical_url'));
+        if ($canonicalOverride !== '') {
+            $canonical = $canonicalOverride;
+        }
+
         // Booking policies are public trust content, unlike the booking flow.
         $isPrivateBooking = request()->is('booking', 'booking/*') && ! request()->is('booking/policies');
 
@@ -29,6 +36,7 @@
             || $isFilteredListing;
     @endphp
     <link rel="canonical" href="{{ $canonical }}">
+    @yield('hreflang')
 
     {{-- Canonical/Open Graph defaults must match the document title and description. --}}
     @php
@@ -38,6 +46,14 @@
             ?: \App\Models\Setting::get('seo_title', config('app.name', 'Twina Safaris'));
         $defaultDescription = trim(html_entity_decode((string) app('view')->yieldContent('meta_description'), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
             ?: \App\Models\Setting::get('meta_description', 'Explore Africa\'s finest safari experiences with Twina Safaris.');
+
+        // Allow page-specific OG and Twitter overrides from dedicated SEO fields.
+        $ogTitle = trim(html_entity_decode((string) app('view')->yieldContent('og_title'), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: $defaultTitle;
+        $ogDescription = trim(html_entity_decode((string) app('view')->yieldContent('og_description'), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: $defaultDescription;
+        $ogImageOverride = trim((string) app('view')->yieldContent('og_image'));
+        $twitterTitle = trim(html_entity_decode((string) app('view')->yieldContent('twitter_title'), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: $defaultTitle;
+        $twitterDescription = trim(html_entity_decode((string) app('view')->yieldContent('twitter_description'), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: $defaultDescription;
+        $twitterImageOverride = trim((string) app('view')->yieldContent('twitter_image'));
     @endphp
 
     {{-- Meta Robots: private flows and filters stay out of the index --}}
@@ -69,9 +85,9 @@
     <meta property="og:type"        content="@yield('og_type', 'website')">
     <meta property="og:url"         content="{{ $canonical }}">
     <meta property="og:site_name"   content="{{ \App\Models\Setting::get('site_name', 'Twina Safaris') }}">
-    <meta property="og:title"       content="{{ $defaultTitle }}">
-    <meta property="og:description" content="{{ $defaultDescription }}">
-    <meta property="og:image"       content="@yield('og_image', \App\Helpers\AssetHelper::getOgImageUrl())">
+    <meta property="og:title"       content="{{ $ogTitle }}">
+    <meta property="og:description" content="{{ $ogDescription }}">
+    <meta property="og:image"       content="{{ $ogImageOverride ?: \App\Helpers\AssetHelper::getOgImageUrl() }}">
     <meta property="og:image:alt"   content="@yield('og_image_alt', 'Twina Safaris safari and trekking in Tanzania')">
     <meta property="og:locale"      content="{{ \App\Helpers\SeoHelper::ogLocale($seoLocale) }}">
     @yield('article_meta')
@@ -79,9 +95,9 @@
     {{-- Twitter --}}
     <meta name="twitter:card"        content="summary_large_image">
     <meta name="twitter:url"         content="{{ $canonical }}">
-    <meta name="twitter:title"       content="{{ $defaultTitle }}">
-    <meta name="twitter:description" content="{{ $defaultDescription }}">
-    <meta name="twitter:image"       content="@yield('og_image', \App\Helpers\AssetHelper::getOgImageUrl())">
+    <meta name="twitter:title"       content="{{ $twitterTitle }}">
+    <meta name="twitter:description" content="{{ $twitterDescription }}">
+    <meta name="twitter:image"       content="{{ $twitterImageOverride ?: ($ogImageOverride ?: \App\Helpers\AssetHelper::getOgImageUrl()) }}">
     <meta name="twitter:image:alt"   content="@yield('og_image_alt', 'Twina Safaris safari and trekking in Tanzania')">
     <meta name="twitter:site"        content="@TwinaSafaris">
 

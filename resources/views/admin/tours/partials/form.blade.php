@@ -1207,8 +1207,17 @@
 
                         <div>
                             <h4 class="text-base font-bold text-white mb-3">Brochure</h4>
+                            @if($tour?->brochure_path)
+                                <div class="flex items-center gap-3 mb-3 rounded-xl border border-white/10 bg-[#061812]/60 p-3">
+                                    <svg class="w-8 h-8 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-6 4h6"/></svg>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs font-bold text-slate-200 truncate">{{ basename($tour->brochure_path) }}</p>
+                                        <a href="{{ asset('storage/' . ltrim($tour->brochure_path, '/')) }}" target="_blank" class="text-[10px] text-amber-300 hover:text-amber-200 underline">View current brochure</a>
+                                    </div>
+                                </div>
+                            @endif
                             <input type="file" name="brochure_upload" accept=".pdf" class="text-xs file:bg-white/5 file:border-none file:px-3 file:py-2 file:rounded-lg file:font-black file:uppercase">
-                            <p class="{{ $helpClass }}">Upload a PDF brochure for download on the tour page.</p>
+                            <p class="{{ $helpClass }}">Upload a PDF brochure for download on the tour page. @if($tour?->brochure_path) Uploading a new file will replace the current one.@endif</p>
                         </div>
                     </div>
                 </div>
@@ -2135,6 +2144,28 @@ function tourEditor(initialData) {
                 { name: 'Structured data has price & currency', check: () => {
                     return getVal('input[name="price"]').trim() !== '' && getVal('select[name="currency"]').trim() !== '';
                 }, fix: 'Set price and currency for structured data' },
+                { name: 'Itinerary images have alt text', check: () => {
+                    if (!this.itinerary || this.itinerary.length === 0) return true;
+                    for (const day of this.itinerary) {
+                        if (!day.images || !Array.isArray(day.images)) continue;
+                        for (const img of day.images) {
+                            if (!img.alt || img.alt.trim().length < 5) return false;
+                        }
+                    }
+                    return true;
+                }, fix: 'Add alt text (5+ chars) to all itinerary images' },
+                { name: 'Published translations are complete', check: () => {
+                    const trInputs = form.querySelectorAll('input[name^="translations["][name$="[title]"]');
+                    for (const titleInput of trInputs) {
+                        if (titleInput.value.trim() === '') continue;
+                        const localeMatch = titleInput.name.match(/translations\[([^\]]+)\]/);
+                        if (!localeMatch) continue;
+                        const locale = localeMatch[1];
+                        const descInput = form.querySelector(`textarea[name="translations[${locale}][description]"]`);
+                        if (!descInput || descInput.value.trim() === '') return false;
+                    }
+                    return true;
+                }, fix: 'Complete title and description for all started translations' },
             ];
 
             let passed = 0;

@@ -71,6 +71,49 @@ return new class extends Migration
             ['name' => 'Sunset Cruise', 'slug' => 'sunset-cruise', 'category' => 'water_beach', 'sort_order' => 38],
             ['name' => 'Swimming with Turtles', 'slug' => 'swimming-turtles', 'category' => 'water_beach', 'sort_order' => 39],
             ['name' => 'Beach Relaxation', 'slug' => 'beach-relaxation', 'category' => 'water_beach', 'sort_order' => 40],
+
+            // Wildlife (additional)
+            ['name' => 'Predator Tracking', 'slug' => 'predator-tracking', 'category' => 'wildlife', 'sort_order' => 41],
+            ['name' => 'Cheetah Tracking', 'slug' => 'cheetah-tracking', 'category' => 'wildlife', 'sort_order' => 42],
+            ['name' => 'Leopard Spotting', 'slug' => 'leopard-spotting', 'category' => 'wildlife', 'sort_order' => 43],
+            ['name' => 'Lion Pride Observation', 'slug' => 'lion-pride-observation', 'category' => 'wildlife', 'sort_order' => 44],
+            ['name' => 'Elephant Herding', 'slug' => 'elephant-herding', 'category' => 'wildlife', 'sort_order' => 45],
+            ['name' => 'Rhino Tracking', 'slug' => 'rhino-tracking', 'category' => 'wildlife', 'sort_order' => 46],
+            ['name' => 'Buffalo Tracking', 'slug' => 'buffalo-tracking', 'category' => 'wildlife', 'sort_order' => 47],
+            ['name' => 'Hippo Pool Visit', 'slug' => 'hippo-pool-visit', 'category' => 'wildlife', 'sort_order' => 48],
+            ['name' => 'Crocodile Viewing', 'slug' => 'crocodile-viewing', 'category' => 'wildlife', 'sort_order' => 49],
+            ['name' => 'Flamingo Watching', 'slug' => 'flamingo-watching', 'category' => 'wildlife', 'sort_order' => 50],
+
+            // Culture (additional)
+            ['name' => 'Datoga Tribe Visit', 'slug' => 'datoga-tribe-visit', 'category' => 'culture', 'sort_order' => 51],
+            ['name' => 'Iraqw Tribe Visit', 'slug' => 'iraqw-tribe-visit', 'category' => 'culture', 'sort_order' => 52],
+            ['name' => 'Monduli Maasai Market', 'slug' => 'monduli-maasai-market', 'category' => 'culture', 'sort_order' => 53],
+            ['name' => 'Baatwa Bushmen Experience', 'slug' => 'baatwa-bushmen-experience', 'category' => 'culture', 'sort_order' => 54],
+            ['name' => 'Mto wa Mbu Village Walk', 'slug' => 'mto-wa-mbu-village-walk', 'category' => 'culture', 'sort_order' => 55],
+            ['name' => 'Banana Plantation Tour', 'slug' => 'banana-plantation-tour', 'category' => 'culture', 'sort_order' => 56],
+            ['name' => 'Tanzanite Shopping', 'slug' => 'tanzanite-shopping', 'category' => 'culture', 'sort_order' => 57],
+            ['name' => 'Makonde Wood Carving Workshop', 'slug' => 'makonde-carving-workshop', 'category' => 'culture', 'sort_order' => 58],
+            ['name' => 'Tingatinga Art Studio Visit', 'slug' => 'tingatinga-art-studio', 'category' => 'culture', 'sort_order' => 59],
+            ['name' => 'Old Fort Visit', 'slug' => 'old-fort-visit', 'category' => 'culture', 'sort_order' => 60],
+
+            // Adventure (additional)
+            ['name' => "Olduvai Gorge Visit", 'slug' => 'olduvai-gorge-visit', 'category' => 'adventure', 'sort_order' => 61],
+            ['name' => 'Shira Plateau Hike', 'slug' => 'shira-plateau-hike', 'category' => 'adventure', 'sort_order' => 62],
+            ['name' => 'Materuni Waterfalls Hike', 'slug' => 'materuni-waterfalls-hike', 'category' => 'adventure', 'sort_order' => 63],
+            ['name' => 'Kikuletwa Hot Springs', 'slug' => 'kikuletwa-hot-springs', 'category' => 'adventure', 'sort_order' => 64],
+            ['name' => 'Chemka Hot Springs', 'slug' => 'chemka-hot-springs', 'category' => 'adventure', 'sort_order' => 65],
+            ['name' => 'Lake Natron Walk', 'slug' => 'lake-natron-walk', 'category' => 'adventure', 'sort_order' => 66],
+            ['name' => 'Empakaai Crater Hike', 'slug' => 'empakaai-crater-hike', 'category' => 'adventure', 'sort_order' => 67],
+            ['name' => 'Olmoti Crater Hike', 'slug' => 'olmoti-crater-hike', 'category' => 'adventure', 'sort_order' => 68],
+
+            // Water & Beach (additional)
+            ['name' => 'Prison Island Visit', 'slug' => 'prison-island-visit', 'category' => 'water_beach', 'sort_order' => 69],
+            ['name' => 'Jozani Forest Tour', 'slug' => 'jozani-forest-tour', 'category' => 'water_beach', 'sort_order' => 70],
+            ['name' => 'Nakupenda Sandbank Picnic', 'slug' => 'nakupenda-sandbank-picnic', 'category' => 'water_beach', 'sort_order' => 71],
+            ['name' => 'Kendwa Beach Party', 'slug' => 'kendwa-beach-party', 'category' => 'water_beach', 'sort_order' => 72],
+            ['name' => 'Stand Up Paddleboarding', 'slug' => 'paddleboarding', 'category' => 'water_beach', 'sort_order' => 73],
+            ['name' => 'Windsurfing', 'slug' => 'windsurfing', 'category' => 'water_beach', 'sort_order' => 74],
+            ['name' => 'Kayaking', 'slug' => 'kayaking', 'category' => 'water_beach', 'sort_order' => 75],
         ];
 
         foreach ($activities as $activity) {
