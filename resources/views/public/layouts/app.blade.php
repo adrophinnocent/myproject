@@ -36,7 +36,6 @@
             || $isFilteredListing;
     @endphp
     <link rel="canonical" href="{{ $canonical }}">
-    @yield('hreflang')
 
     {{-- Canonical/Open Graph defaults must match the document title and description. --}}
     @php
