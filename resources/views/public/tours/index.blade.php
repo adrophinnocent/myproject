@@ -327,6 +327,26 @@
                     box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.06);
                 }
 
+                /* Card action buttons — colours declared here so they never
+                   vanish if an arbitrary Tailwind hex utility is missing from
+                   a stale build (white text on a white card). */
+                .tour-btn-primary {
+                    background-color: #0e7490;
+                    color: #ffffff;
+                }
+                .tour-btn-primary:hover,
+                .tour-btn-primary:focus-visible {
+                    background-color: #085d75;
+                }
+                .tour-btn-secondary {
+                    background-color: #e0f2fe;
+                    color: #0369a1;
+                }
+                .tour-btn-secondary:hover,
+                .tour-btn-secondary:focus-visible {
+                    background-color: #bae6fd;
+                }
+
                 .tour-card-media {
                     display: flex;
                     flex-direction: column;
@@ -684,11 +704,11 @@
                         {{-- Action Buttons (View Tour in Teal/Cyan & Download Brochure in Light Blue Pill) --}}
                         <div class="w-full flex flex-col gap-2.5 pt-4">
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}"
-                               class="w-full min-h-[44px] inline-flex items-center justify-center py-3 px-5 bg-[#0e7490] hover:bg-[#085d75] text-white font-bold text-xs text-center rounded-full shadow-md hover:shadow-lg transition-all tracking-wider uppercase">
+                               class="tour-btn-primary w-full min-h-[44px] inline-flex items-center justify-center py-3 px-5 font-bold text-xs text-center rounded-full shadow-md hover:shadow-lg transition-all tracking-wider uppercase">
                                 {{ __('View tour') }}
                             </a>
                             <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}#brochure"
-                               class="w-full min-h-[44px] inline-flex items-center justify-center py-2.5 px-4 bg-[#e0f2fe] hover:bg-[#bae6fd] text-[#0369a1] font-bold text-xs text-center rounded-full transition-colors">
+                               class="tour-btn-secondary w-full min-h-[44px] inline-flex items-center justify-center py-2.5 px-4 font-bold text-xs text-center rounded-full transition-colors">
                                 {{ __('Download brochure') }}
                             </a>
                         </div>
