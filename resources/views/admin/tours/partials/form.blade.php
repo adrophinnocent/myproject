@@ -109,16 +109,16 @@
 
 <form id="tour-form" method="POST" action="{{ $action }}" enctype="multipart/form-data" x-data="tourEditor(@js([
     'tab' => '{{ $initialTab }}',
-    'tabKeys' => json_encode(array_keys($tabs)),
-    'itinerary' => json_encode($valueArray('itinerary')),
-    'routeStops' => json_encode($valueArray('route_stops')),
-    'extras' => json_encode($valueArray('extras')),
-    'accommodationOptions' => json_encode($valueArray('accommodation_options')),
-    'faqs' => json_encode($valueArray('faqs')),
-    'gallery' => json_encode($valueArray('gallery')),
-    'galleryLibrary' => json_encode($tour?->images?->pluck('image_path')->toArray() ?? []),
-    'activitiesList' => json_encode(\App\Models\Activity::safeList()),
-    'selectedActivityIds' => json_encode(array_map(fn($a) => is_array($a) ? ($a['id'] ?? null) : $a, array_filter((array) ($tour?->activities ?? [])))),
+    'tabKeys' => array_keys($tabs),
+    'itinerary' => $valueArray('itinerary'),
+    'routeStops' => $valueArray('route_stops'),
+    'extras' => $valueArray('extras'),
+    'accommodationOptions' => $valueArray('accommodation_options'),
+    'faqs' => $valueArray('faqs'),
+    'gallery' => $valueArray('gallery'),
+    'galleryLibrary' => $tour?->images?->pluck('image_path')->toArray() ?? [],
+    'activitiesList' => \App\Models\Activity::safeList(),
+    'selectedActivityIds' => array_map(fn($a) => is_array($a) ? ($a['id'] ?? null) : $a, array_filter((array) ($tour?->activities ?? []))),
 ]))" class="space-y-6">
     @csrf
     @if($method !== 'POST')
