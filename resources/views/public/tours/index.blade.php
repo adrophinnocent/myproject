@@ -496,6 +496,18 @@
                         $destHtml = e(__('Northern Tanzania'));
                     }
 
+                    // Operator languages — first language plus a "+N more" link,
+                    // assembled as a string so the inline row never half-renders.
+                    $langs = is_array($tour->languages_offered) ? $tour->languages_offered : (is_string($tour->languages_offered) && $tour->languages_offered !== '' ? array_map('trim', explode(',', $tour->languages_offered)) : ['English']);
+                    $langs = array_values(array_filter($langs, fn ($lang) => is_string($lang) && trim($lang) !== ''));
+                    $firstLang = $langs[0] ?? 'English';
+                    $langMoreCount = max(0, count($langs) - 1);
+                    $langUrl = route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']);
+                    $langHtml = e($firstLang);
+                    if ($langMoreCount > 0) {
+                        $langHtml .= ' <a href="'.e($langUrl).'" class="text-[#0284c7] font-medium hover:underline">+'.(int) $langMoreCount.' more</a>';
+                    }
+
                     $startEnd = ($tour->departure_location ?? 'Arusha') . ' / ' . ($tour->return_location ?? 'Moshi');
 
                     $tourTypeLabel = ucfirst($tour->category?->name ?? $tour->item_type ?? 'Safari Tour');
@@ -612,47 +624,49 @@
                         </div>
                         @endif
 
-                        {{-- Facts List (Strict 2-column inline layout: Labels on left, values on right on same line) --}}
-                        <div class="grid grid-cols-[140px_1fr] gap-x-4 gap-y-2 text-xs sm:text-sm pt-2 items-baseline">
-                            <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Duration') }}</span>
-                            <span class="text-slate-700 font-normal">{{ $tour->duration_text }}</span>
+                        {{-- Facts List — strict inline rows: bold dark-blue label + normal black value on ONE line.
+                             No borders, no separator lines, no boxes. TourRadar-style. --}}
+                        <div class="text-xs sm:text-sm leading-snug pt-2 space-y-1.5">
+                            <p>
+                                <span class="font-bold text-[#1e3a8a]">{{ __('Duration') }}:</span>
+                                <span class="text-black font-normal">{{ $tour->duration_text }}</span>
+                            </p>
 
-                            <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Destinations') }}</span>
-                            <span class="text-slate-700 font-normal leading-snug">{!! $destHtml !!}</span>
+                            <p>
+                                <span class="font-bold text-[#1e3a8a]">{{ __('Destinations') }}:</span>
+                                <span class="text-black font-normal">{!! $destHtml !!}</span>
+                            </p>
 
-                            <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Starts / Ends in') }}</span>
-                            <span class="text-slate-700 font-normal">{{ $startEnd }}</span>
+                            <p>
+                                <span class="font-bold text-[#1e3a8a]">{{ __('Starts / Ends in') }}:</span>
+                                <span class="text-black font-normal">{{ $startEnd }}</span>
+                            </p>
 
-                            <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Age range') }}</span>
-                            <span class="text-slate-700 font-normal">
-                                @if(!empty($tour->min_age) && !empty($tour->max_age))
-                                    {{ $tour->min_age }} to {{ $tour->max_age }} years
-                                @else
-                                    7 to 80 years
-                                @endif
-                            </span>
-
-                            <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Regions') }}</span>
-                            <span class="text-slate-700 font-normal">Northern Circuit Tanzania</span>
-
-                            <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Operator') }}</span>
-                            <span class="text-slate-800 font-medium inline-flex items-center gap-1.5 flex-wrap">
-                                <span>Twina Safaris</span>
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f1f5f9] text-[#475569] text-xs font-semibold border border-[#e2e8f0]">
-                                    <svg class="w-3 h-3 text-[#64748b] fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-                                    Platinum
+                            <p>
+                                <span class="font-bold text-[#1e3a8a]">{{ __('Age range') }}:</span>
+                                <span class="text-black font-normal">
+                                    @if(!empty($tour->min_age) && !empty($tour->max_age))
+                                        {{ $tour->min_age }} to {{ $tour->max_age }} years
+                                    @else
+                                        7 to 80 years
+                                    @endif
                                 </span>
-                            </span>
+                            </p>
 
-                            <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">{{ __('Operated in') }}</span>
-                            <span class="text-slate-700 font-normal">
-                                @php
-                                    $langs = is_array($tour->languages_offered) ? $tour->languages_offered : (is_string($tour->languages_offered) && $tour->languages_offered !== '' ? array_map('trim', explode(',', $tour->languages_offered)) : ['English']);
-                                    $firstLang = $langs[0] ?? 'English';
-                                    $langMoreCount = count($langs) > 1 ? count($langs) - 1 : 0;
-                                @endphp
-                                {{ $firstLang }} 🇬🇧@if($langMoreCount > 0), <a href="{{ route('tours.show', ['type' => $tour->item_type ?? 'tour', 'slug' => $tour->slug ?? 'default']) }}" class="text-[#0284c7] font-medium hover:underline inline">+{{ $langMoreCount }} more</a>@endif
-                            </span>
+                            <p>
+                                <span class="font-bold text-[#1e3a8a]">{{ __('Regions') }}:</span>
+                                <span class="text-black font-normal">Northern Circuit Tanzania</span>
+                            </p>
+
+                            <p>
+                                <span class="font-bold text-[#1e3a8a]">{{ __('Operator') }}:</span>
+                                <span class="text-black font-normal">Twina Safaris - Platinum</span>
+                            </p>
+
+                            <p>
+                                <span class="font-bold text-[#1e3a8a]">{{ __('Operated in') }}:</span>
+                                <span class="text-black font-normal">{!! $langHtml !!}</span>
+                            </p>
                         </div>
                     </div>
 
