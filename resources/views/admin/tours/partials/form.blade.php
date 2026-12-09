@@ -1730,7 +1730,7 @@
     </div>
 </form>
 
-@push('scripts')
+@push('admin-scripts')
 <script>
 // Tour Editor Alpine Component
 function tourEditor(initialData) {
