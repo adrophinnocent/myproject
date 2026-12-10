@@ -21,12 +21,31 @@ class McpServerCardController extends Controller
         $card = [
             'name' => 'Twina Safaris MCP Server',
             'version' => '1.0.0',
-            'endpoint' => $site.'/.well-known/mcp/server-card.json',
+            'endpoint' => $site.'/ai-assistant/chat',
+            'transport' => 'http',
             'capabilities' => [
-                'read_business_information',
-                'read_tour_information',
-                'read_destination_information',
-                'read_contact_information',
+                'resources' => [
+                    'list' => true,
+                    'read' => true,
+                ],
+                'tools' => [
+                    'list' => true,
+                    'call' => true,
+                ],
+                'prompts' => [
+                    'list' => true,
+                ],
+            ],
+            'resources' => [
+                ['uri' => $site.'/tours', 'name' => 'Tours', 'description' => 'List of published Tanzania safari packages and prices.'],
+                ['uri' => $site.'/destinations', 'name' => 'Destinations', 'description' => 'Tanzania safari destinations including Serengeti, Ngorongoro and Tarangire.'],
+                ['uri' => $site.'/about', 'name' => 'About', 'description' => 'Company information about Twina Safaris.'],
+                ['uri' => $site.'/contact', 'name' => 'Contact', 'description' => 'Contact details, phone and email for Twina Safaris.'],
+            ],
+            'tools' => [
+                ['name' => 'search_tours', 'description' => 'Search safari packages by destination, duration or price.'],
+                ['name' => 'get_tour_details', 'description' => 'Fetch full itinerary, inclusions and pricing for a specific tour.'],
+                ['name' => 'request_callback', 'description' => 'Submit a customer inquiry for a specific safari tour.'],
             ],
         ];
 
