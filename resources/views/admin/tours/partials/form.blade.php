@@ -109,7 +109,7 @@
 @endphp
 
 <form id="tour-form" method="POST" action="{{ $action }}" enctype="multipart/form-data" x-data="tourEditor(@js([
-    'tab' => '{{ $initialTab }}',
+    'tab' => $initialTab,
     'tabKeys' => array_keys($tabs),
     'itinerary' => $valueArray('itinerary'),
     'routeStops' => $valueArray('route_stops'),
@@ -126,6 +126,7 @@
         @method($method)
     @endif
     <input type="hidden" name="_tab" :value="tab">
+    <input type="hidden" name="save_action" id="tour-save-action" value="draft">
     <input type="hidden" name="gallery_present" value="1">
     @unless($isEdit)
         <input type="hidden" name="_submission_token" value="{{ \Illuminate\Support\Str::uuid() }}">
