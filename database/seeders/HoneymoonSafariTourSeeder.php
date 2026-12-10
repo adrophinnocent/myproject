@@ -21,237 +21,302 @@ class HoneymoonSafariTourSeeder extends Seeder
 
     public function run(): void
     {
-        $category = Category::where('slug', 'honeymoon')->first()
-            ?? Category::where('name', 'like', '%Honeymoon%')->first()
-            ?? Category::firstOrCreate(['slug' => 'honeymoon'], ['name' => 'Honeymoon']);
+        $category = Category::where('slug', 'honeymoon-safaris')->first()
+            ?? Category::where('slug', 'safari-tours')->first()
+            ?? Category::where('name', 'like', '%Honeymoon%')->first();
 
         $destination = Destination::where('slug', 'serengeti')->first()
-            ?? Destination::where('name', 'like', '%Serengeti%')->first()
-            ?? Destination::firstOrCreate(['slug' => 'serengeti'], ['name' => 'Serengeti National Park']);
+            ?? Destination::where('name', 'like', '%Serengeti%')->first();
 
         $tour = Tour::where('slug', self::SLUG)->first() ?? new Tour;
 
         $tour->fill([
-            'category_id' => $category->id,
-            'destination_id' => $destination->id,
+            // ── Basic Info ──
+            'category_id' => $category?->id,
+            'destination_id' => $destination?->id,
             'slug' => self::SLUG,
             'title' => '3 Days Serengeti & Ngorongoro Crater Tanzania Honeymoon Safari',
+            'tour_type' => 'Safari Tours',
+            'tour_type_enum' => 'private',
+            'operator' => 'Twina Safaris',
+            'short_description' => 'Celebrate your love on a private Tanzania honeymoon safari through Serengeti and Ngorongoro Crater, filled with romance, breathtaking landscapes and unforgettable wildlife encounters.',
+            'description' => '<p>Celebrate the start of your journey together with an exclusive 3-day private honeymoon safari through Tanzania\'s most iconic wilderness destinations. Designed specifically for honeymoon couples seeking privacy, comfort and adventure, this safari combines thrilling wildlife encounters with serene romantic moments under the African sky.</p><p>From your departure in Arusha, travel in a private 4x4 safari vehicle with a pop-up roof for optimal wildlife viewing and photography. Journey through the legendary plains of the Serengeti National Park, home to dramatic predator-prey interactions and vast herds of wildlife. Your nights are spent in carefully selected safari lodges or tented camps offering warm hospitality and prime wilderness views.</p><p>Descend into the breathtaking Ngorongoro Crater, a UNESCO World Heritage Site, for a memorable game drive across the crater floor in search of its remarkable wildlife. With a professional English-speaking driver-guide, flexible itinerary pacing and all-inclusive comfort, this honeymoon safari delivers a timeless blend of romance, wildlife and adventure.</p><p>This experience is tailored for two adults travelling privately. A professional English-speaking driver-guide accompanies you throughout, ensuring personalised service and expert wildlife knowledge. Arusha serves as the starting and ending point, with hotel and airport pickup and drop-off included.</p>',
+
+            // ── Pricing ──
             'price' => 1672.00,
             'currency' => 'USD',
-            'price_note' => 'USD 1,672 per person based on double occupancy for private honeymoon safari',
+            'price_note' => 'USD 1,672 per person based on double occupancy. Total for two guests: USD 3,344.',
+            'price_basis' => 'double_room',
+            'child_price' => null,
+            'child_discount_percent' => null,
+            'group_discount' => 0,
+            'deposit_required_percent' => null,
+            'pricing_mode' => 'per_person',
+
+            // ── Duration ──
             'duration_days' => 3,
             'duration_nights' => 2,
+            'nights' => 2,
             'duration_type' => 'multi_day',
-            'tour_type' => 'Private – Couples / Honeymoon Safari',
-            'tour_type_enum' => 'private',
+
+            // ── Destination & Route ──
+            'destinations' => ['Serengeti National Park', 'Ngorongoro Crater'],
+            'region' => 'Mara Region (Serengeti), Arusha Region (Ngorongoro)',
+            'country' => 'Tanzania',
+            'starts_in' => 'Arusha',
+            'ends_in' => 'Arusha',
+            'departure_location' => 'Arusha',
+            'return_location' => 'Arusha',
+            'departure_type' => 'fixed',
+
+            // ── Experience ──
             'difficulty_level' => 'Easy',
-            'accommodation_type' => 'Lodge / Romantic Tented Camp',
-            'group_size_min' => 2,
-            'group_size_max' => 2,
+            'difficulty' => 'Easy',
+            'fitness_level' => 'Low / Basic',
+            'accommodation_type' => 'Safari Lodge / Tented Camp',
             'min_age' => 18,
-            'max_age' => 99,
+            'max_age' => null,
             'languages_offered' => ['English'],
-            'transport_type' => '4x4 Land Cruiser',
-            'transport_included' => true,
-            'short_description' => 'Embark on an unforgettable romantic 3-day Tanzania honeymoon safari through the heart of Serengeti National Park and the awe-inspiring Ngorongoro Crater. Experience private 4x4 Land Cruiser game drives, luxury romantic tented camp stays, intimate sunset wildlife viewing, and personalized service tailored for celebrating couples.',
-            'description' => '<p>Celebrate the start of your journey together with an exclusive 3-day romantic honeymoon safari traversing Tanzania’s most iconic wilderness destinations. Designed specifically for newlyweds and couples seeking privacy, luxury, and adventure, this private safari combines thrilling big game viewing with serene, romantic atmospheres under the African sky.</p><p>From your departure in Arusha, you will travel in a custom-built private 4x4 Land Cruiser equipped with pop-up roofs, charging ports, and refrigerated drinks. Journey through the legendary plains of the Serengeti, home to dramatic predator-prey interactions and vast herds of wildlife, where your nights are spent in intimate luxury tented camps or lodges offering warm hospitality, candlelit dinners, and prime wilderness views.</p><p>Descend into the breathtaking Ngorongoro Crater, a UNESCO World Heritage site known as Africa\'s Eden, for a chance to witness the rare Black Rhino and all members of the Big Five in a single day. With expert private guide service, flexible itinerary pacing, and all-inclusive comfort, this honeymoon safari delivers a timeless blend of luxury, wildlife conservation, and romance.</p>',
-            'highlights' => [
-                'Private romantic 4x4 Land Cruiser safari with custom pop-up roof for couples',
-                'Thrilling game drives in the world-famous Serengeti National Park',
-                'Full-day exploration of the Ngorongoro Crater floor to spot the Big Five & Black Rhino',
-                'Luxurious intimate lodge or romantic tented camp accommodations',
-                'Fully inclusive gourmet meals and expert private driver-guide service',
-                'Seamless hotel and airport transfer service included in Arusha/JRO/ARK',
+            'best_time_to_go' => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+            'activities' => [
+                'Guided Game Drives',
+                'Wildlife Photography',
+                'Big Five Wildlife Tracking',
+                'Bird Watching',
+                'Serengeti Wildlife Viewing',
+                'Ngorongoro Crater Game Drive',
+                'Seasonal Great Migration Viewing',
             ],
+
+            // ── Itinerary ──
             'itinerary' => [
                 [
                     'day' => 1,
-                    'title' => 'Arusha to Serengeti National Park – Romantic Tanzania Safari & Wildlife Game Drive',
-                    'description' => "Your romantic safari begins with a morning pick-up from your hotel in Arusha or airport arrival. Depart in your private 4x4 Land Cruiser through the Great Rift Valley, passing picturesque Maasai villages towards the endless plains of Serengeti National Park. Arrive in time for an afternoon game drive, exploring central Serengeti's Seronera Valley, renowned for big cats, elephants, and abundant plains game.\n\nAs the sun dips below the horizon, retreat to your romantic tented camp for a private dinner under the stars, enjoying fine hospitality and the soothing sounds of the African wilderness.",
-                    'meals' => 'Lunch, Dinner',
-                    'accommodation' => 'Romantic Tented Camp / Luxury Safari Lodge (Serengeti)',
+                    'title' => 'Arusha to Serengeti National Park',
+                    'description' => 'Travel from Arusha towards Serengeti National Park. Upon arrival, enjoy an afternoon game drive through the park, exploring its wildlife-rich plains and beautiful landscapes.',
+                    'activities' => ['Arusha pickup', 'Transfer towards Serengeti', 'Scenic landscape viewing', 'Afternoon game drive', 'Wildlife photography', 'Lodge or tented camp check-in'],
+                    'meals' => ['Lunch', 'Dinner'],
+                    'accommodation' => 'Selected Serengeti safari lodge or tented camp',
                     'distance' => '335 km',
                     'drive_time' => '6 - 7 hours',
                 ],
                 [
                     'day' => 2,
-                    'title' => 'Serengeti Sunrise Game Drive – Wildlife Photography & Journey to Ngorongoro',
-                    'description' => "Wake up early to the golden light of an African sunrise in the Serengeti. Embark on a morning game drive when predators are most active, capturing unforgettable wildlife photography moments together. Return to camp for a leisurely hot breakfast before journeying towards the Ngorongoro Conservation Area, with wildlife viewing along the crater highlands.\n\nArrive at your crater rim lodge in the afternoon. Relax together on the panoramic viewing deck, witnessing sunset over the crater floor, followed by a romantic gourmet dinner and evening by the fireplace.",
-                    'meals' => 'Breakfast, Lunch, Dinner',
-                    'accommodation' => 'Luxury Lodge / Romantic Camp on Ngorongoro Rim',
+                    'title' => 'Serengeti to Ngorongoro Conservation Area',
+                    'description' => 'Enjoy a morning game drive in Serengeti before continuing towards the Ngorongoro Conservation Area.',
+                    'activities' => ['Early morning game drive', 'Wildlife viewing and photography', 'Breakfast', 'Journey towards Ngorongoro', 'Scenic landscape viewing', 'Lodge check-in'],
+                    'meals' => ['Breakfast', 'Lunch', 'Dinner'],
+                    'accommodation' => 'Selected lodge near Ngorongoro',
                     'distance' => '145 km',
                     'drive_time' => '3 - 4 hours',
                 ],
                 [
                     'day' => 3,
-                    'title' => 'Ngorongoro Crater Big Five Safari – Black Rhinos, Lions & Spectacular Wildlife',
-                    'description' => "Descend early into the 600-meter deep Ngorongoro Crater for an extraordinary game drive across the lush crater floor. Home to over 25,000 large mammals, this natural amphitheater offers prime sightings of black rhinos, lions, leopards, elephants, and hippos surrounding Lake Magadi.\n\nEnjoy a picturesque picnic lunch near the hippo pool before ascending the crater walls and returning to Arusha. Your driver-guide will drop you off at your Arusha hotel or transfer you directly to Kilimanjaro International Airport (JRO) or Arusha Airport (ARK) for your onward flight.",
-                    'meals' => 'Breakfast, Lunch',
-                    'accommodation' => 'End of Safari (Drop-off in Arusha/Airport)',
+                    'title' => 'Ngorongoro Crater to Arusha',
+                    'description' => 'Descend into Ngorongoro Crater for a memorable game drive. Explore the crater floor in search of its remarkable wildlife before enjoying a picnic lunch and returning to Arusha.',
+                    'activities' => ['Early breakfast', 'Crater descent', 'Guided crater game drive', 'Big Five wildlife search', 'Picnic lunch', 'Return transfer to Arusha', 'Hotel or airport drop-off as arranged'],
+                    'meals' => ['Breakfast', 'Lunch'],
+                    'accommodation' => 'None',
                     'distance' => '190 km',
                     'drive_time' => '4 hours',
                 ],
             ],
+
+            // ── Highlights ──
+            'highlights' => [
+                'Private 4x4 safari vehicle with pop-up roof for two adults',
+                'Professional English-speaking driver-guide throughout',
+                'Game drives in the world-famous Serengeti National Park',
+                'Full-day exploration of the Ngorongoro Crater floor',
+                'Selected safari lodge or tented camp accommodation',
+                'Arusha hotel and airport pickup and drop-off included',
+            ],
+
+            // ── Inclusions / Exclusions ──
             'inclusions' => [
-                'Private 4x4 safari Land Cruiser with pop-up roof & pop-up hatch for wildlife viewing',
+                'Private 4x4 safari vehicle with pop-up roof',
                 'Professional English-speaking safari driver-guide',
-                '2 nights accommodation in romantic safari lodge/tented camp',
-                'Full board meals (Breakfast, Lunch/Picnic, Dinner as specified)',
-                'All national park entrance fees and Ngorongoro Crater service fees',
-                'Unlimited bottled mineral water in safari vehicle',
-                'Airport transfers (Kilimanjaro JRO & Arusha ARK) and Arusha hotel transfers',
-                'All government taxes and VAT',
+                'Serengeti National Park entry fees',
+                'Ngorongoro Conservation Area and Crater fees',
+                "Two nights' accommodation in selected safari lodges or tented camps",
+                'Meals as specified in the itinerary',
+                'Drinking water during game drives',
+                'Scheduled game drives in Serengeti and Ngorongoro',
+                'Arusha hotel pickup and drop-off',
+                'Airport pickup and drop-off at JRO or ARK',
             ],
             'exclusions' => [
                 'International and domestic flights',
-                'Tanzania entry visa fees',
+                'Tanzania visa fees',
                 'Travel and medical insurance',
-                'Premium alcoholic beverages and soft drinks at lodges',
-                'Personal expenses (laundry, souvenirs, phone calls)',
-                'Gratuities and tips for driver-guide and hotel staff',
+                'Personal expenses and souvenirs',
+                'Alcoholic drinks and beverages not specified',
+                'Tips and gratuities',
+                'Additional accommodation before or after the safari',
+                'Optional activities not included in the package',
+                'Laundry and personal services',
             ],
-            'what_to_bring' => [
-                'Comfortable lightweight safari clothing (khaki/neutral colors)',
-                'Warm jacket or sweater for early mornings and crater rim evenings',
-                'Sun hat, sunglasses, and high SPF sunscreen',
-                'High-quality binoculars and camera with extra batteries/memory cards',
-                'Universal power adapter and portable power bank',
-                'Personal toiletries, lip balm, and insect repellent',
-                'Valid passport (at least 6 months validity) and required visa documents',
-            ],
-            'good_to_know' => [
-                'Best visited year-round with peak migration viewing depending on seasonal rainfall.',
-                'Soft duffel bags are recommended due to luggage space constraints in 4x4 vehicles.',
-                'Crater rim temperatures can drop significantly in the evening (bring layers).',
-                'Tipping guideline is approximately $15 - $20 USD per guest per day for driver-guides.',
-            ],
-            'departure_location' => 'Guest Hotel in Arusha or JRO / ARK Airport',
-            'departure_time' => '06:00 AM – 08:00 AM',
-            'return_location' => 'Guest Hotel in Arusha or JRO / ARK Airport',
-            'meeting_point' => "Guest's Hotel in Arusha – Pre-arranged Pickup",
-            'default_meeting_point_name' => "Guest's Hotel in Arusha – Pre-arranged Pickup",
-            'meeting_point_address' => 'Arusha Town, Tanzania',
-            'meeting_point_latitude' => -3.3675000,
-            'meeting_point_longitude' => 36.6853000,
-            'pickup_included' => true,
-            'airport_pickup' => true,
-            'pickup_options' => ['hotel_pickup', 'airport_pickup', 'twina_office', 'designated_meeting_point'],
-            'pickup_pricing_type' => 'included',
-            'pickup_fee' => 0.00,
-            'pickup_area_name' => 'Arusha town and surrounding hotel areas. Pickup and drop-off at Kilimanjaro International Airport (JRO) and Arusha Airport (ARK) are also included in the tour price.',
-            'pickup_time_info' => '06:00 AM – 08:00 AM. The exact pickup time will be arranged according to the safari itinerary and shared with guests before departure.',
-            'dropoff_arrangements' => 'Guests will be dropped off at their hotel in Arusha or at Kilimanjaro International Airport (JRO) or Arusha Airport (ARK), according to their departure arrangements. Hotel and airport drop-off services are included in the tour price.',
-            'pickup_instructions' => 'Please wait in your hotel lobby or at the designated meeting point at least 10 minutes before your scheduled pickup time. Your driver-guide will identify themselves by holding a Twina Safaris signboard displaying our company name.',
-            'faqs' => [
-                [
-                    'question' => 'What is included in the 3 Days Serengeti & Ngorongoro Honeymoon Safari?',
-                    'answer' => 'The package price of USD 1,672 per person includes private 4x4 Land Cruiser transport, professional driver-guide service, 2 nights accommodation in romantic tented camps/lodges, full board meals, all national park fees, crater service fees, bottled mineral water, and complimentary airport/hotel transfers in Arusha, JRO, and ARK.',
-                ],
-                [
-                    'question' => 'Are airport and hotel transfers included in the tour price?',
-                    'answer' => 'Yes, pickup and drop-off at any hotel in Arusha, Kilimanjaro International Airport (JRO), or Arusha Airport (ARK) are fully included with zero extra transfer fee.',
-                ],
-                [
-                    'question' => 'Is this safari private or shared with other travelers?',
-                    'answer' => 'This is a 100% private honeymoon safari for two guests. You will have your own vehicle and private guide for maximum privacy, comfort, and personalized pacing.',
-                ],
-                [
-                    'question' => 'What type of accommodation is provided during the honeymoon safari?',
-                    'answer' => 'Accommodation is provided in handpicked romantic tented camps and safari lodges offering intimate atmospheres, private ensuite facilities, excellent dining, and panoramic wilderness views.',
-                ],
-                [
-                    'question' => 'Can we see the Big Five on this 3-day safari?',
-                    'answer' => 'While wildlife sightings are naturally wild and not guaranteed, visiting both Serengeti National Park and the Ngorongoro Crater offers an exceptionally high chance of seeing lions, leopards, elephants, buffaloes, and rare black rhinos.',
-                ],
-                [
-                    'question' => 'Is the Great Wildebeest Migration visible on this 3-day itinerary?',
-                    'answer' => 'Serengeti National Park hosts the Wildebeest Migration year-round. Depending on your travel dates, our guide will tailor game drives to locate the herds in central or surrounding areas.',
-                ],
-                [
-                    'question' => 'What vehicle is used for the safari?',
-                    'answer' => 'You will travel in a heavy-duty private 4x4 Toyota Land Cruiser equipped with a pop-up roof for 360-degree photography, charging sockets, fridge, and comfortable seats.',
-                ],
-                [
-                    'question' => 'What meals are provided during the tour?',
-                    'answer' => 'Full board meals are included: Lunch and Dinner on Day 1; Breakfast, Lunch, and Dinner on Day 2; and Breakfast and Lunch on Day 3.',
-                ],
-                [
-                    'question' => 'What is the physical difficulty level of this safari?',
-                    'answer' => 'The difficulty level is Easy. Most time is spent comfortably inside the 4x4 vehicle with leisurely breaks and hotel stays.',
-                ],
-                [
-                    'question' => 'How far in advance should we book this honeymoon safari?',
-                    'answer' => 'We recommend booking at least 3 days to several months in advance, especially during peak travel seasons (July-October and December-February) to guarantee lodge availability.',
-                ],
-                [
-                    'question' => 'Are international flights and visa fees included?',
-                    'answer' => 'No, international flights, Tanzania tourist visas ($50-$100 depending on nationality), and travel insurance are excluded.',
-                ],
-                [
-                    'question' => 'What luggage should we bring on the safari?',
-                    'answer' => 'Soft-sided duffel bags or soft suitcases are recommended for easy packing in safari vehicles. Limit weight to around 15-20 kg per person.',
-                ],
-                [
-                    'question' => 'What is the cancellation policy for this booking?',
-                    'answer' => 'Cancellations made 30+ days prior to departure receive a full refund minus administrative deposit fees. Cancellations within 14-29 days receive a 50% refund. Please check your detailed booking agreement for full terms.',
-                ],
-                [
-                    'question' => 'What safety measures and guides are provided?',
-                    'answer' => 'Your safety is our highest priority. All game drives are accompanied by licensed, highly experienced Twina Safaris driver-guides with emergency communication gear and comprehensive safari liability coverage.',
-                ],
-            ],
-            'seasonal_tag' => 'Year-round',
-            'booking_deadline_days' => 3,
-            'available_slots' => 2,
-            'capacity_per_day' => 2,
-            'availability_notes' => 'Operates daily year-round with private 4x4 vehicles. Subject to lodge availability during peak migration months (July–October and December–February).',
-            'is_published' => true, // PUBLISHED LIVE
-            'is_featured' => true,
-            'is_bestseller' => true,
-            'is_new' => true,
-            'meta_title' => '3 Days Serengeti & Ngorongoro Honeymoon Safari | Twina Safaris',
-            'meta_description' => 'Enjoy a romantic 3-day Tanzania honeymoon safari to Serengeti and Ngorongoro Crater. Discover wildlife, private game drives and romantic lodge stays.',
-            'meta_keywords' => '3 days Tanzania honeymoon safari, Serengeti honeymoon safari, Ngorongoro honeymoon safari, Tanzania romantic safari, private honeymoon safari Tanzania, Serengeti and Ngorongoro safari, Tanzania honeymoon packages, luxury honeymoon safari Tanzania, private Serengeti safari, Ngorongoro Crater safari, romantic African safari, Tanzania safari for couples',
-            'focus_keyword' => '3 Days Tanzania Honeymoon Safari',
-            'robots_indexing' => 'index, follow',
-            'og_title' => '3 Days Serengeti & Ngorongoro Honeymoon Safari | Twina Safaris',
-            'og_description' => 'Celebrate your love on a private 3-day Tanzania honeymoon safari. Discover Serengeti wildlife, explore Ngorongoro Crater and enjoy romantic lodge stays with Twina Safaris.',
-            'cancellation_policy' => 'Free cancellation up to 30 days before departure with full refund minus $100 administrative fee per booking. Cancellations between 15-29 days before departure receive a 50% refund. Cancellations under 14 days are non-refundable.',
-            'refund_policy' => 'Refunds are processed to the original payment method within 7-10 business days upon receipt of written cancellation request.',
-            'internal_notes' => "HONEYMOON SAFARI SPECIAL INSTRUCTIONS:\n- Ensure romantic welcome setup at Serengeti tented camp (flowers/sparkling wine if available).\n- Pre-arrange private picnic spot in Ngorongoro Crater.\n- Drivers: Pickup at Arusha hotel or JRO/ARK airport. Confirm guest arrival details 48 hours prior.\n- Draft status pending owner approval before publication.",
+
+            // ── Accommodation ──
             'accommodation_options' => [
                 [
-                    'id' => 'acc_honeymoon_tier',
-                    'name' => 'Romantic Tented Camp & Lodge Tier',
+                    'id' => 'acc_honeymoon_standard',
+                    'name' => 'Safari Lodge / Tented Camp',
                     'price' => 1672.00,
                     'is_default' => true,
                     'is_active' => true,
                     'hotels' => [
-                        'Night 1 (Serengeti): Intimate Romantic Tented Camp in Central Serengeti',
-                        'Night 2 (Ngorongoro): Luxury Safari Lodge on Ngorongoro Crater Rim',
+                        'Night 1 (Serengeti): Selected safari lodge or tented camp in Serengeti',
+                        'Night 2 (Ngorongoro): Selected lodge near Ngorongoro',
                     ],
                 ],
             ],
+
+            // ── Meeting Point & Pickup ──
+            'meeting_point' => "Guest's Hotel in Arusha – Pre-arranged Pickup",
+            'default_meeting_point_name' => "Guest's Hotel in Arusha – Pre-arranged Pickup",
+            'meeting_point_address' => "Guest's selected hotel in Arusha, Tanzania. Exact pickup address will be confirmed before the safari.",
+            'meeting_point_latitude' => -3.3697000,
+            'meeting_point_longitude' => 36.6881000,
+            'pickup_included' => true,
+            'airport_pickup' => true,
+            'transport_included' => true,
+            'transport_type' => 'Private 4x4 Safari Vehicle',
+            'pickup_options' => ['hotel_pickup', 'airport_pickup', 'designated_meeting_point'],
+            'pickup_pricing_type' => 'included',
+            'pickup_fee' => 0.00,
+            'pickup_area_name' => 'Arusha Town Hotels and Kilimanjaro International Airport (JRO) / Arusha Airport (ARK)',
+            'pickup_time_info' => '06:00 AM – 08:00 AM. Exact pickup time will be confirmed before departure.',
+            'dropoff_arrangements' => 'Guests will be dropped off at their hotel in Arusha or at Kilimanjaro International Airport (JRO) or Arusha Airport (ARK), according to their departure arrangements.',
+            'pickup_instructions' => 'Please wait in your hotel lobby at least 10 minutes before your scheduled pickup time. Your driver-guide will hold a Twina Safaris signboard.',
+            'departure_time' => '06:00 AM – 08:00 AM',
+
+            // ── Availability ──
+            'group_size_min' => 2,
+            'group_size_max' => 2,
+            'spots_per_departure' => 2,
+            'available_from' => '2026-12-10',
+            'available_until' => '2027-12-10',
+            'available_slots' => 2,
+            'capacity_per_day' => 2,
+            'booking_deadline_days' => 3,
+            'availability_notes' => 'Operates daily year-round. Subject to lodge availability during peak months.',
+            'seasonal_tag' => 'Year-round',
+
+            // ── FAQs ──
+            'faqs' => [
+                ['question' => 'Is this safari private or shared?', 'answer' => 'This is a 100% private honeymoon safari for two adults. You will have your own vehicle and private driver-guide.'],
+                ['question' => 'Are airport transfers included?', 'answer' => 'Yes, pickup and drop-off at Arusha hotels, Kilimanjaro International Airport (JRO) and Arusha Airport (ARK) are included in the tour price.'],
+                ['question' => 'What is the minimum age for this package?', 'answer' => 'This is an adults-only package with a minimum age of 18, designed specifically for honeymoon couples.'],
+                ['question' => 'Can we see the Big Five on this safari?', 'answer' => 'While wildlife sightings cannot be guaranteed, visiting both Serengeti and Ngorongoro Crater offers an excellent chance of seeing lions, leopards, elephants, buffaloes and rhinos.'],
+                ['question' => 'What type of accommodation is provided?', 'answer' => 'Accommodation is in selected safari lodges or tented camps. Specific properties are confirmed before departure.'],
+                ['question' => 'What meals are included?', 'answer' => 'Day 1: Lunch and Dinner. Day 2: Breakfast, Lunch and Dinner. Day 3: Breakfast and Lunch.'],
+                ['question' => 'How far in advance should we book?', 'answer' => 'We recommend booking at least 3 days in advance, earlier during peak seasons (July–October and December–February).'],
+            ],
+
+            // ── Media ──
+            'featured_image' => 'media/2026/12/serengeti-tanzania-honeymoon-safari-pBlOm6jkBGyY.webp',
+            'video_url' => null,
+            'brochure_path' => null,
+
+            // ── SEO ──
+            'seo_title' => '3 Days Tanzania Honeymoon Safari | Twina Safaris',
+            'seo_description' => '3 Days Tanzania Honeymoon Safari through Serengeti and Ngorongoro Crater with private game drives and romantic lodge stays.',
+            'seo_focus_keyword' => '3 Days Tanzania Honeymoon Safari',
+            'seo_secondary_keywords' => [
+                'Serengeti Honeymoon Safari',
+                'Ngorongoro Crater Safari',
+                'Tanzania Romantic Safari',
+                'Private Honeymoon Safari Tanzania',
+                'Tanzania Safari for Couples',
+                '3 Day Serengeti Safari',
+                'Big Five Safari Tanzania',
+            ],
+            'seo_slug' => '3-days-tanzania-honeymoon-safari',
+            'seo_canonical_url' => null,
+            'seo_featured_image' => 'media/2026/12/serengeti-tanzania-honeymoon-safari-pBlOm6jkBGyY.webp',
+            'seo_image_alt_text' => 'Serengeti Tanzania Honeymoon Safari',
+            'canonical_mode' => 'auto',
+            'robots_indexing' => 'index, follow',
+            'sitemap_included' => true,
+            'og_title' => '3 Days Tanzania Honeymoon Safari | Twina Safaris',
+            'og_description' => '3 Days Tanzania Honeymoon Safari through Serengeti and Ngorongoro Crater with private game drives and romantic lodge stays.',
+            'og_image' => 'media/2026/12/serengeti-tanzania-honeymoon-safari-pBlOm6jkBGyY.webp',
+            'twitter_title' => '3 Days Tanzania Honeymoon Safari | Twina Safaris',
+            'twitter_description' => '3 Days Tanzania Honeymoon Safari through Serengeti and Ngorongoro Crater with private game drives and romantic lodge stays.',
+            'twitter_image' => 'media/2026/12/serengeti-tanzania-honeymoon-safari-pBlOm6jkBGyY.webp',
+            'meta_title' => '3 Days Tanzania Honeymoon Safari | Twina Safaris',
+            'meta_description' => '3 Days Tanzania Honeymoon Safari through Serengeti and Ngorongoro Crater with private game drives and romantic lodge stays.',
+            'meta_keywords' => '3 days Tanzania honeymoon safari, Serengeti honeymoon safari, Ngorongoro Crater safari, Tanzania romantic safari, private honeymoon safari Tanzania, Tanzania safari for couples, 3 day Serengeti safari, Big Five safari Tanzania',
+            'focus_keyword' => '3 Days Tanzania Honeymoon Safari',
+
+            // ── Logistics ──
+            'what_to_pack' => [
+                'Comfortable safari clothing',
+                'Neutral-coloured clothing',
+                'Comfortable walking shoes',
+                'Sun protection',
+                'Hat and sunglasses',
+                'Camera and extra batteries',
+                'Personal medication',
+                'Travel documents',
+                'Light jacket for cool mornings and evenings',
+            ],
+            'visa_and_health' => [
+                'Travellers should check the current Tanzania visa and entry requirements for their nationality.',
+                'Yellow fever requirements depend on the traveller\'s country of origin and transit history.',
+                'Recommend checking relevant official requirements before travel.',
+            ],
+            'what_to_bring' => [
+                'Comfortable lightweight safari clothing (neutral colours)',
+                'Light jacket for cool mornings and evenings',
+                'Sun hat, sunglasses and sunscreen',
+                'Camera with extra batteries and memory cards',
+                'Personal medication and toiletries',
+                'Valid passport (at least 6 months validity)',
+            ],
+            'good_to_know' => [
+                'Wildlife and migration movements vary by season and rainfall.',
+                'Sightings of the Big Five or any specific animal cannot be guaranteed.',
+                'Travel durations and final routing must be confirmed before publication.',
+            ],
+            'cancellation_policy' => 'Use the operator\'s approved cancellation and refund policy. Contact Twina Safaris for the current cancellation terms.',
+            'refund_policy' => 'Refunds are processed according to the operator\'s approved refund policy.',
+            'payment_terms' => 'USD 1,672 per person. Total for two guests: USD 3,344. Deposit and balance terms follow the operator\'s confirmed payment policy.',
+            'emergency_contact' => [
+                'company' => 'Twina Safaris',
+                'phone' => '+255757238898',
+                'email' => 'twinasafaris@gmail.com',
+            ],
+            'assigned_guide' => null,
+            'internal_notes' => "PRIVATE HONEYMOON SAFARI – TWO ADULTS ONLY.\n\nSelling price: USD 1,672 per person.\nTotal for two guests: USD 3,344.\nDuration: 3 Days / 2 Nights.\nDestinations: Serengeti National Park and Ngorongoro Crater.\nStart and end: Arusha.\n\nConfirm accommodation, park and crater fees, vehicle, guide, airport transfers, dietary requirements, final supplier costs and payments before departure.\n\nNever guarantee wildlife sightings.\n\nThese notes must remain private and must not appear on the public website.",
+
+            // ── Status (DRAFT) ──
+            'is_published' => false,
+            'is_featured' => false,
+            'is_bestseller' => false,
+            'is_new' => true,
+            'sort_order' => 100,
         ]);
 
         $tour->save();
 
-        // Sync Route Stops
+        // ── Route Stops ──
         $tour->routeStops()->delete();
         $routeStops = [
             [
                 'title' => 'Arusha',
-                'description' => 'Starting point - Hotel or airport pickup in Arusha',
+                'description' => 'Starting point — Hotel or airport pickup in Arusha',
                 'day_number' => 1,
                 'stop_type' => 'start',
-                'latitude' => -3.3675000,
-                'longitude' => 36.6853000,
+                'latitude' => -3.3697000,
+                'longitude' => 36.6881000,
                 'sort_order' => 1,
                 'is_visible' => true,
             ],
             [
                 'title' => 'Serengeti National Park – Seronera',
-                'description' => 'Central Serengeti wildlife game drives & romantic tented camp stay',
+                'description' => 'Afternoon game drive in central Serengeti',
                 'day_number' => 1,
                 'stop_type' => 'park',
                 'latitude' => -2.4467200,
@@ -261,21 +326,21 @@ class HoneymoonSafariTourSeeder extends Seeder
             ],
             [
                 'title' => 'Ngorongoro Crater',
-                'description' => 'Full-day Big Five crater floor game drive & crater rim lodge stay',
+                'description' => 'Morning crater descent and game drive',
                 'day_number' => 3,
                 'stop_type' => 'park',
-                'latitude' => -3.1666700,
-                'longitude' => 35.5833300,
+                'latitude' => -3.1667000,
+                'longitude' => 35.5833000,
                 'sort_order' => 3,
                 'is_visible' => true,
             ],
             [
-                'title' => 'Arusha (Drop-off / End Point)',
-                'description' => 'End of safari - Drop-off at Arusha hotel, JRO or ARK airport',
+                'title' => 'Arusha (Drop-off)',
+                'description' => 'End of safari — Drop-off at Arusha hotel or airport',
                 'day_number' => 3,
                 'stop_type' => 'end',
-                'latitude' => -3.3675000,
-                'longitude' => 36.6853000,
+                'latitude' => -3.3697000,
+                'longitude' => 36.6881000,
                 'sort_order' => 4,
                 'is_visible' => true,
             ],
@@ -285,28 +350,18 @@ class HoneymoonSafariTourSeeder extends Seeder
             $tour->routeStops()->create($stop);
         }
 
-        // Italian translation
-        $tour->translations()->updateOrCreate(
-            ['locale' => 'it'],
-            [
-                'title' => 'Safari di Miele di 3 Giorni nel Serengeti e Cratere di Ngorongoro',
-                'short_description' => 'Vivi un indimenticabile safari romantico di 3 giorni in Tanzania attraverso il Parco Nazionale del Serengeti e lo spettacolare Cratere di Ngorongoro in un Land Cruiser 4x4 privato.',
-                'description' => '<p>Festeggia l\'inizio della tua vita insieme con un safari romantico di 3 giorni attraverso le destinazioni selvagge più iconiche della Tanzania. Progettato specificamente per neosposi e coppie in cerca di privacy, lusso e avventura, questo safari privato unisce l\'emozione dell\'avvistamento della fauna selvaggia ad un\'atmosfera serena e romantica sotto il cielo africano.</p><p>Dal tuo punto di partenza ad Arusha, viaggerai in un Land Cruiser 4x4 privato e personalizzato, dotato di tetto panoramico apribile, prese per ricarica e bevande refrigerate. Attraversa le leggendarie pianure del Serengeti, casa di predatori e grandi mandrie selvagge, dove le tue serate saranno trascorse in intimi campi tendati di lusso con cene a lume di candela.</p><p>Scendi nel mozzafiato Cratere di Ngorongoro, patrimonio mondiale UNESCO, per l\'opportunità di avvistare il raro Rinoceronte Nero e tutti i membri dei Big Five in un solo giorno. Con la guida esperta privata e un ritmo flessibile, questo safari di luna di miele offre una miscela perfetta di lusso, conservazione e romanticismo.</p>',
-            ]
-        );
-
-        // Also sync TourPackage record if table exists
+        // ── TourPackage sync (also DRAFT) ──
         if (Schema::hasTable('tour_packages')) {
             TourPackage::updateOrCreate(
                 ['slug' => self::SLUG],
                 [
                     'tour_id' => $tour->id,
                     'name' => '3 Days Serengeti & Ngorongoro Crater Tanzania Honeymoon Safari',
-                    'tagline' => 'Private Romantic Couples Safari to Serengeti & Ngorongoro Crater',
+                    'tagline' => 'Private Honeymoon Safari to Serengeti & Ngorongoro Crater',
                     'short_description' => $tour->short_description,
                     'description' => $tour->description,
                     'package_type' => 'honeymoon',
-                    'comfort_level' => 'luxury',
+                    'comfort_level' => 'standard',
                     'duration_days' => 3,
                     'duration_nights' => 2,
                     'start_location' => 'Arusha, Tanzania',
@@ -316,7 +371,7 @@ class HoneymoonSafariTourSeeder extends Seeder
                     'group_size_min' => 2,
                     'group_size_max' => 2,
                     'is_private' => true,
-                    'is_published' => true,
+                    'is_published' => false,
                     'selling_price' => 1672.00,
                     'currency' => 'USD',
                     'highlights' => $tour->highlights,
