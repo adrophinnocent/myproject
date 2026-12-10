@@ -325,4 +325,7 @@
     </div>
 </section>
 
+{{-- 7. TRUSTED PARTNERS & ACCREDITATIONS --}}
+@include('public.partials.trusted-partners')
+
 @endsection

@@ -870,6 +870,9 @@
     </div>
 </section>
 
+{{-- ========== 8.4 OUR TRUSTED PARTNERS ========== --}}
+@include('public.partials.trusted-partners')
+
 {{-- ========== 8.5 FREQUENTLY ASKED QUESTIONS (GLOBAL Q&A BASE) ========== --}}
 @if(isset($faqs) && $faqs->count() > 0)
 <section class="py-16 md:py-20 bg-stone-100/70 border-t border-stone-200/80">
