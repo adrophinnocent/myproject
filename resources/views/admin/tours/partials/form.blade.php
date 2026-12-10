@@ -1389,21 +1389,14 @@
                         </div>
                         @if($tour?->exists)
                             <div class="flex flex-col gap-2 shrink-0">
-                                <form method="POST" action="{{ route('admin.tours.generate-translations', $tour) }}" class="inline">
-                                    @csrf
-                                    <button type="submit" class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-md transition-all hover:scale-105 flex items-center gap-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg>
-                                        <span>{{ $existingTranslations->isNotEmpty() ? 'Regenerate Translations' : 'Generate Translations' }}</span>
-                                    </button>
-                                </form>
+                                <button type="submit" form="ai-translate-form" class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-md transition-all hover:scale-105 flex items-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg>
+                                    <span>{{ $existingTranslations->isNotEmpty() ? 'Regenerate Translations' : 'Generate Translations' }}</span>
+                                </button>
                                 @if($existingTranslations->contains(fn($t) => $t->manually_edited))
-                                    <form method="POST" action="{{ route('admin.tours.generate-translations', $tour) }}" class="inline" x-show="showForceConfirm" x-cloak style="display:none;">
-                                        @csrf
-                                        <input type="hidden" name="force" value="1">
-                                        <button type="submit" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-md transition-all flex items-center gap-2 w-full justify-center">
-                                            <span>Overwrite All (Including Manual)</span>
-                                        </button>
-                                    </form>
+                                    <button type="submit" form="ai-translate-force-form" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-md transition-all flex items-center gap-2 w-full justify-center" x-show="showForceConfirm" x-cloak style="display:none;">
+                                        <span>Overwrite All (Including Manual)</span>
+                                    </button>
                                     <button type="button" @click="showForceConfirm = !showForceConfirm" class="text-[10px] text-amber-400/70 hover:text-amber-300 underline">
                                         Some translations were manually edited
                                     </button>
@@ -1816,6 +1809,16 @@
         </button>
     </div>
 </form>
+
+@if($tour?->exists)
+    <form id="ai-translate-form" method="POST" action="{{ route('admin.tours.generate-translations', $tour) }}" class="hidden">
+        @csrf
+    </form>
+    <form id="ai-translate-force-form" method="POST" action="{{ route('admin.tours.generate-translations', $tour) }}" class="hidden">
+        @csrf
+        <input type="hidden" name="force" value="1">
+    </form>
+@endif
 
 @push('admin-scripts')
 <script>
