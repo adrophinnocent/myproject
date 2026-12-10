@@ -112,8 +112,9 @@ class TourController extends Controller
     {
         $categories = Category::orderBy('name')->get();
         $destinations = Destination::orderBy('name')->get();
+        $existingTranslations = collect();
 
-        return view('admin.tours.create', compact('categories', 'destinations'));
+        return view('admin.tours.create', compact('categories', 'destinations', 'existingTranslations'));
     }
 
     /**
@@ -642,8 +643,9 @@ class TourController extends Controller
     {
         $categories = Category::orderBy('name')->get();
         $destinations = Destination::orderBy('name')->get();
+        $existingTranslations = $tour->translations()->orderBy('locale')->get();
 
-        return view('admin.tours.edit', compact('tour', 'categories', 'destinations'));
+        return view('admin.tours.edit', compact('tour', 'categories', 'destinations', 'existingTranslations'));
     }
 
     /**
