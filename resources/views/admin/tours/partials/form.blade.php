@@ -1,6 +1,7 @@
 @php
     $errors = $errors ?? new \Illuminate\Support\ViewErrorBag();
     $isEdit = $tour ?? false;
+    $existingTranslations = $existingTranslations ?? ($tour?->translations ?? collect());
     $tourTypes = [
         'safari_tours' => 'Safari Tours',
         'kilimanjaro_trekking' => 'Kilimanjaro Trekking',
@@ -1432,12 +1433,20 @@
                     </div>
 
                     @php
-                        // Only show AI-supported locales (excludes Kiswahili)
-                        $aiLocales = \App\Services\AiTranslationService::TARGET_LOCALES;
+                        $translationLocales = [
+                            'sw' => 'Kiswahili',
+                            'de' => 'German',
+                            'fr' => 'French',
+                            'es' => 'Spanish',
+                            'it' => 'Italian',
+                            'zh' => 'Chinese',
+                            'ru' => 'Russian',
+                            'nl' => 'Dutch',
+                        ];
                         $existingTranslations = $tour?->translations?->keyBy('locale') ?? collect();
                     @endphp
 
-                    @foreach($aiLocales as $code => $name)
+                    @foreach($translationLocales as $code => $name)
                         @php
                             $tr = old("translations.{$code}", $existingTranslations->get($code)?->toArray() ?? []);
                             $trTitle = is_array($tr) ? ($tr['title'] ?? '') : '';
@@ -1745,7 +1754,13 @@
 
                         <div>
                             <label class="{{ $labelClass }}">Emergency Contact</label>
-                            <textarea name="emergency_contact" rows="3" placeholder='JSON format: {"name": "John Doe", "phone": "+255...", "email": "..."}' class="{{ $inputClass }} font-mono">{{ $value('emergency_contact', is_array($tour?->emergency_contact) ? json_encode($tour->emergency_contact, JSON_PRETTY_PRINT) : '') }}</textarea>
+                            @php
+                                $emContactVal = old('emergency_contact', $tour?->emergency_contact);
+                                $emContactStr = is_array($emContactVal)
+                                    ? json_encode($emContactVal, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+                                    : (string) ($emContactVal ?? '');
+                            @endphp
+                            <textarea name="emergency_contact" rows="3" placeholder='JSON format: {"name": "John Doe", "phone": "+255...", "email": "..."}' class="{{ $inputClass }} font-mono">{{ $emContactStr }}</textarea>
                         </div>
 
                         <div>

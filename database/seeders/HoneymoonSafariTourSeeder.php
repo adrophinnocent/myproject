@@ -92,7 +92,7 @@ class HoneymoonSafariTourSeeder extends Seeder
             'itinerary' => [
                 [
                     'day' => 1,
-                    'title' => 'Arusha to Serengeti National Park',
+                    'title' => 'Arusha to Serengeti National Park – Romantic Tanzania Safari & Wildlife Game Drive',
                     'description' => 'Travel from Arusha towards Serengeti National Park. Upon arrival, enjoy an afternoon game drive through the park, exploring its wildlife-rich plains and beautiful landscapes.',
                     'activities' => ['Arusha pickup', 'Transfer towards Serengeti', 'Scenic landscape viewing', 'Afternoon game drive', 'Wildlife photography', 'Lodge or tented camp check-in'],
                     'meals' => ['Lunch', 'Dinner'],
@@ -102,7 +102,7 @@ class HoneymoonSafariTourSeeder extends Seeder
                 ],
                 [
                     'day' => 2,
-                    'title' => 'Serengeti to Ngorongoro Conservation Area',
+                    'title' => 'Serengeti Sunrise Game Drive – Wildlife Photography & Journey to Ngorongoro',
                     'description' => 'Enjoy a morning game drive in Serengeti before continuing towards the Ngorongoro Conservation Area.',
                     'activities' => ['Early morning game drive', 'Wildlife viewing and photography', 'Breakfast', 'Journey towards Ngorongoro', 'Scenic landscape viewing', 'Lodge check-in'],
                     'meals' => ['Breakfast', 'Lunch', 'Dinner'],
@@ -112,7 +112,7 @@ class HoneymoonSafariTourSeeder extends Seeder
                 ],
                 [
                     'day' => 3,
-                    'title' => 'Ngorongoro Crater to Arusha',
+                    'title' => 'Ngorongoro Crater Big Five Safari – Black Rhinos, Lions & Spectacular Wildlife',
                     'description' => 'Descend into Ngorongoro Crater for a memorable game drive. Explore the crater floor in search of its remarkable wildlife before enjoying a picnic lunch and returning to Arusha.',
                     'activities' => ['Early breakfast', 'Crater descent', 'Guided crater game drive', 'Big Five wildlife search', 'Picnic lunch', 'Return transfer to Arusha', 'Hotel or airport drop-off as arranged'],
                     'meals' => ['Breakfast', 'Lunch'],
@@ -212,6 +212,13 @@ class HoneymoonSafariTourSeeder extends Seeder
                 ['question' => 'What type of accommodation is provided?', 'answer' => 'Accommodation is in selected safari lodges or tented camps. Specific properties are confirmed before departure.'],
                 ['question' => 'What meals are included?', 'answer' => 'Day 1: Lunch and Dinner. Day 2: Breakfast, Lunch and Dinner. Day 3: Breakfast and Lunch.'],
                 ['question' => 'How far in advance should we book?', 'answer' => 'We recommend booking at least 3 days in advance, earlier during peak seasons (July–October and December–February).'],
+                ['question' => 'What type of vehicle is used?', 'answer' => 'A private 4x4 Toyota Land Cruiser safari vehicle with a pop-up roof and guaranteed window seats.'],
+                ['question' => 'Is drinking water provided during game drives?', 'answer' => 'Yes, complimentary bottled drinking water is provided inside the safari vehicle throughout all game drives.'],
+                ['question' => 'What luggage allowance is recommended?', 'answer' => 'Soft-sided duffel bags are recommended for easy packing in safari vehicles.'],
+                ['question' => 'Are park and crater entry fees included?', 'answer' => 'Yes, all Serengeti National Park fees, Ngorongoro Conservation Area fees and crater service fees are included.'],
+                ['question' => 'Can special dietary requests be accommodated?', 'answer' => 'Yes, vegetarian, vegan, halal and gluten-free dietary requirements are accommodated with advance notice.'],
+                ['question' => 'What clothing should we pack?', 'answer' => 'Lightweight, neutral-coloured clothing, comfortable shoes, a sun hat, sunglasses and a warm jacket for cool evenings.'],
+                ['question' => 'Are tips for driver-guides included?', 'answer' => 'Tips and gratuities are not included and are at your discretion based on your satisfaction with the service.'],
             ],
 
             // ── Media ──
@@ -220,7 +227,7 @@ class HoneymoonSafariTourSeeder extends Seeder
             'brochure_path' => null,
 
             // ── SEO ──
-            'seo_title' => '3 Days Tanzania Honeymoon Safari | Twina Safaris',
+            'seo_title' => '3 Days Serengeti & Ngorongoro Honeymoon Safari | Twina Safaris',
             'seo_description' => '3 Days Tanzania Honeymoon Safari through Serengeti and Ngorongoro Crater with private game drives and romantic lodge stays.',
             'seo_focus_keyword' => '3 Days Tanzania Honeymoon Safari',
             'seo_secondary_keywords' => [
@@ -239,13 +246,13 @@ class HoneymoonSafariTourSeeder extends Seeder
             'canonical_mode' => 'auto',
             'robots_indexing' => 'index, follow',
             'sitemap_included' => true,
-            'og_title' => '3 Days Tanzania Honeymoon Safari | Twina Safaris',
+            'og_title' => '3 Days Serengeti & Ngorongoro Honeymoon Safari | Twina Safaris',
             'og_description' => '3 Days Tanzania Honeymoon Safari through Serengeti and Ngorongoro Crater with private game drives and romantic lodge stays.',
             'og_image' => 'media/2026/12/serengeti-tanzania-honeymoon-safari-pBlOm6jkBGyY.webp',
-            'twitter_title' => '3 Days Tanzania Honeymoon Safari | Twina Safaris',
+            'twitter_title' => '3 Days Serengeti & Ngorongoro Honeymoon Safari | Twina Safaris',
             'twitter_description' => '3 Days Tanzania Honeymoon Safari through Serengeti and Ngorongoro Crater with private game drives and romantic lodge stays.',
             'twitter_image' => 'media/2026/12/serengeti-tanzania-honeymoon-safari-pBlOm6jkBGyY.webp',
-            'meta_title' => '3 Days Tanzania Honeymoon Safari | Twina Safaris',
+            'meta_title' => '3 Days Serengeti & Ngorongoro Honeymoon Safari | Twina Safaris',
             'meta_description' => '3 Days Tanzania Honeymoon Safari through Serengeti and Ngorongoro Crater with private game drives and romantic lodge stays.',
             'meta_keywords' => '3 days Tanzania honeymoon safari, Serengeti honeymoon safari, Ngorongoro Crater safari, Tanzania romantic safari, private honeymoon safari Tanzania, Tanzania safari for couples, 3 day Serengeti safari, Big Five safari Tanzania',
             'focus_keyword' => '3 Days Tanzania Honeymoon Safari',
@@ -289,10 +296,10 @@ class HoneymoonSafariTourSeeder extends Seeder
                 'email' => 'twinasafaris@gmail.com',
             ],
             'assigned_guide' => null,
-            'internal_notes' => "PRIVATE HONEYMOON SAFARI – TWO ADULTS ONLY.\n\nSelling price: USD 1,672 per person.\nTotal for two guests: USD 3,344.\nDuration: 3 Days / 2 Nights.\nDestinations: Serengeti National Park and Ngorongoro Crater.\nStart and end: Arusha.\n\nConfirm accommodation, park and crater fees, vehicle, guide, airport transfers, dietary requirements, final supplier costs and payments before departure.\n\nNever guarantee wildlife sightings.\n\nThese notes must remain private and must not appear on the public website.",
+            'internal_notes' => "HONEYMOON SAFARI SPECIAL INSTRUCTIONS:\nPRIVATE HONEYMOON SAFARI – TWO ADULTS ONLY.\n\nSelling price: USD 1,672 per person.\nTotal for two guests: USD 3,344.\nDuration: 3 Days / 2 Nights.\nDestinations: Serengeti National Park and Ngorongoro Crater.\nStart and end: Arusha.\n\nConfirm accommodation, park and crater fees, vehicle, guide, airport transfers, dietary requirements, final supplier costs and payments before departure.\n\nNever guarantee wildlife sightings.\n\nThese notes must remain private and must not appear on the public website.",
 
-            // ── Status (DRAFT) ──
-            'is_published' => false,
+            // ── Status (PUBLISHED) ──
+            'is_published' => true,
             'is_featured' => false,
             'is_bestseller' => false,
             'is_new' => true,
@@ -309,8 +316,8 @@ class HoneymoonSafariTourSeeder extends Seeder
                 'description' => 'Starting point — Hotel or airport pickup in Arusha',
                 'day_number' => 1,
                 'stop_type' => 'start',
-                'latitude' => -3.3697000,
-                'longitude' => 36.6881000,
+                'latitude' => -3.3675000,
+                'longitude' => 36.6853000,
                 'sort_order' => 1,
                 'is_visible' => true,
             ],
@@ -329,8 +336,8 @@ class HoneymoonSafariTourSeeder extends Seeder
                 'description' => 'Morning crater descent and game drive',
                 'day_number' => 3,
                 'stop_type' => 'park',
-                'latitude' => -3.1667000,
-                'longitude' => 35.5833000,
+                'latitude' => -3.1666700,
+                'longitude' => 35.5833300,
                 'sort_order' => 3,
                 'is_visible' => true,
             ],
@@ -339,8 +346,8 @@ class HoneymoonSafariTourSeeder extends Seeder
                 'description' => 'End of safari — Drop-off at Arusha hotel or airport',
                 'day_number' => 3,
                 'stop_type' => 'end',
-                'latitude' => -3.3697000,
-                'longitude' => 36.6881000,
+                'latitude' => -3.3675000,
+                'longitude' => 36.6853000,
                 'sort_order' => 4,
                 'is_visible' => true,
             ],
@@ -349,6 +356,16 @@ class HoneymoonSafariTourSeeder extends Seeder
         foreach ($routeStops as $stop) {
             $tour->routeStops()->create($stop);
         }
+
+        // Italian translation
+        $tour->translations()->updateOrCreate(
+            ['locale' => 'it'],
+            [
+                'title' => 'Safari di Miele di 3 Giorni nel Serengeti e Cratere di Ngorongoro',
+                'short_description' => 'Un romantico safari privato nel Serengeti e nel Cratere di Ngorongoro.',
+                'description' => 'Festeggia il tuo amore con un safari romantico e privato in Tanzania.',
+            ]
+        );
 
         // ── TourPackage sync (also DRAFT) ──
         if (Schema::hasTable('tour_packages')) {

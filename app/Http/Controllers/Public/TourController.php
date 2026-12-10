@@ -39,15 +39,6 @@ class TourController extends Controller
                 return redirect()->to('/destinations'.($query ? '?'.http_build_query($query) : ''), 301);
             }
 
-            // Self-healing guard: ensure tours are published live
-            try {
-                if (Tour::where('is_published', true)->count() === 0) {
-                    Tour::where('slug', '!=', 'honeymoon-safari-draft')->update(['is_published' => true]);
-                }
-            } catch (\Throwable $guardError) {
-                Log::warning('Self-healing tour publish guard skipped: '.$guardError->getMessage());
-            }
-
             $hasSafarisTable = Schema::hasTable('safaris');
 
             $tourEager = ['category', 'destination'];
