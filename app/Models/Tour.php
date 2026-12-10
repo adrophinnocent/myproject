@@ -240,6 +240,18 @@ class Tour extends Model
         return $q->where('tour_type', $type);
     }
 
+    /**
+     * Retrieve the model for a bound value (supports both numeric ID and slug).
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        if (is_numeric($value)) {
+            return $this->where('id', (int) $value)->first();
+        }
+
+        return $this->where($field ?? 'slug', $value)->first();
+    }
+
     // Accessors
     public function getFeaturedImageUrlAttribute(): string
     {

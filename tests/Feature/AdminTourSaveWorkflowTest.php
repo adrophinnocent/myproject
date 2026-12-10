@@ -220,4 +220,23 @@ class AdminTourSaveWorkflowTest extends TestCase
 
         $this->assertSame(1, Tour::where('title', 'Workflow Serengeti Tour')->count());
     }
+
+    public function test_admin_can_access_edit_form_by_slug_or_by_id(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin)->post(route('admin.tours.store'), $this->browserPayload());
+        $tour = Tour::where('title', 'Workflow Serengeti Tour')->firstOrFail();
+
+        // Access via ID: /admin/tours/{id}/edit
+        $this->actingAs($admin)
+            ->get('/admin/tours/' . $tour->id . '/edit')
+            ->assertOk()
+            ->assertSee('Workflow Serengeti Tour');
+
+        // Access via Slug: /admin/tours/{slug}/edit
+        $this->actingAs($admin)
+            ->get('/admin/tours/' . $tour->slug . '/edit')
+            ->assertOk()
+            ->assertSee('Workflow Serengeti Tour');
+    }
 }
