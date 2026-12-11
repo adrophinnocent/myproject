@@ -2168,9 +2168,10 @@
                 <p class="mt-0.5 text-amber-200/70">If the form is returned with errors, entered text is kept, but selected images must be chosen again (browsers cannot restore file inputs).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="save_action" id="package_save_action" value="draft">
                 <a href="{{ route('admin.tour-packages.index') }}" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 hover:text-white text-[10px] font-black uppercase tracking-wider">Cancel</a>
-                <button type="submit" name="save_action" value="draft" class="px-4 py-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-[10px] font-black uppercase tracking-wider">Save as Draft</button>
-                <button type="submit" name="save_action" value="publish" @click="validatePublish($event)" class="btn-gold px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Save and Publish</button>
+                <button type="submit" name="save_action" value="draft" @click="document.getElementById('package_save_action').value = 'draft'" class="px-4 py-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-[10px] font-black uppercase tracking-wider">Save as Draft</button>
+                <button type="submit" name="save_action" value="publish" @click="document.getElementById('package_save_action').value = 'publish'; validatePublish($event);" class="btn-gold px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider">Save and Publish</button>
             </div>
         </div>
     </div>

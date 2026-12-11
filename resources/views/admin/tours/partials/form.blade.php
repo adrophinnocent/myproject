@@ -1798,12 +1798,15 @@
         </div>
     </div>
 
+    {{-- Hidden save_action field ensuring draft vs publish state is always transmitted --}}
+    <input type="hidden" name="save_action" id="tour_save_action" value="draft">
+
     {{-- Form Actions (Save Draft / Publish) --}}
     <div class="flex flex-col sm:flex-row gap-3 justify-end pt-4 border-t border-white/10">
-        <button type="submit" name="save_action" value="draft" class="px-6 py-3 rounded-xl border border-white/15 text-slate-300 hover:text-white hover:border-amber-400/50 text-sm font-bold min-h-[44px]">
+        <button type="submit" name="save_action" value="draft" @click="document.getElementById('tour_save_action').value = 'draft'" class="px-6 py-3 rounded-xl border border-white/15 text-slate-300 hover:text-white hover:border-amber-400/50 text-sm font-bold min-h-[44px]">
             Save Draft
         </button>
-        <button type="submit" name="save_action" value="publish" @click="$event.preventDefault(); if (validatePublish()) { $el.closest('form').submit(); }" class="btn-gold px-6 py-3 rounded-xl text-sm font-black uppercase tracking-wider min-h-[44px] flex items-center justify-center">
+        <button type="submit" name="save_action" value="publish" @click="$event.preventDefault(); document.getElementById('tour_save_action').value = 'publish'; if (validatePublish()) { $el.closest('form').submit(); }" class="btn-gold px-6 py-3 rounded-xl text-sm font-black uppercase tracking-wider min-h-[44px] flex items-center justify-center">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
             Publish Tour
         </button>

@@ -324,40 +324,61 @@
             const storageKey = 'admin_autodraft_' + window.location.pathname.replace(/[^a-zA-Z0-9_]/g, '_');
             let isSubmitted = false;
 
-            // 1. Restore unsaved draft on load if present
-            const savedDraft = localStorage.getItem(storageKey);
-            if (savedDraft) {
+            function markFormSubmitted() {
+                isSubmitted = true;
                 try {
-                    const draftData = JSON.parse(savedDraft);
-                    let restoredCount = 0;
-
-                    Object.keys(draftData).forEach(name => {
-                        const field = form.querySelector(`[name="${name}"]`);
-                        if (field && field.type !== 'file' && field.type !== 'hidden' && name !== '_token' && name !== '_method') {
-                            if (field.type === 'checkbox' || field.type === 'radio') {
-                                field.checked = Boolean(draftData[name]);
-                            } else if (field.value !== draftData[name]) {
-                                field.value = draftData[name];
-                                field.dispatchEvent(new Event('input', { bubbles: true }));
-                                field.dispatchEvent(new Event('change', { bubbles: true }));
-                                restoredCount++;
-                            }
-                        }
-                    });
-
-                    if (restoredCount > 0) {
-                        showDraftBanner(form, storageKey);
-                    }
-                } catch (e) {
-                    console.error('AutoDraft Restore Error:', e);
-                }
+                    localStorage.removeItem(storageKey);
+                } catch (e) {}
             }
+
+            // Override native form.submit to ensure programmatic calls (e.g. form.submit()) also clear drafts & flag submission
+            const originalSubmit = form.submit;
+            form.submit = function () {
+                markFormSubmitted();
+                return originalSubmit.apply(form, arguments);
+            };
+
+            // If the page loaded with server errors or a success notification, clear any stale local draft
+            @if($errors->any() || session('success'))
+                markFormSubmitted();
+            @else
+                // 1. Restore unsaved draft on load if present and no server-side errors/success exist
+                const savedDraft = localStorage.getItem(storageKey);
+                if (savedDraft) {
+                    try {
+                        const draftData = JSON.parse(savedDraft);
+                        let restoredCount = 0;
+
+                        Object.keys(draftData).forEach(name => {
+                            const field = form.querySelector(`[name="${name}"]`);
+                            if (field && field.type !== 'file' && field.type !== 'hidden' && name !== '_token' && name !== '_method') {
+                                if (field.type === 'checkbox' || field.type === 'radio') {
+                                    field.checked = Boolean(draftData[name]);
+                                } else if (field.value !== draftData[name]) {
+                                    field.value = draftData[name];
+                                    field.dispatchEvent(new Event('input', { bubbles: true }));
+                                    field.dispatchEvent(new Event('change', { bubbles: true }));
+                                    restoredCount++;
+                                }
+                            }
+                        });
+
+                        if (restoredCount > 0) {
+                            showDraftBanner(form, storageKey);
+                        }
+                    } catch (e) {
+                        console.error('AutoDraft Restore Error:', e);
+                    }
+                }
+            @endif
 
             // 2. Debounced save to localStorage on typing or input change
             let saveTimeout;
             function saveFormToStorage() {
+                if (isSubmitted) return;
                 clearTimeout(saveTimeout);
                 saveTimeout = setTimeout(() => {
+                    if (isSubmitted) return;
                     const formData = new FormData(form);
                     const draftObj = {};
                     for (let [key, val] of formData.entries()) {
@@ -373,12 +394,9 @@
             form.addEventListener('change', saveFormToStorage);
 
             // 3. Clear storage on form submission
-            form.addEventListener('submit', function () {
-                isSubmitted = true;
-                localStorage.removeItem(storageKey);
-            });
+            form.addEventListener('submit', markFormSubmitted);
 
-            // 4. Warn before navigating away if form has unsaved text
+            // 4. Warn before navigating away if form has unsaved text and was not submitted
             window.addEventListener('beforeunload', function (e) {
                 if (!isSubmitted && localStorage.getItem(storageKey)) {
                     e.preventDefault();

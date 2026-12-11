@@ -21,8 +21,8 @@ class McpServerCardController extends Controller
         $card = [
             'name' => 'Twina Safaris MCP Server',
             'version' => '1.0.0',
-            'endpoint' => $site.'/ai-assistant/chat',
-            'transport' => 'http',
+            'endpoint' => $site,
+            'transport' => 'https',
             'capabilities' => [
                 'resources' => [
                     'list' => true,
