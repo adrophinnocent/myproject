@@ -125,6 +125,8 @@ class Tour extends Model
         return 'slug';
     }
 
+
+
     // Relationships
     public function category()
     {
