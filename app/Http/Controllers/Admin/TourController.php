@@ -37,14 +37,33 @@ class TourController extends Controller
 
     public function index()
     {
-        $tours = Tour::with(['category', 'destination'])
-            ->withCount('reviews')
-            ->withAvg('reviews', 'rating')
-            ->latest()
-            ->paginate(10);
-        $categories = Category::withCount('tours')->orderBy('name')->get();
+        try {
+            $hasReviews = Schema::hasTable('reviews');
+            $query = Tour::with(['category', 'destination']);
 
-        return view('admin.tours.index', compact('tours', 'categories'));
+            if ($hasReviews) {
+                if (Schema::hasColumn('reviews', 'rating')) {
+                    $query->withCount('reviews')->withAvg('reviews', 'rating');
+                } else {
+                    $query->withCount('reviews');
+                }
+            }
+
+            $tours = $query->latest()->paginate(10);
+
+            $categories = Schema::hasTable('categories')
+                ? (Schema::hasColumn('categories', 'name') ? Category::withCount('tours')->orderBy('name')->get() : Category::all())
+                : collect();
+
+            return view('admin.tours.index', compact('tours', 'categories'));
+        } catch (\Throwable $e) {
+            Log::error('Admin TourController index error: '.$e->getMessage(), ['exception' => $e]);
+
+            $tours = Tour::latest()->paginate(10);
+            $categories = Category::all();
+
+            return view('admin.tours.index', compact('tours', 'categories'));
+        }
     }
 
     public function togglePublish(Tour $tour)
