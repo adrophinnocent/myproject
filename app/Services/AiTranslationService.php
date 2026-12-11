@@ -164,7 +164,11 @@ PROMPT;
                 ]);
 
             if (! $response->successful()) {
-                Log::error('OpenAI API error: '.$response->status().' - '.$response->body());
+                if ($response->status() === 429) {
+                    Log::warning('OpenAI API Rate Limit (429): Quota or rate limit exceeded on OpenAI account. Falling back gracefully without breaking application.');
+                } else {
+                    Log::error('OpenAI API error: '.$response->status().' - '.$response->body());
+                }
 
                 return [];
             }
