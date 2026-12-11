@@ -192,7 +192,13 @@ PROMPT;
      */
     public static function markOutdated(Tour $tour): void
     {
-        $tour->translations()->where('is_outdated', false)->update(['is_outdated' => true]);
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('tour_translations') && \Illuminate\Support\Facades\Schema::hasColumn('tour_translations', 'is_outdated')) {
+                $tour->translations()->where('is_outdated', false)->update(['is_outdated' => true]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Could not mark tour translations outdated: '.$e->getMessage());
+        }
     }
 
     /**

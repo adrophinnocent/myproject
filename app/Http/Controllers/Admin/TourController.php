@@ -1137,8 +1137,14 @@ class TourController extends Controller
             || $tour->short_description !== $originalShort
             || $tour->description !== $originalDesc;
 
-        if ($englishChanged && $tour->translations()->exists()) {
-            AiTranslationService::markOutdated($tour);
+        if ($englishChanged) {
+            try {
+                if ($tour->translations()->exists()) {
+                    AiTranslationService::markOutdated($tour);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Could not mark outdated: '.$e->getMessage());
+            }
         }
 
         // Save Translations safely with schema guards.
