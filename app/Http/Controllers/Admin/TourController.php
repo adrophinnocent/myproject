@@ -636,7 +636,7 @@ class TourController extends Controller
 
     public function show(Tour $tour)
     {
-        return view('admin.tours.show', compact('tour'));
+        return redirect()->route('admin.tours.edit', $tour);
     }
 
     public function edit(Tour $tour)

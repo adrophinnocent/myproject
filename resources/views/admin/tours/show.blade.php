@@ -1,0 +1,1 @@
+@extends('admin.tours.edit')
