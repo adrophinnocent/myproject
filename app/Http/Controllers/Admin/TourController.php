@@ -606,45 +606,46 @@ class TourController extends Controller
         $data = $this->guardTourColumns($data);
 
         try {
-            $tour = Tour::create($data);
+            $tour = DB::transaction(function () use ($request, $data) {
+                $tour = Tour::create($data);
+
+                if ($request->has('route_stops')) {
+                    $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
+                }
+
+                if ($request->hasFile('gallery_images') && Schema::hasTable('tour_images')) {
+                    foreach ($request->file('gallery_images') as $image) {
+                        $path = $image->store('tours/gallery', 'public');
+                        $tour->images()->create([
+                            'image_path' => $path,
+                            'is_primary' => false,
+                        ]);
+                    }
+                }
+
+                if ($request->has('gallery_library') && is_array($request->gallery_library)) {
+                    foreach ($request->gallery_library as $path) {
+                        if ($path) {
+                            $tour->images()->create([
+                                'image_path' => $path,
+                                'is_primary' => false,
+                            ]);
+                        }
+                    }
+                }
+
+                if ($request->has('translations')) {
+                    $this->saveTranslations($tour, (array) $request->translations);
+                }
+
+                return $tour;
+            });
         } catch (\Throwable $e) {
             Log::error('Tour insert failed: '.$e->getMessage(), ['exception' => $e]);
 
             return back()
                 ->withInput()
                 ->withErrors(['save' => 'The tour could not be saved: '.Str::limit($e->getMessage(), 300)]);
-        }
-
-        if ($request->has('route_stops')) {
-            $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
-        }
-
-        if ($request->hasFile('gallery_images') && Schema::hasTable('tour_images')) {
-            foreach ($request->file('gallery_images') as $image) {
-                $path = $image->store('tours/gallery', 'public');
-                $tour->images()->create([
-                    'image_path' => $path,
-                    'is_primary' => false,
-                ]);
-            }
-        }
-
-        if ($request->has('gallery_library') && is_array($request->gallery_library)) {
-            foreach ($request->gallery_library as $path) {
-                if ($path) {
-                    $tour->images()->create([
-                        'image_path' => $path,
-                        'is_primary' => false,
-                    ]);
-                }
-            }
-        }
-
-        // Save Translations. The admin editor submits array fields as JSON
-        // text; decode them into real arrays before mass assignment so the
-        // TourTranslation array casts keep working.
-        if ($request->has('translations')) {
-            $this->saveTranslations($tour, (array) $request->translations);
         }
 
         Cache::forget('nav_categories_v7');
@@ -1138,58 +1139,60 @@ class TourController extends Controller
         $originalDesc = $tour->description;
 
         try {
-            $tour->update($data);
+            DB::transaction(function () use ($request, $tour, $data, $originalTitle, $originalShort, $originalDesc) {
+                $tour->update($data);
+
+                if ($request->has('route_stops')) {
+                    $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
+                }
+
+                // If English source content changed, mark existing translations as outdated
+                $englishChanged = $tour->title !== $originalTitle
+                    || $tour->short_description !== $originalShort
+                    || $tour->description !== $originalDesc;
+
+                if ($englishChanged) {
+                    try {
+                        if ($tour->translations()->exists()) {
+                            AiTranslationService::markOutdated($tour);
+                        }
+                    } catch (\Throwable $e) {
+                        Log::warning('Could not mark outdated: '.$e->getMessage());
+                    }
+                }
+
+                // Save Translations safely with schema guards.
+                if ($request->has('translations')) {
+                    $this->saveTranslations($tour, (array) $request->translations);
+                }
+
+                if ($request->hasFile('gallery_images') && Schema::hasTable('tour_images')) {
+                    foreach ($request->file('gallery_images') as $image) {
+                        $path = $image->store('tours/gallery', 'public');
+                        $tour->images()->create([
+                            'image_path' => $path,
+                            'is_primary' => false,
+                        ]);
+                    }
+                }
+
+                if ($request->has('gallery_library') && is_array($request->gallery_library)) {
+                    foreach ($request->gallery_library as $path) {
+                        if ($path) {
+                            $tour->images()->create([
+                                'image_path' => $path,
+                                'is_primary' => false,
+                            ]);
+                        }
+                    }
+                }
+            });
         } catch (\Throwable $e) {
             Log::error('Tour update query failed: '.$e->getMessage(), ['exception' => $e, 'tour' => $tour->slug]);
 
             return back()
                 ->withInput()
                 ->withErrors(['save' => 'The tour could not be updated: '.Str::limit($e->getMessage(), 300)]);
-        }
-
-        if ($request->has('route_stops')) {
-            $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
-        }
-
-        // If English source content changed, mark existing translations as outdated
-        $englishChanged = $tour->title !== $originalTitle
-            || $tour->short_description !== $originalShort
-            || $tour->description !== $originalDesc;
-
-        if ($englishChanged) {
-            try {
-                if ($tour->translations()->exists()) {
-                    AiTranslationService::markOutdated($tour);
-                }
-            } catch (\Throwable $e) {
-                Log::warning('Could not mark outdated: '.$e->getMessage());
-            }
-        }
-
-        // Save Translations safely with schema guards.
-        if ($request->has('translations')) {
-            $this->saveTranslations($tour, (array) $request->translations);
-        }
-
-        if ($request->hasFile('gallery_images') && Schema::hasTable('tour_images')) {
-            foreach ($request->file('gallery_images') as $image) {
-                $path = $image->store('tours/gallery', 'public');
-                $tour->images()->create([
-                    'image_path' => $path,
-                    'is_primary' => false,
-                ]);
-            }
-        }
-
-        if ($request->has('gallery_library') && is_array($request->gallery_library)) {
-            foreach ($request->gallery_library as $path) {
-                if ($path) {
-                    $tour->images()->create([
-                        'image_path' => $path,
-                        'is_primary' => false,
-                    ]);
-                }
-            }
         }
 
         Cache::forget('nav_categories_v7');
