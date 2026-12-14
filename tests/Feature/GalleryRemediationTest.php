@@ -49,13 +49,15 @@ class GalleryRemediationTest extends TestCase
 
     private function makeAlbums(): void
     {
-        GalleryAlbum::create([
+        $tarangire = GalleryAlbum::create([
             'name' => 'Tarangire',
             'slug' => 'tarangire',
             'description' => 'sdfgh',
             'cover_image' => self::COVER_TARANGIRE,
             'is_published' => true,
         ]);
+        $tarangire->created_at = now()->addSecond();
+        $tarangire->save();
 
         GalleryAlbum::create([
             'name' => 'Ngorongoro Crater',

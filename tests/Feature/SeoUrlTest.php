@@ -7,6 +7,7 @@ use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\Destination;
+use App\Models\Safari;
 use App\Models\Testimonial;
 use App\Models\Tour;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -224,6 +225,55 @@ class SeoUrlTest extends TestCase
         $response->assertOk();
         $response->assertSee('<link rel="canonical" href="https://twinasafaris.com/tours">', false);
         $response->assertSee('noindex, follow', false);
+    }
+
+    public function test_safari_destination_filters_do_not_query_tours_json_column(): void
+    {
+        $serengeti = Destination::create([
+            'name' => 'Serengeti',
+            'slug' => 'serengeti-filter-test',
+        ]);
+        $ngorongoro = Destination::create([
+            'name' => 'Ngorongoro',
+            'slug' => 'ngorongoro-filter-test',
+        ]);
+
+        Safari::create([
+            'title' => 'Serengeti Safari Filter Match',
+            'slug' => 'serengeti-safari-filter-match',
+            'destination_id' => $serengeti->id,
+            'price' => 1000,
+            'duration_days' => 3,
+            'is_published' => true,
+        ]);
+        Safari::create([
+            'title' => 'Ngorongoro Safari Filter Match',
+            'slug' => 'ngorongoro-safari-filter-match',
+            'destination_id' => $ngorongoro->id,
+            'price' => 1200,
+            'duration_days' => 4,
+            'is_published' => true,
+        ]);
+        Tour::create([
+            'title' => 'Multi Destination Tour Filter Match',
+            'slug' => 'multi-destination-tour-filter-match',
+            'destination_id' => $ngorongoro->id,
+            'destinations' => [$serengeti->id],
+            'price' => 1500,
+            'duration_days' => 5,
+            'is_published' => true,
+        ]);
+
+        $this->get('/tours?destination='.$serengeti->slug)
+            ->assertOk()
+            ->assertSee('Serengeti Safari Filter Match')
+            ->assertSee('Multi Destination Tour Filter Match')
+            ->assertDontSee('Ngorongoro Safari Filter Match');
+
+        $this->get('/tours?destination='.$ngorongoro->id)
+            ->assertOk()
+            ->assertSee('Ngorongoro Safari Filter Match')
+            ->assertDontSee('Serengeti Safari Filter Match');
     }
 
     public function test_booking_form_is_noindex_while_public_policies_are_indexable(): void

@@ -119,17 +119,18 @@ class TourController extends Controller
                                     $subQ->whereIn('slug', $destSlugs);
                                 });
                             }
-                            // Only tours have the multi-destination JSON column.
                             if ($isTour) {
-                                foreach ($destIds as $id) {
+                                $jsonDestinationIds = $destIds;
+                                if (! empty($destSlugs)) {
+                                    $jsonDestinationIds = array_merge(
+                                        $jsonDestinationIds,
+                                        Destination::whereIn('slug', $destSlugs)->pluck('id')->all()
+                                    );
+                                }
+
+                                foreach (array_unique($jsonDestinationIds) as $id) {
                                     $q->orWhereJsonContains('destinations', (int) $id);
                                 }
-                            }
-                            foreach ($destSlugs as $slug) {
-                                // Need to join destinations table to check by slug in JSON
-                                $q->orWhereHas('destination', function ($subQ) use ($slug) {
-                                    $subQ->where('slug', $slug);
-                                });
                             }
                         });
                     }

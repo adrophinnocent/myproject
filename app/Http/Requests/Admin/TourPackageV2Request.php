@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Tour;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class TourPackageV2Request extends FormRequest
 {
@@ -11,17 +13,119 @@ class TourPackageV2Request extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $merge = [];
+
+        foreach ([
+            'highlights',
+            'inclusions',
+            'exclusions',
+            'what_to_bring',
+            'good_to_know',
+            'what_to_pack',
+            'visa_and_health',
+            'dates_not_available',
+            'seo_secondary_keywords',
+            'languages_offered',
+            'destinations',
+            'dates_not_available',
+            'pickup_options',
+        ] as $field) {
+            $value = $this->input($field);
+            if (is_string($value)) {
+                $decoded = json_decode($value, true);
+                if (is_array($decoded)) {
+                    $merge[$field] = $decoded;
+                    continue;
+                }
+
+                $merge[$field] = array_values(array_filter(
+                    array_map('trim', preg_split($field === 'languages_offered' ? '/[,;\r\n]+/' : '/\r\n|\r|\n/', $value) ?: []),
+                    fn ($item) => $item !== ''
+                ));
+            }
+        }
+
+        foreach ([
+            'itinerary', 'activities', 'pickup_locations', 'seasonal_pricing', 'availability_dates',
+            'route_stops', 'accommodation_options', 'extras', 'faqs', 'translations', 'gallery',
+            'child_age_brackets', 'emergency_contact', 'seo_translations',
+        ] as $field) {
+            $value = $this->input($field);
+            if (is_string($value)) {
+                $decoded = json_decode($value, true);
+                if (is_array($decoded)) {
+                    $merge[$field] = $decoded;
+                }
+            }
+        }
+
+        foreach (['inclusions_raw' => 'inclusions', 'exclusions_raw' => 'exclusions', 'what_to_bring_raw' => 'what_to_bring', 'good_to_know_raw' => 'good_to_know'] as $input => $field) {
+            $value = $this->input($input);
+            if (is_string($value)) {
+                $merge[$field] = array_values(array_filter(
+                    array_map('trim', preg_split('/\r\n|\r|\n/', $value) ?: []),
+                    fn ($item) => $item !== ''
+                ));
+            }
+        }
+
+        if (is_array($this->input('accommodation_options'))) {
+            $options = $this->input('accommodation_options');
+            foreach ($options as $index => $option) {
+                if (! is_array($option) || ! is_string($option['lodges'] ?? null)) {
+                    continue;
+                }
+
+                $options[$index]['hotels'] = array_values(array_filter(
+                    array_map('trim', preg_split('/\r\n|\r|\n/', $option['lodges']) ?: []),
+                    fn ($item) => $item !== ''
+                ));
+            }
+            $merge['accommodation_options'] = $options;
+        }
+
+        foreach ([
+            'price', 'child_price', 'child_discount_percent', 'group_discount', 'deposit_required_percent',
+            'resident_price', 'group_price', 'net_cost',
+            'meeting_point_latitude', 'meeting_point_longitude', 'rating',
+        ] as $field) {
+            $value = $this->input($field);
+            if (is_string($value) && trim($value) === '') {
+                $merge[$field] = null;
+            }
+        }
+
+        foreach (['pickup_fee', 'infant_price'] as $field) {
+            $value = $this->input($field);
+            if ($this->exists($field) && ($value === null || (is_string($value) && trim($value) === ''))) {
+                $merge[$field] = 0;
+            }
+        }
+
+        if ($merge !== []) {
+            $this->merge($merge);
+        }
+    }
+
     public function rules(): array
     {
         $saveAction = $this->input('save_action', 'draft');
         $isPublish = $saveAction === 'publish';
+        $tour = $this->route('tour');
+        $tourId = $tour instanceof Tour ? $tour->getKey() : null;
+        $slugRule = Rule::unique('tours', 'slug');
+        if ($tourId !== null) {
+            $slugRule->ignore($tourId);
+        }
 
         $rules = [
             'save_action' => 'nullable|string|in:draft,publish',
             '_submission_token' => 'nullable|string|max:255',
             'title' => $isPublish ? 'required|string|max:255' : 'nullable|string|max:255',
-            'slug' => 'nullable|string|max:255',
-            'short_description' => 'nullable|string|max:160',
+            'slug' => ['nullable', 'string', 'max:255', $slugRule],
+            'short_description' => $isPublish ? 'required|string|max:160' : 'nullable|string|max:160',
             'description' => 'nullable|string',
             'highlights' => 'nullable|array',
             'price' => $isPublish ? 'required|numeric|min:0' : 'nullable|numeric|min:0',
@@ -43,7 +147,7 @@ class TourPackageV2Request extends FormRequest
             'difficulty' => 'nullable|in:easy,moderate,challenging,strenuous',
             'fitness_level' => 'nullable|in:low,moderate,high,very_high',
             'tour_type' => 'nullable|string',
-            'tour_type_enum' => 'nullable|string',
+            'tour_type_enum' => $isPublish ? 'required|string|max:30' : 'nullable|string|max:30',
             'accommodation_type' => 'nullable|string',
             'transport_type' => 'nullable|string',
             'departure_location' => 'nullable|string',
@@ -66,6 +170,23 @@ class TourPackageV2Request extends FormRequest
             'min_age' => 'nullable|integer|min:0|max:120',
             'max_age' => 'nullable|integer|min:0|max:120',
             'itinerary' => 'nullable|array',
+            'itinerary.*.title' => 'nullable|string|max:255',
+            'itinerary.*.destination' => 'nullable|string|max:255',
+            'itinerary.*.description' => 'nullable|string',
+            'itinerary.*.route' => 'nullable|string|max:255',
+            'itinerary.*.travel_time' => 'nullable|string|max:100',
+            'itinerary.*.distance' => 'nullable|numeric|min:0',
+            'itinerary.*.overnight_stay' => 'nullable|string|max:255',
+            'itinerary.*.accommodation_location' => 'nullable|string|max:255',
+            'itinerary.*.main_activity_ids' => 'nullable|array',
+            'itinerary.*.main_activity_ids.*' => 'nullable|integer',
+            'itinerary.*.highlights' => 'nullable',
+            'itinerary.*.meals' => 'nullable|array',
+            'itinerary.*.meals.*' => 'nullable|string|max:30',
+            'itinerary.*.images' => 'nullable|array',
+            'itinerary.*.images.*.url' => 'nullable|string|max:1000',
+            'itinerary.*.images.*.alt' => 'nullable|string|max:255',
+            'itinerary.*.day_route_map' => 'nullable|string',
             'inclusions' => 'nullable|array',
             'exclusions' => 'nullable|array',
             'faqs' => 'nullable|array',
@@ -80,8 +201,8 @@ class TourPackageV2Request extends FormRequest
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string',
             'meta_keywords' => 'nullable|string',
-            'category_id' => 'nullable|exists:categories,id',
-            'destination_id' => 'nullable|exists:destinations,id',
+            'category_id' => $isPublish ? 'required|exists:categories,id' : 'nullable|exists:categories,id',
+            'destination_id' => $isPublish ? 'required|exists:destinations,id' : 'nullable|exists:destinations,id',
             'is_published' => 'nullable',
             'is_featured' => 'nullable',
             'is_bestseller' => 'nullable',
@@ -114,7 +235,26 @@ class TourPackageV2Request extends FormRequest
             'cancellation_policy' => 'nullable|string',
             'refund_policy' => 'nullable|string',
             'route_stops' => 'nullable|array',
+            'route_stops.*.id' => 'nullable|integer',
+            'route_stops.*.title' => 'nullable|string|max:255',
+            'route_stops.*.description' => 'nullable|string',
+            'route_stops.*.day_number' => 'nullable|integer|min:0|max:365',
+            'route_stops.*.stop_type' => 'nullable|in:start,stop,park,accommodation,activity,end',
+            'route_stops.*.latitude' => 'nullable|numeric|between:-90,90',
+            'route_stops.*.longitude' => 'nullable|numeric|between:-180,180',
+            'route_stops.*.sort_order' => 'nullable|integer|min:0',
+            'route_stops.*.is_visible' => 'nullable|boolean',
             'accommodation_options' => 'nullable|array',
+            'accommodation_options.*.id' => 'nullable|string|max:100',
+            'accommodation_options.*.name' => 'nullable|string|max:255',
+            'accommodation_options.*.price' => 'nullable|numeric|min:0',
+            'accommodation_options.*.hotels' => 'nullable|array',
+            'accommodation_options.*.hotels.*' => 'nullable|string|max:255',
+            'accommodation_options.*.lodges' => 'nullable|string',
+            'accommodation_options.*.image_upload' => 'nullable|image|max:10240',
+            'accommodation_options.*.existing_image' => 'nullable|string|max:1000',
+            'accommodation_options.*.is_active' => 'nullable|boolean',
+            'accommodation_options.*.is_default' => 'nullable|boolean',
             'destinations' => 'nullable|array',
             'region' => 'nullable|string|max:255',
             'country' => 'nullable|string|max:255',
@@ -157,7 +297,49 @@ class TourPackageV2Request extends FormRequest
             'payment_terms' => 'nullable|string',
             'emergency_contact' => 'nullable|array',
             'operator' => 'nullable|string|max:255',
+            'gallery_library' => 'nullable|array',
+            'gallery_library.*' => 'nullable|string|max:1000',
+            'extras.*.name' => 'nullable|string|max:255',
+            'extras.*.title' => 'nullable|string|max:255',
+            'extras.*.description' => 'nullable|string',
+            'extras.*.price' => 'nullable|numeric|min:0',
+            'extras.*.child_price' => 'nullable|numeric|min:0',
+            'extras.*.price_type' => 'nullable|in:per_person,per_booking',
+            'extras.*.child_pricing_mode' => 'nullable|in:inherit,full,fixed,percentage,free',
+            'translations.*.title' => 'nullable|string|max:255',
+            'translations.*.short_description' => 'nullable|string|max:255',
+            'translations.*.description' => 'nullable|string',
+            'translations.*.itinerary' => 'nullable|array',
+            'translations.*.highlights' => 'nullable|array',
+            'translations.*.inclusions' => 'nullable|array',
+            'translations.*.exclusions' => 'nullable|array',
+            'translations.*.faqs' => 'nullable|array',
+            'custom_activity' => 'nullable|string|max:255',
+            'location_name' => 'nullable|string|max:255',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'duration_type' => 'nullable|string|max:50',
+            'start_time' => 'nullable|string|max:50',
+            'end_time' => 'nullable|string|max:50',
+            'return_location' => 'nullable|string|max:255',
+            'pricing_mode' => 'nullable|string|max:50',
+            'infant_price' => 'nullable|numeric|min:0',
+            'resident_price' => 'nullable|numeric|min:0',
+            'group_price' => 'nullable|numeric|min:0',
+            'net_cost' => 'nullable|numeric|min:0',
+            'capacity_per_day' => 'nullable|integer|min:0',
+            'cutoff_hours' => 'nullable|integer|min:0',
+            'confirmation_mode' => 'nullable|string|max:50',
+            'weather_policy' => 'nullable|string',
+            'sort_order' => 'nullable|integer|min:0',
+            'views_count' => 'nullable|integer|min:0',
+            'pickup_options.*' => 'nullable|in:hotel_pickup,airport_pickup,twina_office,designated_meeting_point,custom_location,own_transport',
+            'destinations.*' => 'nullable|string|max:255',
         ];
+
+        foreach ((new Tour)->getFillable() as $field) {
+            $rules[$field] ??= 'nullable';
+        }
 
         return $rules;
     }

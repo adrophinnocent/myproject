@@ -7,6 +7,7 @@ use App\Models\Destination;
 use App\Models\Tour;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Tests\TestCase;
 
 class AdminTourCreationValidationTest extends TestCase
@@ -134,5 +135,102 @@ class AdminTourCreationValidationTest extends TestCase
             'title' => '7-Day Classic Serengeti & Ngorongoro Safari (Updated)',
             'price' => 2550.00,
         ]);
+    }
+
+    public function test_admin_tour_create_normalizes_blank_optional_decimal_values(): void
+    {
+        $this->withoutMiddleware(ConvertEmptyStringsToNull::class);
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $response = $this->actingAs($admin)->post(route('admin.tours.store'), [
+            'title' => 'Blank Decimal Tour',
+            'price' => '1500.50',
+            'duration_days' => 3,
+            'save_action' => 'draft',
+            'child_price' => '',
+            'group_discount' => '',
+            'child_discount_percent' => '',
+            'deposit_required_percent' => '',
+            'resident_price' => '',
+            'group_price' => '',
+            'net_cost' => '',
+            'rating' => '',
+            'meeting_point_latitude' => '',
+            'meeting_point_longitude' => '',
+            'pickup_fee' => '',
+            'infant_price' => '',
+        ]);
+
+        $response->assertRedirect(route('admin.tours.index'));
+
+        $tour = Tour::where('title', 'Blank Decimal Tour')->firstOrFail();
+        $this->assertSame('1500.50', $tour->price);
+        foreach ([
+            'child_price',
+            'group_discount',
+            'child_discount_percent',
+            'deposit_required_percent',
+            'resident_price',
+            'group_price',
+            'net_cost',
+            'rating',
+            'meeting_point_latitude',
+            'meeting_point_longitude',
+        ] as $field) {
+            $this->assertNull($tour->{$field}, "{$field} should be saved as null when left blank.");
+        }
+        $this->assertEquals(0, (float) $tour->pickup_fee);
+        $this->assertEquals(0, (float) $tour->infant_price);
+    }
+
+    public function test_admin_tour_update_preserves_decimal_values_and_explicit_zeroes(): void
+    {
+        $this->withoutMiddleware(ConvertEmptyStringsToNull::class);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $tour = Tour::create([
+            'title' => 'Tour Before Update',
+            'slug' => 'tour-before-update',
+            'price' => 1000,
+            'duration_days' => 4,
+        ]);
+
+        $response = $this->actingAs($admin)->put(route('admin.tours.update', $tour), [
+            'title' => 'Tour After Update',
+            'price' => '1250.75',
+            'duration_days' => 5,
+            'child_price' => '425.25',
+            'group_discount' => '0',
+            'child_discount_percent' => '0',
+            'deposit_required_percent' => '0',
+            'resident_price' => '',
+            'group_price' => '0',
+            'net_cost' => '0',
+            'rating' => '0',
+            'meeting_point_latitude' => '0',
+            'meeting_point_longitude' => '0',
+            'pickup_fee' => '0',
+            'infant_price' => '0',
+        ]);
+
+        $response->assertRedirect(route('admin.tours.index'));
+
+        $tour->refresh();
+        $this->assertSame('1250.75', $tour->price);
+        $this->assertSame('425.25', $tour->child_price);
+        $this->assertNull($tour->resident_price);
+        foreach ([
+            'group_discount',
+            'child_discount_percent',
+            'deposit_required_percent',
+            'group_price',
+            'net_cost',
+            'rating',
+            'meeting_point_latitude',
+            'meeting_point_longitude',
+            'pickup_fee',
+            'infant_price',
+        ] as $field) {
+            $this->assertEquals(0, (float) $tour->{$field}, "{$field} should preserve explicit zero.");
+        }
     }
 }

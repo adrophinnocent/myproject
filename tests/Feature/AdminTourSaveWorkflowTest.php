@@ -239,4 +239,92 @@ class AdminTourSaveWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Workflow Serengeti Tour');
     }
+
+    public function test_complete_admin_workflow_draft_edit_publish_and_public_visibility(): void
+    {
+        $admin = $this->admin();
+
+        // 1. Create Tour as DRAFT
+        $createResponse = $this->actingAs($admin)->post(route('admin.tours.store'), $this->browserPayload([
+            'title' => 'Draft Verification Safari',
+            'slug' => 'draft-verification-safari',
+            'save_action' => 'draft',
+            'is_published' => '0',
+        ]));
+
+        $createResponse->assertRedirect(route('admin.tours.index'))
+            ->assertSessionHas('success');
+
+        $tour = Tour::where('slug', 'draft-verification-safari')->firstOrFail();
+        $this->assertFalse((bool) $tour->is_published);
+
+        // Logout admin: Draft tour is NOT visible on public site for unauthenticated guests
+        auth()->logout();
+        $this->get('/tours/tour/draft-verification-safari.html')->assertNotFound();
+
+        // 2. Reopen & Edit Tour - Assert all 17 sections retain data
+        $editResponse = $this->actingAs($admin)->get(route('admin.tours.edit', $tour));
+        $editResponse->assertOk();
+        $html = (string) $editResponse->getContent();
+
+        $this->assertStringContainsString('Draft Verification Safari', $html);
+        $this->assertStringContainsString('Clock Tower', $html);
+        $this->assertStringContainsString('Short workflow tour description', $html);
+        $this->assertStringContainsString('Full workflow tour description', $html);
+        $this->assertStringContainsString('English, Kiswahili', $html);
+        $this->assertStringContainsString('Park fees', $html);
+        $this->assertStringContainsString('Arrival in Arusha', $html);
+        $this->assertStringContainsString('Hot Air Balloon', $html);
+        $this->assertStringContainsString('Is pickup included?', $html);
+        $this->assertSame(1, $tour->routeStops()->count());
+        $this->assertSame('Arusha Hotel', $tour->routeStops()->first()->title);
+        $this->assertStringContainsString('Workflow OG Title', $html);
+        $this->assertStringContainsString('Safari ya Workflow', $html);
+
+        // 3. Update & PUBLISH Tour
+        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour), $this->browserPayload([
+            'title' => 'Published Complete Safari Verification',
+            'slug' => 'published-complete-safari-verification',
+            'save_action' => 'publish',
+            'is_published' => '1',
+        ]));
+
+        $updateResponse->assertRedirect(route('admin.tours.index'))
+            ->assertSessionHas('success');
+
+        $tour->refresh();
+        $this->assertTrue((bool) $tour->is_published);
+        $this->assertSame('Published Complete Safari Verification', $tour->title);
+
+        // 4. Confirm Public Website Visibility
+        $publicResponse = $this->get('/tours/tour/published-complete-safari-verification.html');
+        $publicResponse->assertOk();
+        $publicResponse->assertSee('Published Complete Safari Verification');
+        $publicResponse->assertSee('Arrival in Arusha');
+        $publicResponse->assertSee('Park fees');
+
+        // 5. Test Decimal Normalization (Empty String Inputs) & Safari destinations column safety
+        $decimalResponse = $this->actingAs($admin)->post(route('admin.tours.store'), $this->browserPayload([
+            'title' => 'Decimal Normalization Tour',
+            'slug' => 'decimal-normalization-tour',
+            'child_price' => '',
+            'meeting_point_latitude' => '',
+            'meeting_point_longitude' => '',
+            'pickup_fee' => '',
+            'save_action' => 'publish',
+        ]));
+
+        $decimalResponse->assertRedirect(route('admin.tours.index'))
+            ->assertSessionHasNoErrors();
+
+        $normTour = Tour::where('slug', 'decimal-normalization-tour')->firstOrFail();
+        $this->assertNull($normTour->child_price);
+        $this->assertNull($normTour->meeting_point_latitude);
+
+        // Verify combined query of Tour & Safari does not throw "Unknown column destinations"
+        $allTours = Tour::published()->get();
+        $allSafaris = \App\Models\Safari::published()->get();
+        $combined = $allTours->concat($allSafaris);
+        $this->assertGreaterThan(0, $combined->count());
+    }
 }
