@@ -442,6 +442,22 @@ class DayTripController extends Controller
     {
         unset($attributes['featured_image_upload']);
 
+        $numericFields = [
+            'min_age', 'max_age', 'duration_days', 'duration_nights', 'nights',
+            'group_size_min', 'group_size_max', 'available_slots', 'spots_per_departure',
+            'booking_deadline_days', 'number_of_reviews', 'category_id', 'destination_id',
+            'child_price', 'child_discount_percent', 'deposit_required_percent',
+            'meeting_point_latitude', 'meeting_point_longitude', 'rating', 'group_discount',
+            'resident_price', 'group_price', 'net_cost', 'price', 'deposit_percent',
+            'pickup_fee', 'infant_price', 'capacity_per_day', 'cutoff_hours', 'sort_order', 'views_count'
+        ];
+
+        foreach ($numericFields as $field) {
+            if (array_key_exists($field, $attributes) && is_string($attributes[$field]) && trim($attributes[$field]) === '') {
+                $attributes[$field] = null;
+            }
+        }
+
         $missing = array_values(array_filter(
             array_keys($attributes),
             fn ($column) => ! \Illuminate\Support\Facades\Schema::hasColumn('tours', $column)

@@ -237,6 +237,30 @@ class Tour extends Model
         return $q->where('category_id', $id);
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (Tour $tour) {
+            $numericKeys = [
+                'min_age', 'max_age', 'duration_days', 'duration_nights', 'nights',
+                'group_size_min', 'group_size_max', 'available_slots', 'spots_per_departure',
+                'booking_deadline_days', 'number_of_reviews', 'category_id', 'destination_id',
+                'child_price', 'child_discount_percent', 'deposit_required_percent',
+                'meeting_point_latitude', 'meeting_point_longitude', 'rating', 'group_discount',
+                'resident_price', 'group_price', 'net_cost', 'price', 'deposit_percent',
+                'pickup_fee', 'infant_price', 'capacity_per_day', 'cutoff_hours', 'sort_order', 'views_count'
+            ];
+
+            foreach ($numericKeys as $key) {
+                if (array_key_exists($key, $tour->attributes)) {
+                    $value = $tour->attributes[$key];
+                    if (is_string($value) && trim($value) === '') {
+                        $tour->attributes[$key] = null;
+                    }
+                }
+            }
+        });
+    }
+
     public function scopeByType($q, $type)
     {
         return $q->where('tour_type', $type);

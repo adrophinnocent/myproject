@@ -1371,6 +1371,18 @@ class TourController extends Controller
     private function normalizeTourDecimalInputs(Request $request): void
     {
         foreach ([
+            'min_age',
+            'max_age',
+            'duration_nights',
+            'nights',
+            'group_size_min',
+            'group_size_max',
+            'available_slots',
+            'spots_per_departure',
+            'booking_deadline_days',
+            'number_of_reviews',
+            'category_id',
+            'destination_id',
             'child_price',
             'child_discount_percent',
             'deposit_required_percent',
