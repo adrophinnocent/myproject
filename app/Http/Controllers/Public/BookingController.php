@@ -18,7 +18,6 @@ use App\Models\Tour;
 use App\Models\TourPackage;
 use App\Services\PdfService;
 use App\Services\TravelerPricingService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -48,6 +47,8 @@ class BookingController extends Controller
             return redirect()->route('tours.index')->with('error', __('This tour package is no longer available.'));
         }
 
+        $this->assertPackageSchemaReady();
+
         // Present the estimate in the visitor's selected currency
         $currency = Currency::current();
         $symbol = Currency::symbol($currency);
@@ -61,12 +62,7 @@ class BookingController extends Controller
         }
 
         $pkgQuery = TourPackage::where($packageColumn, $tour->id);
-        if (Schema::hasColumn('tour_packages', 'is_published')) {
-            $pkgQuery->where('is_published', true);
-        }
-        if (Schema::hasColumn('tour_packages', 'is_active')) {
-            $pkgQuery->where('is_active', true);
-        }
+        $pkgQuery->where('is_published', true)->where('is_active', true);
 
         $packages = $pkgQuery->with($relations)
             ->orderBy('sort_order')
@@ -378,8 +374,6 @@ class BookingController extends Controller
 
     public function store(Request $request, $slug)
     {
-        $this->ensureTablesExist();
-
         // Unpublished drafts must never be bookable from a guessed slug.
         $tour = Tour::withTrashed()->where('slug', $slug)->where('is_published', true)->first()
                 ?? Safari::withTrashed()->where('slug', $slug)->where('is_published', true)->firstOrFail();
@@ -387,6 +381,8 @@ class BookingController extends Controller
         if ($tour->trashed()) {
             return redirect()->route('tours.index')->with('error', __('This tour package is no longer available.'));
         }
+
+        $this->assertPackageSchemaReady($request);
 
         // Only tiers and pickup points actually configured on this tour may be
         // submitted. Anything else is rejected instead of being stored.
@@ -546,13 +542,10 @@ class BookingController extends Controller
         $selectedPackage = null;
         if ($packageId) {
             $packageColumn = $tour instanceof Tour ? 'tour_id' : 'safari_id';
-            $pkgQuery = TourPackage::where('id', $packageId)->where($packageColumn, $tour->id);
-            if (Schema::hasColumn('tour_packages', 'is_published')) {
-                $pkgQuery->where('is_published', true);
-            }
-            if (Schema::hasColumn('tour_packages', 'is_active')) {
-                $pkgQuery->where('is_active', true);
-            }
+            $pkgQuery = TourPackage::where('id', $packageId)
+                ->where($packageColumn, $tour->id)
+                ->where('is_published', true)
+                ->where('is_active', true);
 
             $relations = ['itineraryDays.accommodation', 'roomOptions.roomType'];
             if (Schema::hasTable('package_departures')) {
@@ -1095,6 +1088,8 @@ class BookingController extends Controller
             $booking->balance_due_date = $balanceDueDate;
         }
 
+        $this->assertBookingSchemaReady($booking, $selectedDeparture !== null);
+
         try {
             DB::transaction(function () use ($booking, $selectedDeparture, $totalGuests) {
                 if ($selectedDeparture) {
@@ -1125,13 +1120,22 @@ class BookingController extends Controller
                 $booking->save();
             });
         } catch (\Throwable $exception) {
-            $message = str_starts_with($exception->getMessage(), 'insufficient_capacity:')
-                ? __('Only :remaining seat(s) remain on this departure.', [
-                    'remaining' => (int) substr($exception->getMessage(), strlen('insufficient_capacity:')),
-                ])
-                : __('The selected departure is no longer available.');
+            if (str_starts_with($exception->getMessage(), 'insufficient_capacity:')) {
+                return back()->withInput()->withErrors([
+                    'package_departure_id' => __('Only :remaining seat(s) remain on this departure.', [
+                        'remaining' => (int) substr($exception->getMessage(), strlen('insufficient_capacity:')),
+                    ]),
+                ]);
+            }
 
-            return back()->withInput()->withErrors(['package_departure_id' => $message]);
+            if ($exception->getMessage() === 'departure_inactive') {
+                return back()->withInput()->withErrors([
+                    'package_departure_id' => __('The selected departure is no longer available.'),
+                ]);
+            }
+
+            Log::error('Customer booking save failed.', ['exception' => $exception]);
+            throw $exception;
         }
 
         // Connect Brochure Lead to Booking (Section D)
@@ -1374,25 +1378,67 @@ class BookingController extends Controller
         return null;
     }
 
-    private function ensureTablesExist(): void
+    private function assertPackageSchemaReady(?Request $request = null): void
     {
-        try {
-            // Schema changes (including creating missing tables) must happen at
-            // deploy time via `php artisan migrate`, never on a customer request.
+        $requiredTables = [
+            'tour_packages',
+            'package_itinerary_days',
+            'package_room_options',
+            'accommodations',
+            'room_types',
+        ];
+        if ($request?->filled('package_departure_id')) {
+            $requiredTables[] = 'package_departures';
+        }
 
-            if (Schema::hasTable('bookings') && ! Schema::hasColumn('bookings', 'selected_accommodation_tier')) {
-                Schema::table('bookings', function (Blueprint $table) {
-                    $table->json('selected_accommodation_tier')->nullable();
-                });
+        $missingTables = array_values(array_filter(
+            $requiredTables,
+            fn ($table) => ! Schema::hasTable($table)
+        ));
+        $missingColumns = [];
+
+        if (Schema::hasTable('tour_packages')) {
+            $existingColumns = array_flip(Schema::getColumnListing('tour_packages'));
+            $missingColumns = array_values(array_diff(
+                ['is_published', 'is_active'],
+                array_keys($existingColumns)
+            ));
+        }
+
+        if ($missingTables !== [] || $missingColumns !== []) {
+            Log::error('Customer booking blocked because required package schema is missing.', [
+                'tables' => $missingTables,
+                'columns' => $missingColumns,
+            ]);
+            abort(503, 'Booking is temporarily unavailable because required system updates are incomplete. Please try again later.');
+        }
+    }
+
+    private function assertBookingSchemaReady(Booking $booking, bool $hasDeparture): void
+    {
+        if (! Schema::hasTable('bookings')) {
+            $missingColumns = ['bookings'];
+        } else {
+            $requiredColumns = array_keys($booking->getAttributes());
+            $requiredColumns[] = 'created_at';
+            $requiredColumns[] = 'updated_at';
+            if ($hasDeparture) {
+                $requiredColumns[] = 'package_departure_id';
+                $requiredColumns[] = 'end_date';
             }
 
-            if (Schema::hasTable('bookings') && ! Schema::hasColumn('bookings', 'pickup_location')) {
-                Schema::table('bookings', function (Blueprint $table) {
-                    $table->string('pickup_location')->nullable()->after('accommodation_preference');
-                });
-            }
-        } catch (\Throwable $e) {
-            Log::error('Bookings schema update failed: '.$e->getMessage());
+            $existingColumns = array_flip(Schema::getColumnListing('bookings'));
+            $missingColumns = array_values(array_diff(
+                array_unique($requiredColumns),
+                array_keys($existingColumns)
+            ));
+        }
+
+        if ($missingColumns !== []) {
+            Log::error('Customer booking blocked because required booking columns are missing.', [
+                'columns' => $missingColumns,
+            ]);
+            abort(503, 'Booking is temporarily unavailable because required system updates are incomplete. Please try again later.');
         }
     }
 

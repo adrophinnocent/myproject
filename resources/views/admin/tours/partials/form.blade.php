@@ -263,7 +263,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                             <label class="{{ $labelClass }}" for="title">Tour Title <span class="text-rose-300">*</span></label>
-                            <input id="title" type="text" name="title" value="{{ $value('title') }}" required maxlength="255"
+                            <input id="title" type="text" name="title" value="{{ $value('title') }}" maxlength="255"
                                    placeholder="e.g. Luxury Serengeti & Ngorongoro Safari – 7 Days"
                                    class="{{ $inputClass }}">
                             @error('title')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
@@ -341,7 +341,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                             <label class="{{ $labelClass }}" for="price">From Price Per Person <span class="text-rose-300">*</span></label>
-                            <input id="price" type="number" step="0.01" min="0" name="price" value="{{ $value('price') }}" required class="{{ $inputClass }}">
+                            <input id="price" type="number" step="0.01" min="0" name="price" value="{{ $value('price') }}" class="{{ $inputClass }}">
                             @error('price')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
                         </div>
 
@@ -471,7 +471,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                             <label class="{{ $labelClass }}" for="duration_days">Duration (Days) <span class="text-rose-300">*</span></label>
-                            <input id="duration_days" type="number" min="1" max="365" name="duration_days" value="{{ $value('duration_days') }}" required class="{{ $inputClass }}">
+                            <input id="duration_days" type="number" min="1" max="365" name="duration_days" value="{{ $value('duration_days') }}" class="{{ $inputClass }}">
                             @error('duration_days')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
                         </div>
 
@@ -1806,7 +1806,7 @@
         <button type="submit" name="save_action" value="draft" @click="document.getElementById('tour_save_action').value = 'draft'" class="px-6 py-3 rounded-xl border border-white/15 text-slate-300 hover:text-white hover:border-amber-400/50 text-sm font-bold min-h-[44px]">
             Save Draft
         </button>
-        <button type="submit" name="save_action" value="publish" @click="$event.preventDefault(); document.getElementById('tour_save_action').value = 'publish'; if (validatePublish()) { $el.closest('form').submit(); }" class="btn-gold px-6 py-3 rounded-xl text-sm font-black uppercase tracking-wider min-h-[44px] flex items-center justify-center">
+        <button type="submit" name="save_action" value="publish" @click="document.getElementById('tour_save_action').value = 'publish'; if (!validatePublish()) { $event.preventDefault(); }" class="btn-gold px-6 py-3 rounded-xl text-sm font-black uppercase tracking-wider min-h-[44px] flex items-center justify-center">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
             Publish Tour
         </button>

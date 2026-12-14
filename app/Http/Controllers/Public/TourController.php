@@ -60,47 +60,57 @@ class TourController extends Controller
                 if (! $query) {
                     return null;
                 }
+                $isTour = $query->getModel() instanceof Tour;
 
-                // 1. Search - matches tour name, destinations, type and category label
+                // 1. Search using fields shared by both models and their model-specific type fields.
                 if ($request->search) {
                     $searchTerm = $request->search;
-                    $query->where(function ($q) use ($searchTerm) {
+                    $query->where(function ($q) use ($searchTerm, $isTour) {
                         $q->where('title', 'LIKE', "%{$searchTerm}%")
                             ->orWhere('short_description', 'LIKE', "%{$searchTerm}%")
-                            ->orWhere('description', 'LIKE', "%{$searchTerm}%")
-                            ->orWhere('tour_type_enum', 'LIKE', "%{$searchTerm}%")
-                            ->orWhere('category_label', 'LIKE', "%{$searchTerm}%")
-                            ->orWhereHas('category', function ($subQ) use ($searchTerm) {
-                                $subQ->where('name', 'LIKE', "%{$searchTerm}%")
-                                    ->orWhere('slug', 'LIKE', "%{$searchTerm}%");
-                            })
-                            ->orWhereHas('destination', function ($subQ) use ($searchTerm) {
-                                $subQ->where('name', 'LIKE', "%{$searchTerm}%")
-                                    ->orWhere('slug', 'LIKE', "%{$searchTerm}%");
-                            });
+                            ->orWhere('description', 'LIKE', "%{$searchTerm}%");
+
+                        if ($isTour) {
+                            $q->orWhere('tour_type_enum', 'LIKE', "%{$searchTerm}%")
+                                ->orWhere('category_label', 'LIKE', "%{$searchTerm}%");
+                        } else {
+                            $q->orWhere('safari_type', 'LIKE', "%{$searchTerm}%");
+                        }
+
+                        $q->orWhereHas('category', function ($subQ) use ($searchTerm) {
+                            $subQ->where('name', 'LIKE', "%{$searchTerm}%")
+                                ->orWhere('slug', 'LIKE', "%{$searchTerm}%");
+                        })->orWhereHas('destination', function ($subQ) use ($searchTerm) {
+                            $subQ->where('name', 'LIKE', "%{$searchTerm}%")
+                                ->orWhere('slug', 'LIKE', "%{$searchTerm}%");
+                        });
                     });
                 }
 
-                // 2. Tour Type filter (multiple) - from tour_type_enum column
+                // 2. Type filter uses the model's own type column.
                 if ($request->filled('type')) {
                     $types = is_array($request->type) ? $request->type : [$request->type];
                     $types = array_filter($types);
                     if (! empty($types)) {
-                        $query->where(function ($q) use ($types) {
-                            $q->whereIn('tour_type_enum', $types)
-                                ->orWhereIn('tour_type', $types);
+                        $query->where(function ($q) use ($types, $isTour) {
+                            if ($isTour) {
+                                $q->whereIn('tour_type_enum', $types)
+                                    ->orWhereIn('tour_type', $types);
+                            } else {
+                                $q->whereIn('safari_type', $types);
+                            }
                         });
                     }
                 }
 
-                // 3. Destination filter (multiple) - from destinations JSON array or destination_id
+                // 3. Destination filter uses tours' JSON ids and both models' destination relation.
                 if ($request->filled('destination')) {
                     $destParam = is_array($request->destination) ? $request->destination : [$request->destination];
                     $destIds = array_filter($destParam, 'is_numeric');
                     $destSlugs = array_values(array_filter($destParam, fn ($v) => ! is_numeric($v)));
 
                     if (! empty($destIds) || ! empty($destSlugs)) {
-                        $query->where(function ($q) use ($destIds, $destSlugs) {
+                        $query->where(function ($q) use ($destIds, $destSlugs, $isTour) {
                             if (! empty($destIds)) {
                                 $q->whereIn('destination_id', $destIds);
                             }
@@ -109,9 +119,11 @@ class TourController extends Controller
                                     $subQ->whereIn('slug', $destSlugs);
                                 });
                             }
-                            // Also check the destinations JSON array
-                            foreach ($destIds as $id) {
-                                $q->orWhereJsonContains('destinations', (int) $id);
+                            // Only tours have the multi-destination JSON column.
+                            if ($isTour) {
+                                foreach ($destIds as $id) {
+                                    $q->orWhereJsonContains('destinations', (int) $id);
+                                }
                             }
                             foreach ($destSlugs as $slug) {
                                 // Need to join destinations table to check by slug in JSON
@@ -154,10 +166,12 @@ class TourController extends Controller
                 // 6. Difficulty filter
                 if ($request->filled('difficulty')) {
                     $difficulty = $request->difficulty;
-                    // Check both difficulty_level and new difficulty column
-                    $query->where(function ($q) use ($difficulty) {
-                        $q->where('difficulty_level', $difficulty)
-                            ->orWhere('difficulty', $difficulty);
+                    // The newer difficulty column exists only on tours.
+                    $query->where(function ($q) use ($difficulty, $isTour) {
+                        $q->where('difficulty_level', $difficulty);
+                        if ($isTour) {
+                            $q->orWhere('difficulty', $difficulty);
+                        }
                     });
                 }
 

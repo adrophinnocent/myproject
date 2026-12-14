@@ -133,12 +133,12 @@ class DayTripController extends Controller
         $validated['slug'] = Str::slug($request->input('slug') ?: $validated['title']);
         $validated['deposit_percent'] = $request->input('deposit_percent') ?? 30;
 
-        $validatedData = [];
-        foreach ($validated as $key => $val) {
-            if (\Illuminate\Support\Facades\Schema::hasColumn('tours', $key)) {
-                $validatedData[$key] = $val;
-            }
-        }
+        $validatedData = $this->validatedTourAttributes($validated);
+        $this->assertDayTripRelatedSchemaReady([
+            'tour_availabilities' => ['tour_id', 'weekday', 'is_open'],
+            'tour_itinerary_stops' => ['tour_id', 'time', 'title', 'description', 'sort_order'],
+            'tour_inclusions' => ['tour_id', 'type', 'text', 'sort_order'],
+        ]);
 
         if ($request->hasFile('featured_image_upload')) {
             $validatedData['featured_image'] = $request->file('featured_image_upload')->store('tours', 'public');
@@ -155,34 +155,28 @@ class DayTripController extends Controller
         $tour = Tour::create($validatedData);
 
         // Initialize 7 days availability
-        if (\Illuminate\Support\Facades\Schema::hasTable('tour_availabilities')) {
-            for ($w = 0; $w <= 6; $w++) {
-                TourAvailability::create([
-                    'tour_id' => $tour->id,
-                    'weekday' => $w,
-                    'is_open' => true,
-                ]);
-            }
+        for ($w = 0; $w <= 6; $w++) {
+            TourAvailability::create([
+                'tour_id' => $tour->id,
+                'weekday' => $w,
+                'is_open' => true,
+            ]);
         }
 
         // Auto-seed default 3 itinerary stops for seamless publish
-        if (\Illuminate\Support\Facades\Schema::hasTable('tour_itinerary_stops')) {
-            $tour->itineraryStops()->createMany([
-                ['time' => '08:30 AM', 'title' => 'Hotel Pickup & Departure', 'description' => 'Morning pickup from your hotel in Moshi/Arusha and transfer to excursion start point.', 'sort_order' => 1],
-                ['time' => '10:00 AM', 'title' => 'Main Excursion & Guided Tour', 'description' => 'Guided exploration, sightseeing, and local Tanzanian lunch experience.', 'sort_order' => 2],
-                ['time' => '04:00 PM', 'title' => 'Return Transfer & Hotel Drop-off', 'description' => 'Scenic return drive back to your hotel with memorable safari photos.', 'sort_order' => 3],
-            ]);
-        }
+        $tour->itineraryStops()->createMany([
+            ['time' => '08:30 AM', 'title' => 'Hotel Pickup & Departure', 'description' => 'Morning pickup from your hotel in Moshi/Arusha and transfer to excursion start point.', 'sort_order' => 1],
+            ['time' => '10:00 AM', 'title' => 'Main Excursion & Guided Tour', 'description' => 'Guided exploration, sightseeing, and local Tanzanian lunch experience.', 'sort_order' => 2],
+            ['time' => '04:00 PM', 'title' => 'Return Transfer & Hotel Drop-off', 'description' => 'Scenic return drive back to your hotel with memorable safari photos.', 'sort_order' => 3],
+        ]);
 
         // Auto-seed default inclusions
-        if (\Illuminate\Support\Facades\Schema::hasTable('tour_inclusions')) {
-            $tour->inclusionItems()->createMany([
-                ['type' => 'include', 'text' => 'Professional Licensed English-Speaking Guide', 'sort_order' => 1],
-                ['type' => 'include', 'text' => 'Private Transport & Hotel Pickup / Drop-off', 'sort_order' => 2],
-                ['type' => 'include', 'text' => 'Bottled Mineral Water & Picnic Lunch', 'sort_order' => 3],
-                ['type' => 'exclude', 'text' => 'Personal expenses and tips for guide', 'sort_order' => 4],
-            ]);
-        }
+        $tour->inclusionItems()->createMany([
+            ['type' => 'include', 'text' => 'Professional Licensed English-Speaking Guide', 'sort_order' => 1],
+            ['type' => 'include', 'text' => 'Private Transport & Hotel Pickup / Drop-off', 'sort_order' => 2],
+            ['type' => 'include', 'text' => 'Bottled Mineral Water & Picnic Lunch', 'sort_order' => 3],
+            ['type' => 'exclude', 'text' => 'Personal expenses and tips for guide', 'sort_order' => 4],
+        ]);
 
         return redirect()->route('admin.day-trips.index')
             ->with('success', __("Day Trip '{$tour->title}' created successfully!"));
@@ -271,14 +265,37 @@ class DayTripController extends Controller
             'featured_image_upload' => 'nullable|image|max:10240',
         ]);
 
+        $requiredSchema = [];
+        if ($request->has('price_tiers')) {
+            $requiredSchema['tour_price_tiers'] = [
+                'tour_id', 'min_people', 'max_people', 'discount_percent',
+            ];
+        }
+        if ($request->has('stops')) {
+            $requiredSchema['tour_itinerary_stops'] = [
+                'tour_id', 'time', 'title', 'description', 'sort_order',
+            ];
+        }
+        if ($request->has('inclusions')) {
+            $requiredSchema['tour_inclusions'] = ['tour_id', 'type', 'text', 'sort_order'];
+        }
+        if ($request->has('extras_list')) {
+            $requiredSchema['tour_extras'] = [
+                'tour_id', 'name', 'description', 'duration', 'image', 'price', 'price_type',
+                'inclusions', 'child_pricing_mode', 'child_price', 'max_qty', 'is_active', 'sort_order',
+            ];
+        }
+        if ($request->has('availabilities')) {
+            $requiredSchema['tour_availabilities'] = ['tour_id', 'weekday', 'is_open'];
+        }
+        if ($request->has('blackout_dates')) {
+            $requiredSchema['tour_blackout_dates'] = ['tour_id', 'date', 'reason'];
+        }
+        $this->assertDayTripRelatedSchemaReady($requiredSchema);
+
         $validated['slug'] = Str::slug($request->input('slug') ?: ($validated['title'] ?? $tour->title));
 
-        $validatedData = [];
-        foreach ($validated as $key => $val) {
-            if (\Illuminate\Support\Facades\Schema::hasColumn('tours', $key)) {
-                $validatedData[$key] = $val;
-            }
-        }
+        $validatedData = $this->validatedTourAttributes($validated);
 
         if ($request->hasFile('featured_image_upload')) {
             if ($tour->featured_image && ! str_contains($tour->featured_image, 'media/')) {
@@ -342,36 +359,6 @@ class DayTripController extends Controller
 
         // Sync Extras / Add-ons
         if ($request->has('extras_list')) {
-            try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('tour_extras')) {
-                    \Illuminate\Support\Facades\Schema::table('tour_extras', function ($table) {
-                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'description')) {
-                            $table->text('description')->nullable();
-                        }
-                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'duration')) {
-                            $table->string('duration', 100)->nullable();
-                        }
-                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'image')) {
-                            $table->string('image', 2048)->nullable();
-                        }
-                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'inclusions')) {
-                            $table->json('inclusions')->nullable();
-                        }
-                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'child_pricing_mode')) {
-                            $table->string('child_pricing_mode', 20)->default('inherit');
-                        }
-                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'child_price')) {
-                            $table->decimal('child_price', 10, 2)->default(0.00);
-                        }
-                        if (! \Illuminate\Support\Facades\Schema::hasColumn('tour_extras', 'sort_order')) {
-                            $table->integer('sort_order')->default(0);
-                        }
-                    });
-                }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Auto-adding tour_extras columns failed: ' . $e->getMessage());
-            }
-
             $tour->extraAddons()->delete();
             foreach ((array) $request->input('extras_list') as $ext) {
                 if (! empty($ext['name']) && isset($ext['price'])) {
@@ -392,14 +379,7 @@ class DayTripController extends Controller
                         'is_active' => ! empty($ext['is_active']),
                     ];
 
-                    $extraData = [];
-                    foreach ($possibleData as $k => $v) {
-                        if (\Illuminate\Support\Facades\Schema::hasColumn('tour_extras', $k)) {
-                            $extraData[$k] = $v;
-                        }
-                    }
-
-                    $tour->extraAddons()->create($extraData);
+                    $tour->extraAddons()->create($possibleData);
                 }
             }
         }
@@ -451,9 +431,64 @@ class DayTripController extends Controller
             ->with('success', __("Day Trip '{$tour->title}' updated successfully!"));
     }
 
+    /**
+     * Do not silently omit validated day-trip fields when the database schema
+     * is behind the migrations.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function validatedTourAttributes(array $attributes): array
+    {
+        unset($attributes['featured_image_upload']);
+
+        $missing = array_values(array_filter(
+            array_keys($attributes),
+            fn ($column) => ! \Illuminate\Support\Facades\Schema::hasColumn('tours', $column)
+        ));
+
+        if ($missing !== []) {
+            \Illuminate\Support\Facades\Log::error('Day trip save blocked because tour columns are missing.', [
+                'columns' => $missing,
+            ]);
+            abort(503, 'The day trip could not be saved because the database schema is incomplete.');
+        }
+
+        return $attributes;
+    }
+
+    /**
+     * @param  array<string, array<int, string>>  $schema
+     */
+    private function assertDayTripRelatedSchemaReady(array $schema): void
+    {
+        $missing = [];
+
+        foreach ($schema as $table => $columns) {
+            if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+                $missing[] = $table;
+                continue;
+            }
+
+            foreach ($columns as $column) {
+                if (! \Illuminate\Support\Facades\Schema::hasColumn($table, $column)) {
+                    $missing[] = $table.'.'.$column;
+                }
+            }
+        }
+
+        if ($missing !== []) {
+            \Illuminate\Support\Facades\Log::error('Day trip action blocked because related schema is missing.', [
+                'tables' => $missing,
+            ]);
+            abort(503, 'The day trip could not be saved because the database schema is incomplete.');
+        }
+    }
+
     public function togglePublish($dayTrip)
     {
         $tour = $this->resolveTour($dayTrip);
+        $this->validatedTourAttributes(['is_published' => ! $tour->is_published]);
         $tour->is_published = ! $tour->is_published;
         if ($tour->is_published && \Illuminate\Support\Facades\Schema::hasColumn('tours', 'published_at')) {
             $tour->published_at = now();
@@ -478,6 +513,10 @@ class DayTripController extends Controller
     public function publish($dayTrip)
     {
         $tour = $this->resolveTour($dayTrip);
+        $this->assertDayTripRelatedSchemaReady([
+            'tour_itinerary_stops' => ['tour_id', 'time', 'title', 'description', 'sort_order'],
+            'tour_inclusions' => ['tour_id', 'type', 'text', 'sort_order'],
+        ]);
 
         if ((float) $tour->price <= 0) {
             return back()->with('error', __('Cannot publish Day Trip. Adult price must be greater than $0.'));
@@ -489,36 +528,40 @@ class DayTripController extends Controller
         if (empty($tour->cancellation_policy)) $tour->cancellation_policy = 'Free cancellation up to 24 hours before trip departure time.';
         if (empty($tour->meta_title)) $tour->meta_title = Str::limit(($tour->title ?: 'Day Trip') . ' - Twina Safaris', 60);
         if (empty($tour->featured_image)) $tour->featured_image = 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=80';
+        $this->validatedTourAttributes([
+            'start_time' => $tour->start_time,
+            'departure_location' => $tour->departure_location,
+            'cancellation_policy' => $tour->cancellation_policy,
+            'meta_title' => $tour->meta_title,
+            'featured_image' => $tour->featured_image,
+            'is_published' => true,
+        ]);
         $tour->save();
 
         $tour->load(['itineraryStops', 'inclusionItems']);
 
         // Auto-seed itinerary stops if count < 3
         if ($tour->itineraryStops->count() < 3) {
-            if (\Illuminate\Support\Facades\Schema::hasTable('tour_itinerary_stops')) {
-                $existingCount = $tour->itineraryStops->count();
-                $defaultStops = [
-                    ['time' => '08:30 AM', 'title' => 'Hotel Pickup & Departure', 'description' => 'Morning pickup from your hotel in Moshi/Arusha and transfer to excursion start point.', 'sort_order' => 1],
-                    ['time' => '10:00 AM', 'title' => 'Main Excursion & Guided Tour', 'description' => 'Guided exploration, sightseeing, and local Tanzanian lunch experience.', 'sort_order' => 2],
-                    ['time' => '04:00 PM', 'title' => 'Return Transfer & Hotel Drop-off', 'description' => 'Scenic return drive back to your hotel with memorable safari photos.', 'sort_order' => 3],
-                ];
-                for ($i = $existingCount; $i < 3; $i++) {
-                    $tour->itineraryStops()->create($defaultStops[$i]);
-                }
-                $tour->load('itineraryStops');
+            $existingCount = $tour->itineraryStops->count();
+            $defaultStops = [
+                ['time' => '08:30 AM', 'title' => 'Hotel Pickup & Departure', 'description' => 'Morning pickup from your hotel in Moshi/Arusha and transfer to excursion start point.', 'sort_order' => 1],
+                ['time' => '10:00 AM', 'title' => 'Main Excursion & Guided Tour', 'description' => 'Guided exploration, sightseeing, and local Tanzanian lunch experience.', 'sort_order' => 2],
+                ['time' => '04:00 PM', 'title' => 'Return Transfer & Hotel Drop-off', 'description' => 'Scenic return drive back to your hotel with memorable safari photos.', 'sort_order' => 3],
+            ];
+            for ($i = $existingCount; $i < 3; $i++) {
+                $tour->itineraryStops()->create($defaultStops[$i]);
             }
+            $tour->load('itineraryStops');
         }
 
         // Auto-seed inclusion items if count < 1
         if ($tour->inclusionItems->where('type', 'include')->count() < 1) {
-            if (\Illuminate\Support\Facades\Schema::hasTable('tour_inclusions')) {
-                $tour->inclusionItems()->create([
-                    'type' => 'include',
-                    'text' => 'Professional Licensed English-Speaking Guide & Transport',
-                    'sort_order' => 1,
-                ]);
-                $tour->load('inclusionItems');
-            }
+            $tour->inclusionItems()->create([
+                'type' => 'include',
+                'text' => 'Professional Licensed English-Speaking Guide & Transport',
+                'sort_order' => 1,
+            ]);
+            $tour->load('inclusionItems');
         }
 
         $updateData = ['is_published' => true];

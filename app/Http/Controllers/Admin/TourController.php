@@ -12,29 +12,18 @@ use App\Services\AiTranslationService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class TourController extends Controller
 {
-    /**
-     * Tour columns the request wanted to write but the database does not have.
-     * Reported back to the administrator after a partial save.
-     *
-     * @var array<int, string>
-     */
-    private array $skippedColumns = [];
-
-    // Whether this request already tried to bring the schema up to date.
-    private bool $migrateAttempted = false;
-
     public function index()
     {
         try {
@@ -182,6 +171,7 @@ class TourController extends Controller
     private function handleStore(Request $request)
     {
         $this->prepareListInput($request);
+        $this->normalizeTourDecimalInputs($request);
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -348,25 +338,11 @@ class TourController extends Controller
             'operator' => 'nullable|string|max:255',
         ]);
 
+        $this->assertTourRelatedSchemaReady($request);
+
         $data = $request->except(['featured_image', 'featured_image_upload', 'brochure_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token', 'save_action', 'custom_activity']);
 
-        // Auto-add extras column if missing on production database
-        try {
-            if (! Schema::hasColumn('tours', 'extras')) {
-                DB::statement('ALTER TABLE tours ADD COLUMN extras LONGTEXT DEFAULT NULL');
-            }
-            if (! Schema::hasColumn('tours', 'accommodation_options')) {
-                DB::statement('ALTER TABLE tours ADD COLUMN accommodation_options LONGTEXT DEFAULT NULL');
-            }
-        } catch (\Throwable $e) {
-            Log::error('Auto-adding columns failed: '.$e->getMessage());
-        }
-
-        if (Schema::hasColumn('tours', 'extras')) {
-            $data['extras'] = $this->normaliseExtras((array) $request->input('extras', []));
-        } else {
-            unset($data['extras']);
-        }
+        $data['extras'] = $this->normaliseExtras((array) $request->input('extras', []));
 
         // Process Accommodation Options Repeater
         if ($request->has('accommodation_options') && is_array($request->accommodation_options)) {
@@ -410,9 +386,7 @@ class TourController extends Controller
                 }
             }
 
-            if (Schema::hasColumn('tours', 'accommodation_options')) {
-                $data['accommodation_options'] = $cleanAccOptions;
-            }
+            $data['accommodation_options'] = $cleanAccOptions;
         }
 
         // Handle Magic Code Itinerary & Package Data vs Manual Builder
@@ -445,8 +419,11 @@ class TourController extends Controller
                 if (isset($decoded['good_to_know'])) {
                     $data['good_to_know'] = $decoded['good_to_know'];
                 }
-                if (isset($decoded['price'])) {
-                    $data['price'] = $decoded['price'];
+                if (array_key_exists('price', $decoded)) {
+                    $data['price'] = Validator::make(
+                        ['price' => $decoded['price']],
+                        ['price' => 'required|numeric|min:0']
+                    )->validate()['price'];
                 }
                 if (isset($decoded['duration_days'])) {
                     $data['duration_days'] = $decoded['duration_days'];
@@ -613,7 +590,7 @@ class TourController extends Controller
                     $this->syncRouteStops($tour, (array) $request->input('route_stops', []));
                 }
 
-                if ($request->hasFile('gallery_images') && Schema::hasTable('tour_images')) {
+                if ($request->hasFile('gallery_images')) {
                     foreach ($request->file('gallery_images') as $image) {
                         $path = $image->store('tours/gallery', 'public');
                         $tour->images()->create([
@@ -640,6 +617,8 @@ class TourController extends Controller
 
                 return $tour;
             });
+        } catch (ValidationException|HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Throwable $e) {
             Log::error('Tour insert failed: '.$e->getMessage(), ['exception' => $e]);
 
@@ -651,7 +630,7 @@ class TourController extends Controller
         Cache::forget('nav_categories_v7');
 
         return redirect()->route('admin.tours.index')
-            ->with('success', $this->successMessage('Tour created successfully!'));
+            ->with('success', 'Tour created successfully!');
     }
 
     public function show(Tour $tour)
@@ -690,6 +669,7 @@ class TourController extends Controller
     private function handleUpdate(Request $request, Tour $tour)
     {
         $this->prepareListInput($request);
+        $this->normalizeTourDecimalInputs($request);
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -856,28 +836,11 @@ class TourController extends Controller
             'operator' => 'nullable|string|max:255',
         ]);
 
+        $this->assertTourRelatedSchemaReady($request);
+
         $data = $request->except(['featured_image', 'featured_image_upload', 'brochure_upload', 'gallery_images', 'translations', 'itinerary_raw', 'itinerary_images', 'inclusions_raw', 'exclusions_raw', 'what_to_bring_raw', 'good_to_know_raw', 'extras', 'accommodation_options', 'route_stops', '_submission_token', 'save_action', 'custom_activity']);
 
-        // Auto-add extras and accommodation_options column if missing on production database
-        try {
-            if (! Schema::hasColumn('tours', 'extras')) {
-                DB::statement('ALTER TABLE tours ADD COLUMN extras LONGTEXT DEFAULT NULL');
-            }
-            if (! Schema::hasColumn('tours', 'accommodation_options')) {
-                DB::statement('ALTER TABLE tours ADD COLUMN accommodation_options LONGTEXT DEFAULT NULL');
-            }
-        } catch (\Throwable $e) {
-            Log::error('Auto-adding columns failed: '.$e->getMessage());
-        }
-
-        if (Schema::hasColumn('tours', 'extras')) {
-            $data['extras'] = $this->normaliseExtras((array) $request->input('extras', []));
-        } else {
-            unset($data['extras']);
-            if (isset($tour)) {
-                $tour->offsetUnset('extras');
-            }
-        }
+        $data['extras'] = $this->normaliseExtras((array) $request->input('extras', []));
 
         // Process Accommodation Options Repeater
         if ($request->has('accommodation_options') && is_array($request->accommodation_options)) {
@@ -921,9 +884,7 @@ class TourController extends Controller
                 }
             }
 
-            if (Schema::hasColumn('tours', 'accommodation_options')) {
-                $data['accommodation_options'] = $cleanAccOptions;
-            }
+            $data['accommodation_options'] = $cleanAccOptions;
         }
 
         // Handle Magic Code Itinerary & Package Data vs Manual Builder
@@ -956,8 +917,11 @@ class TourController extends Controller
                 if (isset($decoded['good_to_know'])) {
                     $data['good_to_know'] = $decoded['good_to_know'];
                 }
-                if (isset($decoded['price'])) {
-                    $data['price'] = $decoded['price'];
+                if (array_key_exists('price', $decoded)) {
+                    $data['price'] = Validator::make(
+                        ['price' => $decoded['price']],
+                        ['price' => 'required|numeric|min:0']
+                    )->validate()['price'];
                 }
                 if (isset($decoded['duration_days'])) {
                     $data['duration_days'] = $decoded['duration_days'];
@@ -1166,7 +1130,7 @@ class TourController extends Controller
                     $this->saveTranslations($tour, (array) $request->translations);
                 }
 
-                if ($request->hasFile('gallery_images') && Schema::hasTable('tour_images')) {
+                if ($request->hasFile('gallery_images')) {
                     foreach ($request->file('gallery_images') as $image) {
                         $path = $image->store('tours/gallery', 'public');
                         $tour->images()->create([
@@ -1187,6 +1151,8 @@ class TourController extends Controller
                     }
                 }
             });
+        } catch (ValidationException|HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Throwable $e) {
             Log::error('Tour update query failed: '.$e->getMessage(), ['exception' => $e, 'tour' => $tour->slug]);
 
@@ -1198,7 +1164,7 @@ class TourController extends Controller
         Cache::forget('nav_categories_v7');
 
         return redirect()->route('admin.tours.index')
-            ->with('success', $this->successMessage('Tour updated successfully!'));
+            ->with('success', 'Tour updated successfully!');
     }
 
     public function deleteImage(TourImage $image)
@@ -1230,6 +1196,11 @@ class TourController extends Controller
     private function syncRouteStops(Tour $tour, array $stops): void
     {
         if (! Schema::hasTable('tour_route_stops')) {
+            if ($stops !== []) {
+                Log::error('Tour save blocked because the route-stops table is missing.');
+                abort(503, 'The tour could not be saved because the database schema is incomplete. Contact an administrator.');
+            }
+
             return;
         }
 
@@ -1397,6 +1368,36 @@ class TourController extends Controller
         }
     }
 
+    private function normalizeTourDecimalInputs(Request $request): void
+    {
+        foreach ([
+            'child_price',
+            'child_discount_percent',
+            'deposit_required_percent',
+            'meeting_point_latitude',
+            'meeting_point_longitude',
+            'rating',
+            'group_discount',
+            'resident_price',
+            'group_price',
+            'net_cost',
+        ] as $field) {
+            $value = $request->input($field);
+
+            if ($request->exists($field) && is_string($value) && trim($value) === '') {
+                $request->merge([$field => null]);
+            }
+        }
+
+        foreach (['pickup_fee', 'infant_price'] as $field) {
+            $value = $request->input($field);
+
+            if ($request->exists($field) && ($value === null || (is_string($value) && trim($value) === ''))) {
+                $request->merge([$field => 0]);
+            }
+        }
+    }
+
     /**
      * Split a delimited string into a clean, re-indexed list of values.
      *
@@ -1413,12 +1414,8 @@ class TourController extends Controller
     }
 
     /**
-     * Guarantee that every tour column the request wants to write exists.
-     *
-     * A database that is behind its migrations used to make the save explode
-     * with a QueryException (HTTP 500). Now we bring the schema up to date when
-     * possible and, failing that, drop only the unsupported keys so the rest of
-     * the tour is still stored.
+     * Refuse a save against an incomplete schema instead of applying DDL or
+     * silently dropping submitted fields.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -1426,7 +1423,8 @@ class TourController extends Controller
     private function guardTourColumns(array $data): array
     {
         if (! Schema::hasTable('tours')) {
-            return $data;
+            Log::error('Tour save blocked because the tours table is missing.');
+            abort(503, 'The tour could not be saved because the database schema is incomplete. Contact an administrator.');
         }
 
         $fillable = array_flip((new Tour)->getFillable());
@@ -1437,54 +1435,41 @@ class TourController extends Controller
         );
 
         if ($missing === []) {
-            return array_intersect_key($data, $existing);
+            return $data;
         }
 
-        Log::warning('Tour save found missing database columns: '.implode(', ', $missing));
+        Log::error('Tour save blocked because required database columns are missing.', [
+            'columns' => array_values($missing),
+        ]);
 
-        $lock = null;
-        $acquired = false;
+        abort(503, 'The tour could not be saved because the database schema is incomplete. Contact an administrator.');
+    }
 
-        try {
-            try {
-                $lock = Cache::lock('admin:tours:migrate', 60);
-                $acquired = $lock->get();
-            } catch (\Throwable $lockError) {
-                // No lock support available (the cache table may be missing
-                // too): migrate anyway, but only once per request.
-                $acquired = ! $this->migrateAttempted;
-                Log::notice('Cache lock unavailable during tour save: '.$lockError->getMessage());
-            }
+    private function assertTourRelatedSchemaReady(Request $request): void
+    {
+        $requiredTables = [];
 
-            if ($acquired) {
-                $this->migrateAttempted = true;
-                Artisan::call('migrate', ['--force' => true]);
-                Log::info('Pending migrations were run while saving a tour.');
-            }
-        } catch (\Throwable $e) {
-            Log::error('Automatic migrate during tour save failed: '.$e->getMessage());
-        } finally {
-            if ($acquired && $lock !== null) {
-                try {
-                    $lock->release();
-                } catch (\Throwable $e) {
-                    Log::notice('Could not release the migrate lock: '.$e->getMessage());
-                }
-            }
+        if (is_array($request->input('route_stops')) && $request->input('route_stops') !== []) {
+            $requiredTables[] = 'tour_route_stops';
+        }
+        if (is_array($request->input('translations')) && $request->input('translations') !== []) {
+            $requiredTables[] = 'tour_translations';
+        }
+        if ($request->hasFile('gallery_images') || $request->filled('gallery_library')) {
+            $requiredTables[] = 'tour_images';
         }
 
-        $existing = array_flip(Schema::getColumnListing('tours'));
-        $stillMissing = array_diff(
-            array_keys(array_intersect_key($data, $fillable)),
-            array_keys($existing)
-        );
+        $missingTables = array_values(array_filter(
+            array_unique($requiredTables),
+            fn ($table) => ! Schema::hasTable($table)
+        ));
 
-        if ($stillMissing !== []) {
-            $this->skippedColumns = array_values($stillMissing);
-            Log::error('Tour save skipped columns that are still missing: '.implode(', ', $stillMissing));
+        if ($missingTables !== []) {
+            Log::error('Tour save blocked because required related tables are missing.', [
+                'tables' => $missingTables,
+            ]);
+            abort(503, 'The tour could not be saved because the database schema is incomplete. Contact an administrator.');
         }
-
-        return array_intersect_key($data, $existing);
     }
 
     /**
@@ -1611,8 +1596,7 @@ class TourController extends Controller
     }
 
     /**
-     * Persist the per-locale translations without letting a schema or NOT NULL
-     * problem break the whole save.
+     * Persist all submitted locale translations or fail the parent save.
      *
      * @param  array<mixed>  $translations
      */
@@ -1623,14 +1607,15 @@ class TourController extends Controller
         }
 
         if (! Schema::hasTable('tour_translations')) {
-            Log::warning('tour_translations table is missing; translations were not saved.');
-
-            return;
+            Log::error('Tour save blocked because the translations table is missing.');
+            abort(503, 'The tour could not be saved because the database schema is incomplete. Contact an administrator.');
         }
 
         foreach ($translations as $locale => $fields) {
             if (! is_array($fields)) {
-                continue;
+                throw ValidationException::withMessages([
+                    'translations.'.$locale => __('Translation details must be submitted as a valid set of fields.'),
+                ]);
             }
 
             foreach (['itinerary', 'highlights', 'inclusions', 'exclusions', 'faqs'] as $jsonField) {
@@ -1649,11 +1634,12 @@ class TourController extends Controller
                 continue;
             }
 
-            // A translation without a title is incomplete — skip it entirely
-            // rather than copying the source title, which would create a stub
-            // record that looks like a real translation to hreflang and SEO.
+            // A translation without a title is incomplete; reject it rather
+            // than silently dropping the other submitted translated fields.
             if (trim((string) ($fields['title'] ?? '')) === '') {
-                continue;
+                throw ValidationException::withMessages([
+                    'translations.'.$locale.'.title' => __('A translated title is required when other translation content is provided.'),
+                ]);
             }
 
             // When the admin manually edits a translation, mark it as manually_edited
@@ -1664,20 +1650,9 @@ class TourController extends Controller
                 $tour->translations()->updateOrCreate(['locale' => $locale], $fields);
             } catch (\Throwable $e) {
                 Log::error('Failed to save tour translation ['.$locale.']: '.$e->getMessage());
+                throw $e;
             }
         }
     }
 
-    /**
-     * Append a warning when some fields could not be written to the database.
-     */
-    private function successMessage(string $base): string
-    {
-        if ($this->skippedColumns === []) {
-            return $base;
-        }
-
-        return $base.' Note: these fields were not saved because the database is missing columns: '
-            .implode(', ', $this->skippedColumns).'. Run "php artisan migrate --force" to fix it.';
-    }
 }

@@ -17,7 +17,6 @@ use App\Support\TourPackageFormData;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,16 +27,6 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class TourPackageAdminController extends Controller
 {
-    /**
-     * Tour package columns / related tables the database could not provide.
-     * Reported to the administrator after a partial save.
-     *
-     * @var array<int, string>
-     */
-    private array $skippedSchemaItems = [];
-
-    private bool $migrateAttempted = false;
-
     public function index(Request $request)
     {
         $query = TourPackage::query()
@@ -183,7 +172,7 @@ class TourPackageAdminController extends Controller
 
         return redirect()
             ->route('admin.tour-packages.index')
-            ->with('success', $this->successMessage('Tour package created successfully.'));
+            ->with('success', 'Tour package created successfully.');
     }
 
     public function edit(TourPackage $tourPackage)
@@ -237,7 +226,7 @@ class TourPackageAdminController extends Controller
 
         return redirect()
             ->route('admin.tour-packages.index')
-            ->with('success', $this->successMessage('Tour package updated successfully.'));
+            ->with('success', 'Tour package updated successfully.');
     }
 
     /**
@@ -363,10 +352,8 @@ class TourPackageAdminController extends Controller
         $name = $tourPackage->name;
 
         DB::transaction(function () use ($tourPackage) {
-            // Some installations created these tables through the legacy
-            // auto-schema guard, which does not add foreign keys. Delete the
-            // related rows explicitly so no orphaned itinerary, translation or
-            // room-option records survive a package deletion.
+            // Delete related rows explicitly so legacy databases without
+            // foreign keys do not retain orphaned package records.
             $dayIds = $tourPackage->itineraryDays()->pluck('id');
 
             if ($dayIds->isNotEmpty()) {
@@ -387,6 +374,7 @@ class TourPackageAdminController extends Controller
 
     public function togglePublish(TourPackage $tourPackage)
     {
+        $this->assertPackageColumnsExist(['is_published', 'is_active', 'published_at']);
         $tourPackage->togglePublication();
 
         return back()->with(
@@ -397,6 +385,7 @@ class TourPackageAdminController extends Controller
 
     public function toggleFeature(TourPackage $tourPackage)
     {
+        $this->assertPackageColumnsExist(['is_featured']);
         $tourPackage->toggleFeatured();
 
         return back()->with(
@@ -735,12 +724,6 @@ class TourPackageAdminController extends Controller
             return;
         }
 
-        if (! Schema::hasTable('tour_package_translations')) {
-            $this->noteSkipped('tour_package_translations table');
-
-            return;
-        }
-
         $package->translations()->delete();
 
         $submitted = (array) $request->input('translations', []);
@@ -781,12 +764,6 @@ class TourPackageAdminController extends Controller
     private function syncItinerary(TourPackage $package, Request $request): void
     {
         if (! $request->has('itinerary_days')) {
-            return;
-        }
-
-        if (! Schema::hasTable('package_itinerary_days')) {
-            $this->noteSkipped('package_itinerary_days table');
-
             return;
         }
 
@@ -838,12 +815,6 @@ class TourPackageAdminController extends Controller
 
     private function syncDayTranslations(PackageItineraryDay $day, array $data): void
     {
-        if (! Schema::hasTable('package_itinerary_day_translations')) {
-            $this->noteSkipped('package_itinerary_day_translations table');
-
-            return;
-        }
-
         $submitted = is_array($data['translations'] ?? null) ? $data['translations'] : [];
 
         foreach (LocaleHelper::translationLocales() as $locale) {
@@ -897,12 +868,6 @@ class TourPackageAdminController extends Controller
     private function syncRoomOptions(TourPackage $package, Request $request): void
     {
         if (! $request->has('room_options') && ! $request->has('room_supplements')) {
-            return;
-        }
-
-        if (! Schema::hasTable('package_room_options')) {
-            $this->noteSkipped('package_room_options table');
-
             return;
         }
 
@@ -964,12 +929,6 @@ class TourPackageAdminController extends Controller
     private function syncDepartures(TourPackage $package, Request $request): void
     {
         if (! $request->has('departures')) {
-            return;
-        }
-
-        if (! Schema::hasTable('package_departures')) {
-            $this->noteSkipped('package_departures table');
-
             return;
         }
 
@@ -1241,21 +1200,14 @@ class TourPackageAdminController extends Controller
     }
 
     /**
-     * Guarantee every tour_packages column the save wants to write exists.
-     *
-     * A database behind its migrations used to abort the whole save with a
-     * QueryException (HTTP 500, form lost). Now we run pending migrations
-     * when possible and otherwise drop only the unsupported keys.
+     * Refuse a save against an incomplete schema rather than applying DDL or
+     * silently dropping fields from the submitted package.
      *
      * @param  array<string, mixed>  $attributes
      * @return array<string, mixed>
      */
     private function guardPackageColumns(array $attributes): array
     {
-        if (! Schema::hasTable('tour_packages')) {
-            return $attributes;
-        }
-
         $relatedTables = [
             'tour_package_translations',
             'package_itinerary_days',
@@ -1265,89 +1217,47 @@ class TourPackageAdminController extends Controller
         ];
 
         $fillable = array_flip((new TourPackage)->getFillable());
-        $existing = array_flip(Schema::getColumnListing('tour_packages'));
-        $missingColumns = array_diff(
-            array_keys(array_intersect_key($attributes, $fillable)),
-            array_keys($existing)
-        );
+        $tableExists = Schema::hasTable('tour_packages');
+        $existing = $tableExists ? array_flip(Schema::getColumnListing('tour_packages')) : [];
+        $missingColumns = $tableExists
+            ? array_values(array_diff(
+                array_keys(array_intersect_key($attributes, $fillable)),
+                array_keys($existing)
+            ))
+            : ['tour_packages'];
         $missingTables = array_values(array_filter(
             $relatedTables,
             fn ($table) => ! Schema::hasTable($table)
         ));
 
         if ($missingColumns === [] && $missingTables === []) {
-            return array_intersect_key($attributes, $existing);
+            return $attributes;
         }
 
-        Log::warning('Tour package save found missing schema: columns=['.implode(', ', $missingColumns).'] tables=['.implode(', ', $missingTables).']');
+        Log::error('Tour package save blocked because required database schema is missing.', [
+            'columns' => $missingColumns,
+            'tables' => $missingTables,
+        ]);
 
-        $this->runPendingMigrations();
-
-        $existing = array_flip(Schema::getColumnListing('tour_packages'));
-        $stillMissing = array_diff(
-            array_keys(array_intersect_key($attributes, $fillable)),
-            array_keys($existing)
-        );
-
-        foreach ($stillMissing as $column) {
-            $this->noteSkipped('tour_packages.'.$column);
-        }
-
-        return array_intersect_key($attributes, $existing);
+        abort(503, 'The tour package could not be saved because the database schema is incomplete. Contact an administrator.');
     }
 
-    private function runPendingMigrations(): void
+    /**
+     * @param  array<int, string>  $columns
+     */
+    private function assertPackageColumnsExist(array $columns): void
     {
-        if ($this->migrateAttempted) {
-            return;
+        $existing = Schema::hasTable('tour_packages')
+            ? array_flip(Schema::getColumnListing('tour_packages'))
+            : [];
+        $missing = array_values(array_diff($columns, array_keys($existing)));
+
+        if ($missing !== []) {
+            Log::error('Tour package action blocked because required database columns are missing.', [
+                'columns' => $missing,
+            ]);
+            abort(503, 'The tour package action is unavailable because the database schema is incomplete.');
         }
-
-        $lock = null;
-        $acquired = false;
-
-        try {
-            try {
-                $lock = Cache::lock('admin:tour-packages:migrate', 60);
-                $acquired = $lock->get();
-            } catch (\Throwable $lockError) {
-                $acquired = ! $this->migrateAttempted;
-                Log::notice('Cache lock unavailable during tour package save: '.$lockError->getMessage());
-            }
-
-            if ($acquired) {
-                $this->migrateAttempted = true;
-                Artisan::call('migrate', ['--force' => true]);
-                Log::info('Pending migrations were run while saving a tour package.');
-            }
-        } catch (\Throwable $e) {
-            Log::error('Automatic migrate during tour package save failed: '.$e->getMessage());
-        } finally {
-            if ($acquired && $lock !== null) {
-                try {
-                    $lock->release();
-                } catch (\Throwable $e) {
-                    Log::notice('Could not release the migrate lock: '.$e->getMessage());
-                }
-            }
-        }
-    }
-
-    private function noteSkipped(string $item): void
-    {
-        if (! in_array($item, $this->skippedSchemaItems, true)) {
-            $this->skippedSchemaItems[] = $item;
-            Log::error('Tour package save skipped schema item: '.$item);
-        }
-    }
-
-    private function successMessage(string $base): string
-    {
-        if ($this->skippedSchemaItems === []) {
-            return $base;
-        }
-
-        return $base.' Note: some fields were not saved because the database is missing: '
-            .implode(', ', $this->skippedSchemaItems).'. Run "php artisan migrate --force" to fix it.';
     }
 
     private function submissionTokenUsed(string $token): bool

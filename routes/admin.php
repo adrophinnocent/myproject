@@ -83,25 +83,6 @@ Route::get('/admin/clear-cache', function () {
     }
 })->middleware(['auth', IsAdmin::class])->name('admin.clear-cache');
 
-Route::get('/admin/run-migrations', function () {
-    try {
-        Artisan::call('migrate', ['--force' => true]);
-        Artisan::call('route:clear');
-        Artisan::call('config:clear');
-        Artisan::call('view:clear');
-
-        return response()->json([
-            'success' => true,
-            'output' => Artisan::output(),
-        ]);
-    } catch (Throwable $e) {
-        return response()->json([
-            'success' => false,
-            'error' => $e->getMessage(),
-        ], 500);
-    }
-})->middleware(['auth', IsAdmin::class])->name('admin.run-migrations');
-
 Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () {
     // Universal Tour Package & Accommodation Management System Routes
     Route::resource('/accommodations', AccommodationController::class)->except(['show'])->names('admin.accommodations');

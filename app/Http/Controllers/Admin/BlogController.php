@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -35,7 +34,7 @@ class BlogController extends Controller
 
     public function store(Request $request)
     {
-        $this->ensureTablesExist();
+        $this->assertSchemaReady();
 
         $request->validate([
             'title' => 'required|string|max:255',
@@ -83,7 +82,7 @@ class BlogController extends Controller
 
     public function update(Request $request, BlogPost $blog)
     {
-        $this->ensureTablesExist();
+        $this->assertSchemaReady();
 
         $request->validate([
             'title' => 'required|string|max:255',
@@ -268,16 +267,11 @@ class BlogController extends Controller
         return $content;
     }
 
-    private function ensureTablesExist(): void
+    private function assertSchemaReady(): void
     {
-        try {
-            if (Schema::hasTable('blog_posts') && ! Schema::hasColumn('blog_posts', 'hero_caption')) {
-                Schema::table('blog_posts', function (Blueprint $table) {
-                    $table->string('hero_caption')->nullable()->after('excerpt');
-                });
-            }
-        } catch (\Throwable $e) {
-            Log::error('Blog schema update failed: '.$e->getMessage());
+        if (! Schema::hasTable('blog_posts') || ! Schema::hasColumn('blog_posts', 'hero_caption')) {
+            Log::error('Blog save blocked because the required database schema is missing.');
+            abort(503, 'The blog post could not be saved because the database schema is incomplete.');
         }
     }
 }

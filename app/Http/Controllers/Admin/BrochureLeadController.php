@@ -9,7 +9,6 @@ use App\Models\BrochureLeadDownload;
 use App\Models\Safari;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -20,7 +19,7 @@ class BrochureLeadController extends Controller
 {
     public function index(Request $request)
     {
-        $this->ensureTablesExist();
+        $this->assertSchemaReady();
 
         $query = BrochureLead::with(['downloads', 'booking', 'quotation']);
 
@@ -146,6 +145,8 @@ class BrochureLeadController extends Controller
 
     public function export(Request $request)
     {
+        $this->assertSchemaReady();
+
         $query = BrochureLead::with(['downloads', 'booking', 'quotation']);
 
         if ($request->filled('search')) {
@@ -213,14 +214,19 @@ class BrochureLeadController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    private function ensureTablesExist(): void
+    private function assertSchemaReady(): void
     {
-        try {
-            if (! Schema::hasTable('brochure_leads') || ! Schema::hasTable('brochure_lead_downloads')) {
-                Artisan::call('migrate', ['--force' => true]);
-            }
-        } catch (\Throwable $e) {
-            Log::error('Auto migration for brochure_leads failed: '.$e->getMessage());
+        $requiredTables = ['brochure_leads', 'brochure_lead_downloads'];
+        $missingTables = array_values(array_filter(
+            $requiredTables,
+            fn ($table) => ! Schema::hasTable($table)
+        ));
+
+        if ($missingTables !== []) {
+            Log::error('Brochure lead request blocked because required database tables are missing.', [
+                'tables' => $missingTables,
+            ]);
+            abort(503, 'Brochure lead management is unavailable because required application updates are incomplete.');
         }
     }
 }
