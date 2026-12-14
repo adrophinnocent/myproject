@@ -116,7 +116,7 @@
 </head>
 <body class="bg-[#061812] text-slate-100 min-h-screen" x-data="{ sidebarOpen: false }">
     @php
-        $unreadCount = \App\Models\AdminNotification::unread()->count();
+        $unreadCount = \Illuminate\Support\Facades\Schema::hasTable('admin_notifications') ? \App\Models\AdminNotification::unread()->count() : 0;
     @endphp
 
     <div class="flex min-h-screen relative">
@@ -204,10 +204,10 @@
             <div class="p-4 border-t border-[#d4af37]/20 bg-[#051610] text-slate-200">
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-stone-950 font-black text-xs flex items-center justify-center shrink-0 gold-glow">
-                        {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                        {{ strtoupper(substr(auth()->user()?->name ?? 'A', 0, 1)) }}
                     </div>
                     <div class="flex-1 truncate text-xs">
-                        <span class="font-bold text-white block truncate">{{ auth()->user()->name }}</span>
+                        <span class="font-bold text-white block truncate">{{ auth()->user()?->name ?? 'Administrator' }}</span>
                         <span class="text-[10px] text-amber-400/80 uppercase font-bold">Administrator</span>
                     </div>
                     <form method="POST" action="{{ route('logout') }}">

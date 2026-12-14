@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\Admin\TourController;
 use App\Http\Controllers\Admin\TourInquiryController;
 use App\Http\Controllers\Admin\TourPackageAdminController;
+use App\Http\Controllers\Admin\TourPackageV2Controller;
 use App\Http\Controllers\Admin\TripPlanAdminController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Middleware\IsAdmin;
@@ -203,6 +204,21 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->group(function () 
     Route::post('/tours/{tour}/generate-translations', [TourController::class, 'generateTranslations'])->name('admin.tours.generate-translations')->middleware('throttle:10,1');
     Route::get('/tours/{tour}/preview', [TourController::class, 'preview'])->name('admin.tours.preview')->middleware('throttle:30,1');
     Route::delete('/tours/images/{image}', [TourController::class, 'deleteImage'])->name('admin.tours.delete-image');
+
+    // Tour Package Builder V2 Routes
+    Route::resource('/tour-packages-v2', TourPackageV2Controller::class)->parameters(['tour-packages-v2' => 'tour'])->names([
+        'index' => 'admin.tour-packages-v2.index',
+        'create' => 'admin.tour-packages-v2.create',
+        'store' => 'admin.tour-packages-v2.store',
+        'show' => 'admin.tour-packages-v2.show',
+        'edit' => 'admin.tour-packages-v2.edit',
+        'update' => 'admin.tour-packages-v2.update',
+        'destroy' => 'admin.tour-packages-v2.destroy',
+    ]);
+    Route::post('/tour-packages-v2/{tour}/toggle-publish', [TourPackageV2Controller::class, 'togglePublish'])->name('admin.tour-packages-v2.toggle-publish');
+    Route::post('/tour-packages-v2/{tour}/duplicate', [TourPackageV2Controller::class, 'duplicate'])->name('admin.tour-packages-v2.duplicate');
+    Route::get('/tour-packages-v2/{tour}/preview', [TourPackageV2Controller::class, 'preview'])->name('admin.tour-packages-v2.preview');
+    Route::post('/tour-packages-v2/{tour}/generate-translations', [TourPackageV2Controller::class, 'generateTranslations'])->name('admin.tour-packages-v2.generate-translations');
 
     Route::resource('/categories', CategoryController::class)->except(['show'])->names([
         'index' => 'admin.categories.index',
