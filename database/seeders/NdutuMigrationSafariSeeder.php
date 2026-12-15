@@ -32,8 +32,8 @@ class NdutuMigrationSafariSeeder extends Seeder
                 'Travel with an experienced local safari guide.',
                 'Capture unforgettable African wildlife photography opportunities.',
             ],
-            'price' => 1890,
-            'child_price' => 1323,
+            'price' => 1657,
+            'child_price' => 1160,
             'duration_days' => 4,
             'duration_nights' => 3,
             'group_size_min' => 2,
@@ -41,7 +41,7 @@ class NdutuMigrationSafariSeeder extends Seeder
             'min_age' => 7,
             'max_age' => 80,
             'difficulty_level' => 'easy',
-            'accommodation_type' => 'Luxury Tented Lodge',
+            'accommodation_type' => 'Safari Lodges & Tented Camps',
             'departure_location' => 'Arusha',
             'return_location' => 'Arusha',
             'is_published' => true,
@@ -57,7 +57,7 @@ class NdutuMigrationSafariSeeder extends Seeder
                 'Professional English-speaking safari driver-guide.',
                 'Park entrance fees for the listed destinations.',
                 'Ngorongoro Crater service and applicable conservation fees.',
-                'Accommodation during the safari.',
+                'Accommodation during the safari as per selected tier.',
                 'Meals as specified in the itinerary.',
                 'Drinking water during game drives.',
                 'Game drives as described in the itinerary.',
@@ -83,7 +83,7 @@ class NdutuMigrationSafariSeeder extends Seeder
             'good_to_know' => [
                 'Best time for calving season is December to March.',
                 'Private 4x4 Land Cruiser with pop-up roof for optimal game viewing.',
-                'Tailor-made adjustments and extra days can be added upon request.',
+                'Five accommodation tiers available from Entry to Luxury Collection.',
             ],
             'itinerary' => [
                 [
@@ -92,7 +92,7 @@ class NdutuMigrationSafariSeeder extends Seeder
                     'destination' => 'Tarangire National Park',
                     'description' => 'After breakfast, depart from Arusha and drive to Tarangire National Park for an exciting game drive. The park is well known for its large elephant populations, impressive baobab trees, and beautiful savannah landscapes. During the game drive, look out for elephants, giraffes, zebras, wildebeest, buffalo, antelopes, and a variety of bird species. Enjoy a picnic lunch inside the park before continuing your wildlife exploration. In the late afternoon, proceed to your accommodation for dinner and an overnight stay.',
                     'meals' => 'Lunch, Dinner',
-                    'overnight' => 'Tarangire Safari Lodge / Marera Valley Lodge',
+                    'overnight' => 'Omega View Lodge / Olea Farm Lodge / Serena Lodge',
                 ],
                 [
                     'day' => 2,
@@ -100,7 +100,7 @@ class NdutuMigrationSafariSeeder extends Seeder
                     'destination' => 'Ndutu, Southern Serengeti Ecosystem',
                     'description' => 'After breakfast, depart for the Ndutu area in the southern Serengeti ecosystem. Enjoy a scenic journey through the beautiful landscapes of northern Tanzania. Upon reaching Ndutu, begin your wildlife exploration across the open plains and seasonal grasslands. This region is particularly famous for the Great Wildebeest Migration, especially during the calving season when thousands of wildebeest gather to give birth. Enjoy an afternoon game drive before heading to your accommodation.',
                     'meals' => 'Breakfast, Lunch, Dinner',
-                    'overnight' => 'Ndutu Safari Lodge / Lake Masek Tented Camp',
+                    'overnight' => 'Serengeti Queens Camp / Tanzania Bush Camp / Ndutu Under Canvas / Masek Luxury Lodge',
                 ],
                 [
                     'day' => 3,
@@ -108,7 +108,7 @@ class NdutuMigrationSafariSeeder extends Seeder
                     'destination' => 'Ndutu Plains',
                     'description' => 'Spend the day exploring the wildlife-rich Ndutu plains with extensive game drives in search of the Great Wildebeest Migration. Ndutu is one of the most rewarding places to experience the migration during the calving season. Vast herds of wildebeest and zebras move across the grasslands, while predators follow the herds in search of opportunities to hunt. Enjoy a picnic lunch during the day\'s adventure before continuing your afternoon game drive.',
                     'meals' => 'Breakfast, Lunch, Dinner',
-                    'overnight' => 'Ndutu Safari Lodge / Lake Masek Tented Camp',
+                    'overnight' => 'Olea Farm Lodge / Ang\'ata Ngorongoro / Serena Serengeti / Ngorongoro Melia',
                 ],
                 [
                     'day' => 4,
@@ -132,18 +132,55 @@ class NdutuMigrationSafariSeeder extends Seeder
 
         $tour = Tour::updateOrCreate(['slug' => '4-days-ndutu-migration-safari'], $tourData);
 
-        // Add 3 accommodation package levels
+        // 5 Accommodation Collection Tiers matching the price sheet matrix
         $levels = [
-            ['name' => 'Standard Comfort', 'price' => 1890, 'night1' => 'Marera Valley Lodge', 'night2' => 'Ndutu Safari Lodge', 'night3' => 'Ndutu Safari Lodge'],
-            ['name' => 'Luxury Tented Collection', 'price' => 2450, 'night1' => 'Manyara Serena Lodge', 'night2' => 'Lake Masek Tented Camp', 'night3' => 'Lake Masek Tented Camp'],
-            ['name' => 'Premium VIP Collection', 'price' => 3200, 'night1' => 'Gran Melia Arusha', 'night2' => 'Kaskazini Ndutu Camp', 'night3' => 'Kaskazini Ndutu Camp'],
+            [
+                'name' => 'Tier 1 — Entry Collection',
+                'price' => 1657,
+                'arusha' => 'Gateway Lodge',
+                'night1' => 'Omega View Lodge',
+                'night2' => 'Serengeti Queens Camp',
+                'night3' => 'Olea Farm Lodge, Karatu',
+            ],
+            [
+                'name' => 'Tier 2 — Standard Collection',
+                'price' => 1951,
+                'arusha' => 'Summit Lodge Arusha',
+                'night1' => 'Olea Farm Lodge',
+                'night2' => 'Tanzania Bush Camp, Ndutu',
+                'night3' => 'Olea Farm Lodge, Karatu',
+            ],
+            [
+                'name' => 'Tier 3 — Comfort Collection',
+                'price' => 2171,
+                'arusha' => 'Kibo Palace Hotel',
+                'night1' => 'Olea Farm Lodge',
+                'night2' => 'Tanzania Bush Camp, Ndutu',
+                'night3' => 'Ang\'ata Ngorongoro Camp',
+            ],
+            [
+                'name' => 'Tier 4 — Premium Collection',
+                'price' => 2697,
+                'arusha' => 'Arusha Serena Hotel',
+                'night1' => 'Manyara Serena Safari Lodge',
+                'night2' => 'Ndutu Under Canvas',
+                'night3' => 'Serena Serengeti Safari Lodge',
+            ],
+            [
+                'name' => 'Tier 5 — Luxury Collection',
+                'price' => 3376,
+                'arusha' => 'Gran Melia Arusha',
+                'night1' => 'Manyara Best View Lodge',
+                'night2' => 'Masek Luxury Tented Lodge',
+                'night3' => 'Ngorongoro Melia Safari Lodge',
+            ],
         ];
 
         foreach ($levels as $index => $level) {
             $pkgData = [
                 'name' => $level['name'],
                 'slug' => 'ndutu-safari-tier-'.($index + 1),
-                'description' => 'Accommodation tier: '.$level['night1'].' on Day 1, '.$level['night2'].' on Day 2 and '.$level['night3'].' on Day 3.',
+                'description' => 'Arusha (Day 0): '.$level['arusha'].' · Day 1: '.$level['night1'].' · Day 2: '.$level['night2'].' · Day 3: '.$level['night3'].'.',
                 'selling_price' => $level['price'],
                 'adult_price' => $level['price'],
                 'child_price' => round($level['price'] * 0.7, 2),
@@ -160,6 +197,9 @@ class NdutuMigrationSafariSeeder extends Seeder
                 $pkgData
             );
         }
+
+        // Clean stale tiers if any
+        TourPackage::where('tour_id', $tour->id)->whereNotIn('slug', array_map(fn($l,$i) => 'ndutu-safari-tier-'.($i+1), $levels, array_keys($levels)))->delete();
 
         // Add route stops
         $tour->routeStops()->delete();
