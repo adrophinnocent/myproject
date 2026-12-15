@@ -87,9 +87,14 @@ class Safari extends Model
 
     public function getFeaturedImageUrlAttribute(): string
     {
-        return $this->featured_image
-            ? Storage::disk('public')->url($this->featured_image)
-            : asset('images/tour-placeholder.jpg');
+        if ($this->featured_image && !str_contains($this->featured_image, 'unsplash.com')) {
+            if (str_starts_with($this->featured_image, 'http://') || str_starts_with($this->featured_image, 'https://')) {
+                return $this->featured_image;
+            }
+            return Storage::disk('public')->url($this->featured_image);
+        }
+
+        return asset('images/banners/hero_fallback.webp');
     }
 
     public function getFormattedPriceAttribute(): string

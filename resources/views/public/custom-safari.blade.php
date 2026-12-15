@@ -41,7 +41,7 @@
 @section('content')
 {{-- Hero Section --}}
 <section class="relative bg-slate-900 text-white py-16 md:py-24 overflow-hidden">
-    <div class="absolute inset-0 bg-cover bg-center opacity-35" style="background-image: url('https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1600&q=80');"></div>
+    <div class="absolute inset-0 bg-cover bg-center opacity-35" style="background-image: url('{{ asset('images/banners/hero_fallback.webp') }}');"></div>
     <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/70 to-transparent"></div>
 
     <div class="relative max-w-5xl mx-auto px-4 sm:px-6 text-center">

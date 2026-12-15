@@ -283,6 +283,9 @@ class Tour extends Model
     {
         if (! empty($this->featured_image)) {
             $img = trim((string) $this->featured_image);
+            if (str_contains($img, 'unsplash.com')) {
+                return asset('images/banners/hero_fallback.webp');
+            }
             if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
                 return $img;
             }

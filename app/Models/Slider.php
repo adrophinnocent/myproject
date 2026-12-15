@@ -20,8 +20,8 @@ class Slider extends Model
 
     public function getImageUrlAttribute()
     {
-        if (empty($this->image)) {
-            return 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1920&q=80';
+        if (empty($this->image) || str_contains($this->image, 'unsplash.com')) {
+            return asset('images/banners/hero_fallback.webp');
         }
 
         $img = trim((string) $this->image);

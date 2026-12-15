@@ -9,7 +9,7 @@
     <div class="relative rounded-3xl overflow-hidden border border-[#d4af37]/30 shadow-2xl gold-glow">
         {{-- High-resolution Safari & Kilimanjaro landscape background image --}}
         <div class="absolute inset-0 bg-cover bg-center transition-transform duration-1000 scale-105"
-             style="background-image: url('https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1800&q=80');">
+             style="background-image: url('{{ asset('images/banners/hero_fallback.webp') }}');">
         </div>
         {{-- Dark Emerald Luxury Gradient Overlay --}}
         <div class="absolute inset-0 bg-gradient-to-r from-[#04120d] via-[#08281e]/95 to-emerald-950/70"></div>
