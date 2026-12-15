@@ -1159,45 +1159,91 @@
             <div x-show="tab === 'media'" x-cloak class="space-y-6">
                 <div class="{{ $sectionClass }}">
                     <div>
-                        <h3 class="font-serif text-xl text-white">Media</h3>
+                        <h3 class="font-serif text-xl text-white">Media &amp; Attachments</h3>
                     </div>
 
                     <div class="space-y-6">
-                        <div>
+                        {{-- Cover Photo with Instant Device Preview --}}
+                        @php
+                            $realImg = $tour?->featured_image;
+                            $hasRealUploadedImage = $realImg && !str_contains($realImg, 'unsplash.com');
+                            $initialPreviewUrl = $hasRealUploadedImage ? $tour->featured_image_url : '';
+                        @endphp
+                        <div x-data="{ previewUrl: '{{ $initialPreviewUrl }}', isNewFile: false }">
                             <h4 class="text-base font-bold text-white mb-3">Cover Photo</h4>
-                            <div class="flex items-center gap-4">
-                                <div class="w-32 h-20 rounded-xl bg-white/5 border border-white/10 overflow-hidden flex-shrink-0">
-                                    @if($tour?->featured_image)
-                                        <img src="{{ $tour->featured_image_url }}" alt="Cover" class="w-full h-full object-cover">
-                                    @else
-                                        <div class="w-full h-full flex items-center justify-center text-slate-500 text-xs">No image</div>
-                                    @endif
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                                <div class="w-44 h-28 rounded-xl bg-slate-900 border border-white/10 overflow-hidden flex-shrink-0 relative group shadow-md flex items-center justify-center">
+                                    <template x-if="previewUrl">
+                                        <img :src="previewUrl" alt="Cover Preview" class="w-full h-full object-cover">
+                                    </template>
+                                    <template x-if="!previewUrl">
+                                        <div class="w-full h-full flex flex-col items-center justify-center text-slate-500 text-xs p-2 text-center">
+                                            <svg class="w-6 h-6 mb-1 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002 2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                            <span>No Cover Photo</span>
+                                        </div>
+                                    </template>
+                                    <span x-show="isNewFile" x-cloak class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded bg-emerald-500 text-stone-950 font-black text-[9px] shadow-sm uppercase tracking-wider">✓ New Upload</span>
                                 </div>
-                                <div class="flex-1">
-                                    <input type="file" name="featured_image_upload" accept="image/*" class="text-xs file:bg-white/5 file:border-none file:px-3 file:py-2 file:rounded-lg file:font-black file:uppercase">
-                                    <input type="hidden" name="featured_image" value="{{ $value('featured_image') }}">
-                                    <p class="{{ $helpClass }}">Recommended: 1920x1080px, WebP format, under 500KB.</p>
+                                <div class="flex-1 space-y-2 w-full">
+                                    <label class="block text-xs font-bold text-amber-300">Choose Cover Photo from Device</label>
+                                    <input type="file" name="featured_image_upload" accept="image/*"
+                                           @change="const file = $event.target.files[0]; if (file) { isNewFile = true; const reader = new FileReader(); reader.onload = (e) => { previewUrl = e.target.result; }; reader.readAsDataURL(file); $refs.hiddenFeaturedInput.value = ''; }"
+                                           class="w-full text-xs text-slate-300 file:mr-3 file:bg-amber-500/20 file:text-amber-200 file:border-amber-400/30 file:border file:px-4 file:py-2 file:rounded-xl file:font-black file:uppercase file:cursor-pointer hover:file:bg-amber-500/30">
+                                    <input type="hidden" name="featured_image" x-ref="hiddenFeaturedInput" value="{{ $hasRealUploadedImage ? $tour->featured_image : '' }}">
+                                    <p class="{{ $helpClass }}">Selecting a photo from your device immediately replaces any old image and will save as the cover image when you click Save Draft or Publish.</p>
                                 </div>
                             </div>
                         </div>
 
-                        <div>
+                        {{-- Gallery Images with Instant Device Preview Grid --}}
+                        <div x-data="{ galleryPreviews: [] }">
                             <h4 class="text-base font-bold text-white mb-3">Gallery Images</h4>
-                            <input type="file" name="gallery_images[]" multiple accept="image/*" class="text-xs file:bg-white/5 file:border-none file:px-3 file:py-2 file:rounded-lg file:font-black file:uppercase">
-                            <p class="{{ $helpClass }}">Upload multiple images. Recommended: 1920x1080px, WebP format.</p>
+                            <label class="block text-xs font-bold text-amber-300 mb-1">Select Gallery Images from Device</label>
+                            <input type="file" name="gallery_images[]" multiple accept="image/*"
+                                   @change="galleryPreviews = []; Array.from($event.target.files).forEach(file => { const reader = new FileReader(); reader.onload = (e) => { galleryPreviews.push(e.target.result); }; reader.readAsDataURL(file); });"
+                                   class="w-full text-xs text-slate-300 file:mr-3 file:bg-amber-500/20 file:text-amber-200 file:border-amber-400/30 file:border file:px-4 file:py-2 file:rounded-xl file:font-black file:uppercase file:cursor-pointer hover:file:bg-amber-500/30">
+                            <p class="{{ $helpClass }}">Upload multiple photos from your device. Recommended: 1920x1080px WebP or JPG.</p>
+
+                            {{-- Live Device Selection Previews --}}
+                            <div x-show="galleryPreviews.length > 0" x-cloak class="mt-4 p-4 bg-amber-500/10 border border-amber-400/30 rounded-2xl space-y-2">
+                                <p class="text-xs font-bold text-amber-300">⚡ New Photos Selected (Will upload upon saving):</p>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                                    <template x-for="(imgSrc, idx) in galleryPreviews" :key="idx">
+                                        <div class="relative aspect-video rounded-xl overflow-hidden border border-amber-400/40 bg-slate-900 shadow-md">
+                                            <img :src="imgSrc" class="w-full h-full object-cover">
+                                            <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-amber-500 text-stone-950 font-black text-[9px]" x-text="'#' + (idx + 1)"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
 
                             @if($tour?->images?->count())
-                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
-                                    @foreach($tour->images as $image)
-                                        <div class="relative group rounded-xl overflow-hidden bg-white/5">
-                                            <img src="{{ asset('storage/' . ltrim($image->image_path, '/')) }}" alt="" class="w-full h-24 object-cover">
-                                            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                <button type="button" onclick="removeGalleryImage('{{ $image->id }}')" class="text-rose-300 hover:text-rose-200 text-xs font-bold px-3 py-1.5 rounded bg-rose-500/20">Remove</button>
+                                <div class="mt-4 space-y-2">
+                                    <p class="text-xs font-bold text-slate-300">Existing Saved Gallery Images:</p>
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                        @foreach($tour->images as $image)
+                                            <div class="relative group rounded-xl overflow-hidden bg-white/5 border border-white/10">
+                                                <img src="{{ asset('storage/' . ltrim($image->image_path, '/')) }}" alt="" class="w-full h-24 object-cover">
+                                                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                    <button type="button" onclick="removeGalleryImage('{{ $image->id }}')" class="text-rose-300 hover:text-rose-200 text-xs font-bold px-3 py-1.5 rounded bg-rose-500/20">Remove</button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    @endforeach
+                                        @endforeach
+                                    </div>
                                 </div>
                             @endif
+                        </div>
+
+                        {{-- PDF Brochure Upload with File Name Preview --}}
+                        <div x-data="{ pdfName: '' }">
+                            <h4 class="text-base font-bold text-white mb-2">Upload PDF Brochure</h4>
+                            <input type="file" name="brochure_upload" accept="application/pdf"
+                                   @change="pdfName = $event.target.files[0] ? $event.target.files[0].name : ''"
+                                   class="w-full text-xs text-slate-300 file:mr-3 file:bg-amber-500/20 file:text-amber-200 file:border-amber-400/30 file:border file:px-4 file:py-2 file:rounded-xl file:font-black file:uppercase file:cursor-pointer hover:file:bg-amber-500/30">
+                            <div x-show="pdfName" x-cloak class="mt-2 text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                                <span>📄 Selected PDF File:</span>
+                                <span x-text="pdfName" class="text-white font-mono"></span>
+                            </div>
                         </div>
 
                         <div>

@@ -543,13 +543,11 @@ class DayTripController extends Controller
         if (empty($tour->departure_location)) $tour->departure_location = 'Moshi / Arusha Hotel Pickup';
         if (empty($tour->cancellation_policy)) $tour->cancellation_policy = 'Free cancellation up to 24 hours before trip departure time.';
         if (empty($tour->meta_title)) $tour->meta_title = Str::limit(($tour->title ?: 'Day Trip') . ' - Twina Safaris', 60);
-        if (empty($tour->featured_image)) $tour->featured_image = 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=80';
         $this->validatedTourAttributes([
             'start_time' => $tour->start_time,
             'departure_location' => $tour->departure_location,
             'cancellation_policy' => $tour->cancellation_policy,
             'meta_title' => $tour->meta_title,
-            'featured_image' => $tour->featured_image,
             'is_published' => true,
         ]);
         $tour->save();
