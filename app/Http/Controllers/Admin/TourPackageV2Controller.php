@@ -85,8 +85,8 @@ class TourPackageV2Controller extends Controller
 
     public function create()
     {
-        $categories = Category::orderBy('name')->get();
-        $destinations = Destination::orderBy('name')->get();
+        $categories = Category::orderBy('name')->get()->unique(fn ($c) => strtolower(trim($c->name)));
+        $destinations = Destination::orderBy('name')->get()->unique(fn ($d) => strtolower(trim($d->name)));
         $existingTranslations = collect();
         $tour = null;
 
@@ -278,8 +278,8 @@ class TourPackageV2Controller extends Controller
 
     public function edit(Tour $tour)
     {
-        $categories = Category::orderBy('name')->get();
-        $destinations = Destination::orderBy('name')->get();
+        $categories = Category::orderBy('name')->get()->unique(fn ($c) => strtolower(trim($c->name)));
+        $destinations = Destination::orderBy('name')->get()->unique(fn ($d) => strtolower(trim($d->name)));
         $existingTranslations = $tour->translations()->orderBy('locale')->get();
 
         return view('admin.tour-packages-v2.builder', compact('tour', 'categories', 'destinations', 'existingTranslations'));
