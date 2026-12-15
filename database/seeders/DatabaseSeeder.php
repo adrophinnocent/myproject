@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             BlogCategorySeeder::class,
             TourSeeder::class,
             ChristmasSafariTourSeeder::class,
+            NdutuMigrationSafariSeeder::class,
             RoomTypeSeeder::class,
             TourImageSeeder::class,
             BookingSeeder::class,
