@@ -570,7 +570,14 @@ class TourController extends Controller
                 $data['featured_image'] = $featuredImage;
             }
         } elseif ($request->filled('featured_image')) {
-            $data['featured_image'] = $request->featured_image;
+            $imgPath = (string) $request->input('featured_image');
+            if (str_contains($imgPath, 'unsplash.com')) {
+                $data['featured_image'] = null;
+            } else {
+                $data['featured_image'] = $imgPath;
+            }
+        } else {
+            $data['featured_image'] = null;
         }
 
         if ($request->hasFile('brochure_upload')) {
@@ -1077,12 +1084,18 @@ class TourController extends Controller
             }
         } elseif ($request->filled('featured_image')) {
             $imgPath = (string) $request->input('featured_image');
-            if (str_contains($imgPath, '/storage/')) {
-                $imgPath = Str::after($imgPath, '/storage/');
-            } elseif (str_contains($imgPath, 'storage/')) {
-                $imgPath = Str::after($imgPath, 'storage/');
+            if (str_contains($imgPath, 'unsplash.com')) {
+                $data['featured_image'] = null;
+            } else {
+                if (str_contains($imgPath, '/storage/')) {
+                    $imgPath = Str::after($imgPath, '/storage/');
+                } elseif (str_contains($imgPath, 'storage/')) {
+                    $imgPath = Str::after($imgPath, 'storage/');
+                }
+                $data['featured_image'] = ltrim($imgPath, '/');
             }
-            $data['featured_image'] = ltrim($imgPath, '/');
+        } else {
+            $data['featured_image'] = null;
         }
 
         if ($request->hasFile('brochure_upload')) {
