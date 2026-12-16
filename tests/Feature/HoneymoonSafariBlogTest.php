@@ -18,7 +18,7 @@ class HoneymoonSafariBlogTest extends TestCase
         $post = BlogPost::where('slug', 'ultimate-tanzania-honeymoon-safari-guide')->first();
         $this->assertNotNull($post);
         $this->assertTrue((bool) $post->is_published);
-        $this->assertEquals('Ultimate Tanzania Honeymoon Safari Guide (2026/2027) | Twina Safaris', $post->meta_title);
+        $this->assertEquals('The Ultimate Tanzania Honeymoon Safari Guide (2026/2027)', $post->meta_title);
 
         // Verify Public Blog Listing Page
         $indexResponse = $this->get('/blog');
@@ -29,8 +29,8 @@ class HoneymoonSafariBlogTest extends TestCase
         $showResponse = $this->get('/blog/' . $post->slug . '.html');
         $showResponse->assertOk();
         $showResponse->assertSee('The Ultimate Tanzania Honeymoon Safari Guide');
-        $showResponse->assertSee('Why Tanzania is Africa’s #1 Honeymoon Destination');
-        $showResponse->assertSee('Sunset Sundowners in the Serengeti');
-        $showResponse->assertSee('View Honeymoon Tour Package');
+        $showResponse->assertSee('Why Tanzania Is One of Africa\'s Best Honeymoon Destinations', false);
+        $showResponse->assertSee('Private Game Drives in the Serengeti', false);
+        $showResponse->assertSee('View Honeymoon Tour Package ($1,672)', false);
     }
 }

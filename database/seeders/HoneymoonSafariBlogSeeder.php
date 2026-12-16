@@ -6,7 +6,6 @@ use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class HoneymoonSafariBlogSeeder extends Seeder
 {
@@ -24,87 +23,168 @@ class HoneymoonSafariBlogSeeder extends Seeder
         $existing = BlogPost::where('slug', $slug)->first();
 
         $content = <<<'HTML'
-<p class="lead text-lg text-slate-300 mb-6 font-serif leading-relaxed">
-    Few experiences on Earth compare to the sheer romance of a Tanzanian honeymoon. Imagine watching the sun set in fiery crimson over the endless Serengeti plains with a glass of chilled champagne in hand, waking up to the gentle whispers of African wilderness, and ending your journey on white powder sand beaches bordering the crystal-turquoise Indian Ocean.
+<p class="lead text-lg md:text-xl text-slate-200 mb-6 font-serif leading-relaxed">
+    Few experiences compare to celebrating the beginning of married life with an unforgettable Tanzania honeymoon safari. Imagine waking up to the sounds of the African wilderness, watching the golden sunrise illuminate the endless Serengeti plains, enjoying private game drives in search of magnificent wildlife, and ending each day with romantic dinners beneath the African night sky.
 </p>
 
-<p class="mb-6 leading-relaxed">
-    Tanzania offers an unmatched blending of thrilling wildlife encounters, secluded luxury accommodations, and serene coastal relaxation. Whether you are dreaming of private 4x4 game drives in search of the Big Five, a breathtaking sunrise hot air balloon flight, or candlelit dinners under the velvet African sky, this guide covers everything you need to plan your ultimate Tanzania honeymoon safari.
+<p class="mb-6 leading-relaxed text-slate-300">
+    Tanzania is one of Africa's most remarkable honeymoon destinations, offering an exceptional combination of luxury safari experiences, breathtaking natural landscapes, exclusive accommodation, and tropical island relaxation. From the wildlife-rich plains of Serengeti National Park and the spectacular Ngorongoro Crater to the white-sand beaches of Zanzibar, couples can experience the perfect balance of adventure, romance, and relaxation.
 </p>
 
-<hr class="my-8 border-white/10" />
-
-<h2 class="font-serif text-2xl text-amber-300 font-bold mb-4">1. Why Tanzania is Africa’s #1 Honeymoon Destination</h2>
-
-<p class="mb-4 leading-relaxed">
-    Unlike fast-paced mass tourism destinations, Tanzania prioritizes low-density, high-quality safari experiences. Many luxury camps in the Serengeti and Tarangire feature just 6 to 12 private suites, giving couples complete privacy, exclusive wilderness access, and personalized hospitality.
+<p class="mb-6 leading-relaxed text-slate-300">
+    Whether you are planning a luxury Tanzania honeymoon package, a private African safari for two, or a romantic safari and Zanzibar beach holiday, Tanzania offers countless opportunities to create memories that last a lifetime.
 </p>
 
-<ul class="list-disc pl-6 space-y-2 mb-6 text-slate-200">
-    <li><strong>Unrivaled Wildlife:</strong> Home to the Great Wildebeest Migration, Ngorongoro Crater, and the highest concentration of wildlife in East Africa.</li>
-    <li><strong>Private &amp; Intimate Game Drives:</strong> Enjoy custom 4x4 pop-up roof vehicles tailored strictly to your own schedule without sharing with strangers.</li>
-    <li><strong>Seamless Bush-to-Beach Synergy:</strong> Fly straight from a Serengeti dirt airstrip to Zanzibar Island in under two hours.</li>
-    <li><strong>World-Class Romantic Hospitality:</strong> Dedicated private butler services, outdoor clawfoot tubs, private plunge pools, and surprise bush breakfasts.</li>
-</ul>
+<p class="mb-8 leading-relaxed text-slate-300">
+    This comprehensive Tanzania honeymoon safari guide explores the best destinations, romantic safari lodges, private game drives, luxury experiences, suggested itineraries, travel seasons, and practical planning advice to help you organise your perfect romantic getaway.
+</p>
 
-<h2 class="font-serif text-2xl text-amber-300 font-bold mb-4">2. Top Romantic Experiences You Must Include</h2>
+<hr class="my-10 border-white/10" />
+
+<!-- 1. Why Tanzania Is One of Africa's Best Honeymoon Destinations -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    1. Why Tanzania Is One of Africa's Best Honeymoon Destinations
+</h2>
+
+<p class="mb-4 leading-relaxed text-slate-300">
+    Choosing the right honeymoon destination is an important part of beginning your journey together. Tanzania offers something special for couples who want more than a traditional beach holiday. It combines extraordinary wildlife encounters, beautiful landscapes, personalised safari experiences, and relaxing tropical beaches in one unforgettable destination.
+</p>
+
+<p class="mb-6 leading-relaxed text-slate-300">
+    A Tanzania honeymoon safari allows couples to experience the excitement of exploring Africa's wilderness while enjoying comfortable accommodation and memorable romantic experiences.
+</p>
+
+<h3 class="font-serif text-xl text-amber-200 font-bold mt-6 mb-3">Exceptional Wildlife and Natural Beauty</h3>
+<p class="mb-4 leading-relaxed text-slate-300">
+    Tanzania is home to some of Africa's most famous wildlife destinations. The Serengeti ecosystem, Ngorongoro Conservation Area, Tarangire National Park, and Lake Manyara National Park offer opportunities to discover diverse wildlife and spectacular scenery. Couples can enjoy sightings of elephants, lions, giraffes, zebras, buffaloes, leopards, and many other animals in their natural habitats.
+</p>
+
+<h3 class="font-serif text-xl text-amber-200 font-bold mt-6 mb-3">Private and Personalised Safari Experiences</h3>
+<p class="mb-4 leading-relaxed text-slate-300">
+    A private Tanzania safari gives honeymoon couples the opportunity to explore national parks with their own professional driver-guide and safari vehicle. Instead of following a shared group schedule, couples can enjoy a more personalised journey, spend additional time observing wildlife, and make the most of photography opportunities within park regulations.
+</p>
+
+<h3 class="font-serif text-xl text-amber-200 font-bold mt-6 mb-3">Romantic Luxury Accommodation</h3>
+<p class="mb-4 leading-relaxed text-slate-300">
+    Tanzania offers a wide range of romantic safari accommodation, including luxury tented camps, boutique lodges, exclusive safari suites, and beautiful properties overlooking natural landscapes. Couples may enjoy private verandas, outdoor bathing facilities, scenic swimming pools, personalised dining, and special honeymoon arrangements.
+</p>
+
+<h3 class="font-serif text-xl text-amber-200 font-bold mt-6 mb-3">The Perfect Safari and Beach Combination</h3>
+<p class="mb-6 leading-relaxed text-slate-300">
+    One of the biggest advantages of choosing Tanzania for your honeymoon is the opportunity to combine a wildlife safari with a Zanzibar beach holiday. After exploring the Serengeti and Ngorongoro, couples can travel to Zanzibar to enjoy warm Indian Ocean waters, beautiful beaches, cultural excursions, and peaceful resort accommodation.
+</p>
+
+<!-- 2. Top Romantic Experiences to Include in Your Tanzania Honeymoon -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    2. Top Romantic Experiences to Include in Your Tanzania Honeymoon
+</h2>
+
+<p class="mb-6 leading-relaxed text-slate-300">
+    A memorable African honeymoon is about the experiences you share along the way. Tanzania offers a variety of romantic activities that can make your safari and beach holiday even more special:
+</p>
 
 <div class="space-y-6 mb-8">
     <div class="p-6 rounded-2xl bg-white/5 border border-white/10">
-        <h3 class="font-serif text-xl text-amber-200 font-bold mb-2">🌅 Private Sunset Sundowners in the Serengeti</h3>
+        <h3 class="font-serif text-xl text-amber-200 font-bold mb-2">Private Game Drives in the Serengeti</h3>
         <p class="text-sm text-slate-300 leading-relaxed">
-            After an exhilarating afternoon game drive, your private Twina Safaris guide will lead you to a secluded vantage point atop an ancient Kopje rock. A private table is set with cocktails, wine, and gourmet canapés as you watch giraffes silhouette against the glowing African horizon.
+            With a dedicated 4x4 safari vehicle and professional guide, explore the vast plains in complete privacy. Witness the Great Wildebeest Migration, search for the Big Five, and enjoy the flexibility of setting your own pace without sharing with strangers.
         </p>
     </div>
 
     <div class="p-6 rounded-2xl bg-white/5 border border-white/10">
-        <h3 class="font-serif text-xl text-amber-200 font-bold mb-2">🎈 Sunrise Hot Air Balloon Safari &amp; Champagne Breakfast</h3>
+        <h3 class="font-serif text-xl text-amber-200 font-bold mb-2">Romantic Sundowners in the African Wilderness</h3>
         <p class="text-sm text-slate-300 leading-relaxed">
-            Float silently over the vast Serengeti ecosystem at dawn as wildlife awakens below. Upon landing in the heart of the savannah, toast to your love with a bush-cooked gourmet English breakfast complete with chilled French champagne.
+            Watch the African sun disappear behind the horizon while enjoying chilled drinks and gourmet canapés atop ancient Kopje rocks overlooking the vast savannah.
         </p>
     </div>
 
     <div class="p-6 rounded-2xl bg-white/5 border border-white/10">
-        <h3 class="font-serif text-xl text-amber-200 font-bold mb-2">🏝️ Private Dhow Cruise &amp; Sandbank Picnic in Zanzibar</h3>
+        <h3 class="font-serif text-xl text-amber-200 font-bold mb-2">Hot Air Balloon Safari Over the Serengeti</h3>
         <p class="text-sm text-slate-300 leading-relaxed">
-            Board a traditional wooden Arabian dhow and sail across Menai Bay to a private disappearing sandbank. Enjoy fresh grilled lobster, tropical fruits, and snorkeling among vibrant coral reefs in complete isolation.
+            Float silently over the vast Serengeti ecosystem at sunrise as wildlife awakens below. Toast to your love with a bush-cooked gourmet breakfast and chilled champagne upon landing.
+        </p>
+    </div>
+
+    <div class="p-6 rounded-2xl bg-white/5 border border-white/10">
+        <h3 class="font-serif text-xl text-amber-200 font-bold mb-2">Romantic Bush Dinners</h3>
+        <p class="text-sm text-slate-300 leading-relaxed">
+            Dine beneath a blanket of stars with candlelight, private butler service, local culinary delicacies, and the soothing ambient sounds of the African night.
         </p>
     </div>
 </div>
 
-<h2 class="font-serif text-2xl text-amber-300 font-bold mb-4">3. Recommended Bush-to-Beach Itinerary Options</h2>
+<!-- 3. Best Romantic Safari Lodges and Luxury Accommodation -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    3. Best Romantic Safari Lodges and Luxury Accommodation in Tanzania
+</h2>
 
-<p class="mb-4 leading-relaxed">
-    To get the most out of your honeymoon, we recommend dividing your itinerary between northern circuit safari wildlife parks and the tropical beaches of Zanzibar:
+<p class="mb-4 leading-relaxed text-slate-300">
+    Choosing the right accommodation is an important part of planning a romantic Tanzania honeymoon. The accommodation you select can influence the atmosphere, comfort, privacy, and overall experience of your safari.
 </p>
 
-<div class="grid md:grid-cols-2 gap-6 mb-8">
-    <div class="p-6 rounded-2xl bg-[#071d16] border border-amber-400/30">
-        <span class="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-1">Option A • 7 Days</span>
-        <h3 class="font-serif text-lg font-bold text-white mb-2">Classic Honeymoon Safari &amp; Zanzibar</h3>
-        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4">
-            <li>Day 1: Arrival in Arusha &amp; Luxury Lodge Stay</li>
-            <li>Day 2-3: Serengeti National Park (Private Game Drives &amp; Sunset Bush Dinner)</li>
-            <li>Day 4: Ngorongoro Crater Floor Tour &amp; Rim Lodge</li>
-            <li>Day 5-7: Fly to Zanzibar • Nungwi Oceanfront Resort Relaxation</li>
-        </ul>
-    </div>
+<ul class="list-disc pl-6 space-y-2 mb-6 text-slate-300">
+    <li><strong>Luxury Tented Camps in the Serengeti:</strong> Intimate canvas suites featuring en-suite bathrooms, private verandas, outdoor showers, and panoramic views of wildlife migration routes.</li>
+    <li><strong>Romantic Lodges Around Ngorongoro:</strong> High-altitude luxury retreats perched on the crater rim with cozy fireplaces, clawfoot bathtubs, and dramatic cloud forest vistas.</li>
+    <li><strong>Intimate Safari Lodges in Tarangire:</strong> Boutique treehouse lodges nestled among ancient baobab trees and giant elephant herds.</li>
+</ul>
 
-    <div class="p-6 rounded-2xl bg-[#071d16] border border-amber-400/30">
-        <span class="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-1">Option B • 10 Days</span>
-        <h3 class="font-serif text-lg font-bold text-white mb-2">Grand Luxury Bush &amp; Island Escape</h3>
-        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4">
-            <li>Day 1: Tarangire Baobab &amp; Elephant Safari</li>
-            <li>Day 2-3: Central &amp; Northern Serengeti Migration Hunt</li>
-            <li>Day 4: Ngorongoro Crater Rim Luxury Suite</li>
-            <li>Day 5: Fly to Stone Town (Historical Spice Tour &amp; Rooftop Sunset)</li>
-            <li>Day 6-10: Kendwa Beachfront Villa with Private Plunge Pool</li>
-        </ul>
+<!-- 4. The Perfect Zanzibar Honeymoon -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    4. The Perfect Zanzibar Honeymoon: Romantic Beaches and Tropical Experiences
+</h2>
+
+<p class="mb-6 leading-relaxed text-slate-300">
+    After several days exploring Tanzania's national parks, Zanzibar offers a beautiful setting for relaxation and romance. Located in the Indian Ocean, Zanzibar is famous for its white-sand beaches, turquoise waters, palm-lined coastlines, and rich Swahili heritage.
+</p>
+
+<div class="grid md:grid-cols-2 gap-4 mb-8">
+    <div class="p-5 rounded-2xl bg-white/5 border border-white/10">
+        <h3 class="font-serif text-lg text-amber-200 font-bold mb-1">Nungwi &amp; Kendwa</h3>
+        <p class="text-xs text-slate-300">Famous for non-tidal crystal waters, golden sunsets, beachfront resorts, and vibrant dhow sailing cruises.</p>
+    </div>
+    <div class="p-5 rounded-2xl bg-white/5 border border-white/10">
+        <h3 class="font-serif text-lg text-amber-200 font-bold mb-1">Matemwe &amp; Paje</h3>
+        <p class="text-xs text-slate-300">Secluded, peaceful boutique escapes near Mnemba Atoll snorkeling reefs and kite-surfing beaches.</p>
     </div>
 </div>
 
-<h2 class="font-serif text-2xl text-amber-300 font-bold mb-4">4. Best Time for a Tanzania Honeymoon Safari</h2>
+<!-- 5. Recommended Tanzania Honeymoon Safari Itineraries -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    5. Recommended Tanzania Honeymoon Safari and Zanzibar Itineraries
+</h2>
 
+<div class="space-y-6 mb-8">
+    <div class="p-6 rounded-2xl bg-[#071d16] border border-amber-400/30">
+        <span class="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-1">7 to 8 Days</span>
+        <h3 class="font-serif text-xl font-bold text-white mb-2">Short Romantic Safari &amp; Beach Escape</h3>
+        <p class="text-xs text-slate-300 mb-2">Tarangire National Park (2 days) → Ngorongoro Crater (1 day) → Zanzibar Beach Resort (4 days).</p>
+    </div>
+
+    <div class="p-6 rounded-2xl bg-[#071d16] border border-amber-400/30">
+        <span class="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-1">10 to 12 Days</span>
+        <h3 class="font-serif text-xl font-bold text-white mb-2">Classic Tanzania Bush-to-Beach Honeymoon</h3>
+        <p class="text-xs text-slate-300 mb-2">Tarangire (2 days) → Serengeti National Park (3 days) → Ngorongoro Crater (1 day) → Zanzibar Beach Villa (5 days).</p>
+    </div>
+
+    <div class="p-6 rounded-2xl bg-[#071d16] border border-amber-400/30">
+        <span class="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-1">13 to 14 Days</span>
+        <h3 class="font-serif text-xl font-bold text-white mb-2">Ultimate Grand Luxury Tanzania &amp; Zanzibar Journey</h3>
+        <p class="text-xs text-slate-300 mb-2">Tarangire → Central &amp; Northern Serengeti Migration → Ngorongoro Crater Rim → Stone Town &amp; Nungwi Private Plunge Pool Villa.</p>
+    </div>
+</div>
+
+<!-- 6. How to Combine Serengeti & Zanzibar -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    6. How to Combine a Serengeti Safari with a Zanzibar Beach Holiday
+</h2>
+<p class="mb-6 leading-relaxed text-slate-300">
+    Flight connections from Serengeti dirt airstrips (e.g. Seronera or Kogatende) land directly at Zanzibar International Airport (ZNZ) in under 2 hours via Coastal Aviation or Auric Air. Twina Safaris arranges all bush flights, luggage handling, and airport transfers seamlessly.
+</p>
+
+<!-- 7. Best Time to Visit -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    7. Best Time to Visit Tanzania for a Honeymoon Safari
+</h2>
 <div class="overflow-x-auto mb-8">
     <table class="w-full text-left text-xs text-slate-200 border-collapse border border-white/10">
         <thead>
@@ -118,38 +198,84 @@ class HoneymoonSafariBlogSeeder extends Seeder
             <tr>
                 <td class="p-3 font-bold border border-white/10">Dry Season (Peak)</td>
                 <td class="p-3 border border-white/10">June – October</td>
-                <td class="p-3 border border-white/10">Clear skies, optimal wildlife viewing, Mara River Wildebeest Crossings, ideal beach weather in Zanzibar.</td>
+                <td class="p-3 border border-white/10">Optimal wildlife viewing, Mara River Wildebeest Crossings, clear skies, ideal beach weather in Zanzibar.</td>
             </tr>
             <tr>
                 <td class="p-3 font-bold border border-white/10">Calving &amp; Green Season</td>
-                <td class="p-3 border border-white/10">December – March</td>
-                <td class="p-3 border border-white/10">Thousands of baby wildebeests born daily in Southern Serengeti/Ndutu, lush green landscapes, perfect warm beach climate.</td>
+                <td class="p-3 border border-white/10">January – March</td>
+                <td class="p-3 border border-white/10">Thousands of baby wildebeests born daily in Southern Serengeti/Ndutu, lush green scenery, warm turquoise waters.</td>
             </tr>
             <tr>
                 <td class="p-3 font-bold border border-white/10">Shoulder Season</td>
                 <td class="p-3 border border-white/10">November &amp; May</td>
-                <td class="p-3 border border-white/10">Fewer crowds, lower rates on luxury lodges, vibrant birdlife, intimate atmosphere.</td>
+                <td class="p-3 border border-white/10">Fewer crowds, discounted luxury lodge rates, intimate atmosphere.</td>
             </tr>
         </tbody>
     </table>
 </div>
 
-<h2 class="font-serif text-2xl text-amber-300 font-bold mb-4">5. Plan Your Honeymoon with Twina Safaris</h2>
+<!-- 8. Cost Breakdown -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    8. How Much Does a Tanzania Honeymoon Safari Cost?
+</h2>
+<p class="mb-4 leading-relaxed text-slate-300">
+    Costs depend on travel style, lodge tier, and flight preferences:
+</p>
+<ul class="list-disc pl-6 space-y-2 mb-6 text-slate-300">
+    <li><strong>Mid-Range Private Honeymoon Safari:</strong> $1,600 – $2,500 per person (3 to 5 days safari + beach stay).</li>
+    <li><strong>Luxury Bush &amp; Beach Honeymoon:</strong> $3,500 – $6,000 per person (7 to 10 days with fly-in safari flights).</li>
+    <li><strong>Ultra-Luxury Private Escapes:</strong> $7,000+ per person with private plunge pools, butler service, and exclusive balloon flights.</li>
+</ul>
 
-<p class="mb-6 leading-relaxed">
-    At Twina Safaris, every honeymoon is tailor-made around your personal romance story, travel preferences, and budget. From complimentary champagne on arrival to private safari vehicles and dedicated guides, we ensure every detail is flawless.
+<!-- 9. Practical Travel Tips -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    9. Practical Travel Tips for International Honeymoon Couples
+</h2>
+<ul class="list-disc pl-6 space-y-2 mb-6 text-slate-300">
+    <li><strong>Visa:</strong> Apply online via the official Tanzania E-Visa portal prior to arrival.</li>
+    <li><strong>Packing:</strong> Soft duffel bags are required for bush flights (15kg weight limit). Pack neutral khaki/olive clothing.</li>
+    <li><strong>Honeymoon Perks:</strong> Notify Twina Safaris in advance so lodges prepare complimentary champagne, flower baths, and private bush dining surprises!</li>
+</ul>
+
+<!-- 10. Why Book With Twina Safaris -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    10. Why Book Your Tanzania Honeymoon with Twina Safaris?
+</h2>
+<p class="mb-6 leading-relaxed text-slate-300">
+    Based in Moshi, Kilimanjaro, Twina Safaris &amp; Tours delivers authentic, custom-crafted romantic safaris. With private 4x4 Land Cruisers, expert local guides, handpicked romantic lodges, and 24/7 on-the-ground support, we transform your dream honeymoon into reality.
 </p>
 
-<div class="p-8 rounded-3xl bg-gradient-to-r from-[#0d2818] via-[#061812] to-[#0d2818] border border-amber-400/40 text-center my-8 shadow-2xl">
-    <h3 class="font-serif text-2xl font-bold text-white mb-2">Ready to Begin Your Forever Together in Tanzania?</h3>
-    <p class="text-xs text-slate-300 mb-6 max-w-xl mx-auto">
-        Explore our curated 3-Day Serengeti &amp; Ngorongoro Honeymoon Safari package starting at <strong>$1,672 per person</strong>, or let our honeymoon specialists craft a bespoke safari &amp; Zanzibar itinerary for you.
+<!-- 11. FAQ Section -->
+<h2 class="font-serif text-2xl md:text-3xl text-amber-300 font-bold mt-10 mb-4 pb-2 border-b border-white/10">
+    11. Frequently Asked Questions About Tanzania Honeymoon Safaris
+</h2>
+
+<div class="space-y-4 mb-8">
+    <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+        <h3 class="font-bold text-amber-200 text-sm mb-1">Is Tanzania a good destination for a honeymoon?</h3>
+        <p class="text-xs text-slate-300">Yes! Tanzania offers an unbeatable blend of world-class wildlife safaris, dramatic crater landscapes, luxury tented suites, and tropical Zanzibar beaches.</p>
+    </div>
+    <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+        <h3 class="font-bold text-amber-200 text-sm mb-1">How many days are recommended for a Tanzania honeymoon?</h3>
+        <p class="text-xs text-slate-300">10 to 12 days is ideal for a balanced safari (5 days) and Zanzibar beach stay (5 days).</p>
+    </div>
+    <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+        <h3 class="font-bold text-amber-200 text-sm mb-1">Is a private safari vehicle included?</h3>
+        <p class="text-xs text-slate-300">Yes! All Twina Safaris honeymoon packages include a private custom 4x4 Land Cruiser with pop-up roof and dedicated guide.</p>
+    </div>
+</div>
+
+<!-- 12. Call to Action Banner -->
+<div class="p-8 rounded-3xl bg-gradient-to-r from-[#0d2818] via-[#061812] to-[#0d2818] border border-amber-400/40 text-center my-10 shadow-2xl">
+    <h2 class="font-serif text-2xl md:text-3xl font-bold text-white mb-3">12. Start Planning Your Dream Tanzania Honeymoon Today</h2>
+    <p class="text-xs md:text-sm text-slate-300 mb-6 max-w-2xl mx-auto leading-relaxed">
+        Let Twina Safaris &amp; Tours design a personalized romantic safari tailored to your travel dates and budget. Contact our honeymoon specialists today!
     </p>
     <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <a href="/tours/honeymoon-safaris/3-days-serengeti-ngorongoro-honeymoon-safari.html" class="btn-gold px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest shadow-lg">
-            View Honeymoon Tour Package
+        <a href="/tours/honeymoon-safaris/3-days-serengeti-ngorongoro-honeymoon-safari.html" class="btn-gold px-8 py-3.5 rounded-xl font-black text-xs uppercase tracking-widest shadow-xl">
+            View Honeymoon Tour Package ($1,672)
         </a>
-        <a href="/contact" class="px-6 py-3 rounded-xl border border-white/20 text-white font-bold text-xs uppercase tracking-widest hover:bg-white/10 transition-all">
+        <a href="/contact" class="px-8 py-3.5 rounded-xl border border-white/20 text-white font-bold text-xs uppercase tracking-widest hover:bg-white/10 transition-all">
             Inquire Custom Honeymoon
         </a>
     </div>
@@ -161,16 +287,16 @@ HTML;
             'category_id' => $category->id,
             'title' => 'The Ultimate Tanzania Honeymoon Safari Guide: Romantic Lodges, Private Game Drives & Zanzibar Beaches',
             'slug' => $slug,
-            'excerpt' => 'Planning a romantic getaway? From intimate candlelit dinners under Serengeti stars and private game drives in Ngorongoro to turquoise Zanzibar waters, here is your ultimate guide to planning an unforgettable Tanzania honeymoon safari.',
+            'excerpt' => 'Few experiences compare to celebrating the beginning of married life with an unforgettable Tanzania honeymoon safari. Discover luxury lodges, private game drives in Serengeti & Ngorongoro, balloon safaris, and tropical Zanzibar beaches.',
             'content' => $content,
             'featured_image' => 'blog/honeymoon-guide-hero.jpg',
             'hero_caption' => 'Sunsets over the Serengeti, private luxury bush dinners, and turquoise waters in Zanzibar — the ultimate romantic getaway.',
-            'tags' => ['honeymoon', 'tanzania safari', 'serengeti', 'zanzibar', 'romantic travel', 'luxury safari'],
-            'meta_title' => 'Ultimate Tanzania Honeymoon Safari Guide (2026/2027) | Twina Safaris',
+            'tags' => ['honeymoon', 'tanzania safari', 'serengeti', 'zanzibar', 'romantic travel', 'luxury safari', 'ngorongoro'],
+            'meta_title' => 'The Ultimate Tanzania Honeymoon Safari Guide (2026/2027)',
             'meta_description' => 'Plan your dream Tanzania honeymoon safari: romantic luxury lodges in Serengeti, private game drives in Ngorongoro, hot air balloon flights, and Zanzibar beaches.',
             'is_published' => true,
             'published_at' => now(),
-            'views_count' => 320,
+            'views_count' => 380,
         ];
 
         if ($existing) {
