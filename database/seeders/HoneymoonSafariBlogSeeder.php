@@ -42,7 +42,7 @@ class HoneymoonSafariBlogSeeder extends Seeder
 <hr class="my-10 border-[#e8dfcf]" />
 
 <!-- 1. Why Tanzania Is One of Africa's Best Honeymoon Destinations -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     1. Why Tanzania Is One of Africa's Best Honeymoon Destinations
 </h2>
 
@@ -75,7 +75,7 @@ class HoneymoonSafariBlogSeeder extends Seeder
 </p>
 
 <!-- 2. Top Romantic Experiences to Include in Your Tanzania Honeymoon -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     2. Top Romantic Experiences to Include in Your Tanzania Honeymoon
 </h2>
 
@@ -85,28 +85,28 @@ class HoneymoonSafariBlogSeeder extends Seeder
 
 <div class="space-y-6 mb-8">
     <div class="p-6 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
-        <h3 class="font-serif text-xl text-[#0d2818] font-bold mb-2">Private Game Drives in the Serengeti</h3>
+        <h3 class="font-serif text-xl text-stone-900 font-bold mb-2">Private Game Drives in the Serengeti</h3>
         <p class="text-sm text-stone-700 leading-relaxed">
             With a dedicated 4x4 safari vehicle and professional guide, explore the vast plains in complete privacy. Witness the Great Wildebeest Migration, search for the Big Five, and enjoy the flexibility of setting your own pace without sharing with strangers.
         </p>
     </div>
 
     <div class="p-6 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
-        <h3 class="font-serif text-xl text-[#0d2818] font-bold mb-2">Romantic Sundowners in the African Wilderness</h3>
+        <h3 class="font-serif text-xl text-stone-900 font-bold mb-2">Romantic Sundowners in the African Wilderness</h3>
         <p class="text-sm text-stone-700 leading-relaxed">
             Watch the African sun disappear behind the horizon while enjoying chilled drinks and gourmet canapés atop ancient Kopje rocks overlooking the vast savannah.
         </p>
     </div>
 
     <div class="p-6 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
-        <h3 class="font-serif text-xl text-[#0d2818] font-bold mb-2">Hot Air Balloon Safari Over the Serengeti</h3>
+        <h3 class="font-serif text-xl text-stone-900 font-bold mb-2">Hot Air Balloon Safari Over the Serengeti</h3>
         <p class="text-sm text-stone-700 leading-relaxed">
             Float silently over the vast Serengeti ecosystem at sunrise as wildlife awakens below. Toast to your love with a bush-cooked gourmet breakfast and chilled champagne upon landing.
         </p>
     </div>
 
     <div class="p-6 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
-        <h3 class="font-serif text-xl text-[#0d2818] font-bold mb-2">Romantic Bush Dinners</h3>
+        <h3 class="font-serif text-xl text-stone-900 font-bold mb-2">Romantic Bush Dinners</h3>
         <p class="text-sm text-stone-700 leading-relaxed">
             Dine beneath a blanket of stars with candlelight, private butler service, local culinary delicacies, and the soothing ambient sounds of the African night.
         </p>
@@ -114,7 +114,7 @@ class HoneymoonSafariBlogSeeder extends Seeder
 </div>
 
 <!-- 3. Best Romantic Safari Lodges and Luxury Accommodation -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     3. Best Romantic Safari Lodges and Luxury Accommodation in Tanzania
 </h2>
 
@@ -129,7 +129,7 @@ class HoneymoonSafariBlogSeeder extends Seeder
 </ul>
 
 <!-- 4. The Perfect Zanzibar Honeymoon -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     4. The Perfect Zanzibar Honeymoon: Romantic Beaches and Tropical Experiences
 </h2>
 
@@ -139,42 +139,42 @@ class HoneymoonSafariBlogSeeder extends Seeder
 
 <div class="grid md:grid-cols-2 gap-4 mb-8">
     <div class="p-5 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
-        <h3 class="font-serif text-lg text-[#0d2818] font-bold mb-1">Nungwi &amp; Kendwa</h3>
+        <h3 class="font-serif text-lg text-stone-900 font-bold mb-1">Nungwi &amp; Kendwa</h3>
         <p class="text-xs text-stone-700">Famous for non-tidal crystal waters, golden sunsets, beachfront resorts, and vibrant dhow sailing cruises.</p>
     </div>
     <div class="p-5 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
-        <h3 class="font-serif text-lg text-[#0d2818] font-bold mb-1">Matemwe &amp; Paje</h3>
+        <h3 class="font-serif text-lg text-stone-900 font-bold mb-1">Matemwe &amp; Paje</h3>
         <p class="text-xs text-stone-700">Secluded, peaceful boutique escapes near Mnemba Atoll snorkeling reefs and kite-surfing beaches.</p>
     </div>
 </div>
 
 <!-- 5. Recommended Tanzania Honeymoon Safari Itineraries -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     5. Recommended Tanzania Honeymoon Safari and Zanzibar Itineraries
 </h2>
 
 <div class="space-y-6 mb-8">
     <div class="p-6 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
         <span class="inline-block px-3 py-1 rounded-full bg-[#f6eedb] text-[#8A6D0B] border border-[#e8dfcf] text-[10px] font-black uppercase tracking-widest mb-2">7 to 8 Days</span>
-        <h3 class="font-serif text-xl font-bold text-[#0d2818] mb-2">Short Romantic Safari &amp; Beach Escape</h3>
+        <h3 class="font-serif text-xl font-bold text-stone-900 mb-2">Short Romantic Safari &amp; Beach Escape</h3>
         <p class="text-xs text-stone-700 font-medium">Tarangire National Park (2 days) → Ngorongoro Crater (1 day) → Zanzibar Beach Resort (4 days).</p>
     </div>
 
     <div class="p-6 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
         <span class="inline-block px-3 py-1 rounded-full bg-[#f6eedb] text-[#8A6D0B] border border-[#e8dfcf] text-[10px] font-black uppercase tracking-widest mb-2">10 to 12 Days</span>
-        <h3 class="font-serif text-xl font-bold text-[#0d2818] mb-2">Classic Tanzania Bush-to-Beach Honeymoon</h3>
+        <h3 class="font-serif text-xl font-bold text-stone-900 mb-2">Classic Tanzania Bush-to-Beach Honeymoon</h3>
         <p class="text-xs text-stone-700 font-medium">Tarangire (2 days) → Serengeti National Park (3 days) → Ngorongoro Crater (1 day) → Zanzibar Beach Villa (5 days).</p>
     </div>
 
     <div class="p-6 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
         <span class="inline-block px-3 py-1 rounded-full bg-[#f6eedb] text-[#8A6D0B] border border-[#e8dfcf] text-[10px] font-black uppercase tracking-widest mb-2">13 to 14 Days</span>
-        <h3 class="font-serif text-xl font-bold text-[#0d2818] mb-2">Ultimate Grand Luxury Tanzania &amp; Zanzibar Journey</h3>
+        <h3 class="font-serif text-xl font-bold text-stone-900 mb-2">Ultimate Grand Luxury Tanzania &amp; Zanzibar Journey</h3>
         <p class="text-xs text-stone-700 font-medium">Tarangire → Central &amp; Northern Serengeti Migration → Ngorongoro Crater Rim → Stone Town &amp; Nungwi Private Plunge Pool Villa.</p>
     </div>
 </div>
 
 <!-- 6. How to Combine Serengeti & Zanzibar -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     6. How to Combine a Serengeti Safari with a Zanzibar Beach Holiday
 </h2>
 <p class="mb-6 leading-relaxed text-stone-800">
@@ -182,7 +182,7 @@ class HoneymoonSafariBlogSeeder extends Seeder
 </p>
 
 <!-- 7. Best Time to Visit -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     7. Best Time to Visit Tanzania for a Honeymoon Safari
 </h2>
 <div class="overflow-x-auto mb-8">
@@ -196,17 +196,17 @@ class HoneymoonSafariBlogSeeder extends Seeder
         </thead>
         <tbody class="divide-y divide-[#e8dfcf] bg-[#fcfaf7]">
             <tr>
-                <td class="p-3 font-bold border border-[#e8dfcf] text-[#0d2818]">Dry Season (Peak)</td>
+                <td class="p-3 font-bold border border-[#e8dfcf] text-stone-900">Dry Season (Peak)</td>
                 <td class="p-3 border border-[#e8dfcf]">June – October</td>
                 <td class="p-3 border border-[#e8dfcf]">Optimal wildlife viewing, Mara River Wildebeest Crossings, clear skies, ideal beach weather in Zanzibar.</td>
             </tr>
             <tr>
-                <td class="p-3 font-bold border border-[#e8dfcf] text-[#0d2818]">Calving &amp; Green Season</td>
+                <td class="p-3 font-bold border border-[#e8dfcf] text-stone-900">Calving &amp; Green Season</td>
                 <td class="p-3 border border-[#e8dfcf]">January – March</td>
                 <td class="p-3 border border-[#e8dfcf]">Thousands of baby wildebeests born daily in Southern Serengeti/Ndutu, lush green scenery, warm turquoise waters.</td>
             </tr>
             <tr>
-                <td class="p-3 font-bold border border-[#e8dfcf] text-[#0d2818]">Shoulder Season</td>
+                <td class="p-3 font-bold border border-[#e8dfcf] text-stone-900">Shoulder Season</td>
                 <td class="p-3 border border-[#e8dfcf]">November &amp; May</td>
                 <td class="p-3 border border-[#e8dfcf]">Fewer crowds, discounted luxury lodge rates, intimate atmosphere.</td>
             </tr>
@@ -215,7 +215,7 @@ class HoneymoonSafariBlogSeeder extends Seeder
 </div>
 
 <!-- 8. Cost Breakdown -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     8. How Much Does a Tanzania Honeymoon Safari Cost?
 </h2>
 <p class="mb-4 leading-relaxed text-stone-800">
@@ -228,7 +228,7 @@ class HoneymoonSafariBlogSeeder extends Seeder
 </ul>
 
 <!-- 9. Practical Travel Tips -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     9. Practical Travel Tips for International Honeymoon Couples
 </h2>
 <ul class="list-disc pl-6 space-y-2 mb-6 text-stone-800">
@@ -238,7 +238,7 @@ class HoneymoonSafariBlogSeeder extends Seeder
 </ul>
 
 <!-- 10. Why Book With Twina Safaris -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     10. Why Book Your Tanzania Honeymoon with Twina Safaris?
 </h2>
 <p class="mb-6 leading-relaxed text-stone-800">
@@ -246,36 +246,38 @@ class HoneymoonSafariBlogSeeder extends Seeder
 </p>
 
 <!-- 11. FAQ Section -->
-<h2 class="font-serif text-2xl md:text-3xl text-[#0d2818] font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
+<h2 class="font-serif text-2xl md:text-3xl text-stone-900 font-bold mt-10 mb-4 pb-2 border-b border-[#e8dfcf]">
     11. Frequently Asked Questions About Tanzania Honeymoon Safaris
 </h2>
 
 <div class="space-y-4 mb-8">
     <div class="p-5 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
-        <h3 class="font-bold text-[#0d2818] text-base mb-1">Is Tanzania a good destination for a honeymoon?</h3>
+        <h3 class="font-bold text-stone-900 text-base mb-1">Is Tanzania a good destination for a honeymoon?</h3>
         <p class="text-xs text-stone-700">Yes! Tanzania offers an unbeatable blend of world-class wildlife safaris, dramatic crater landscapes, luxury tented suites, and tropical Zanzibar beaches.</p>
     </div>
     <div class="p-5 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
-        <h3 class="font-bold text-[#0d2818] text-base mb-1">How many days are recommended for a Tanzania honeymoon?</h3>
+        <h3 class="font-bold text-stone-900 text-base mb-1">How many days are recommended for a Tanzania honeymoon?</h3>
         <p class="text-xs text-stone-700">10 to 12 days is ideal for a balanced safari (5 days) and Zanzibar beach stay (5 days).</p>
     </div>
     <div class="p-5 rounded-2xl bg-[#fcfaf7] border border-[#e8dfcf] shadow-sm">
-        <h3 class="font-bold text-[#0d2818] text-base mb-1">Is a private safari vehicle included?</h3>
+        <h3 class="font-bold text-stone-900 text-base mb-1">Is a private safari vehicle included?</h3>
         <p class="text-xs text-stone-700">Yes! All Twina Safaris honeymoon packages include a private custom 4x4 Land Cruiser with pop-up roof and dedicated guide.</p>
     </div>
 </div>
 
-<!-- 12. Call to Action Banner -->
-<div class="p-8 rounded-3xl bg-[#071d16] text-white border border-amber-400/40 text-center my-10 shadow-2xl">
-    <h2 class="font-serif text-2xl md:text-3xl font-bold text-amber-300 mb-3">12. Start Planning Your Dream Tanzania Honeymoon Today</h2>
-    <p class="text-xs md:text-sm text-slate-200 mb-6 max-w-2xl mx-auto leading-relaxed">
+<!-- 12. Call to Action Banner (Official Website Dark Charcoal #12110e & Gold Scheme) -->
+<div class="p-8 rounded-3xl bg-[#12110e] border border-[#d4af37]/40 text-center my-10 shadow-2xl text-white">
+    <h2 class="font-serif text-2xl md:text-3xl font-bold text-[#fef08a] mb-3 leading-snug">
+        12. Start Planning Your Dream Tanzania Honeymoon Today
+    </h2>
+    <p class="text-xs md:text-sm text-[#faf0d9] mb-6 max-w-2xl mx-auto leading-relaxed font-medium">
         Let Twina Safaris &amp; Tours design a personalized romantic safari tailored to your travel dates and budget. Contact our honeymoon specialists today!
     </p>
     <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <a href="/tours/honeymoon-safaris/3-days-serengeti-ngorongoro-honeymoon-safari.html" class="btn-gold px-8 py-3.5 rounded-xl font-black text-xs uppercase tracking-widest shadow-xl">
+        <a href="/tours/honeymoon-safaris/3-days-serengeti-ngorongoro-honeymoon-safari.html" class="px-8 py-3.5 rounded-xl bg-[#d4af37] hover:bg-[#f8b218] text-stone-950 font-black text-xs uppercase tracking-widest shadow-xl transition-all">
             View Honeymoon Tour Package ($1,672)
         </a>
-        <a href="/contact" class="px-8 py-3.5 rounded-xl border border-white/30 text-white font-bold text-xs uppercase tracking-widest hover:bg-white/10 transition-all">
+        <a href="/contact" class="px-8 py-3.5 rounded-xl border border-[#d4af37] text-[#fef08a] font-bold text-xs uppercase tracking-widest hover:bg-[#d4af37]/20 transition-all">
             Inquire Custom Honeymoon
         </a>
     </div>
