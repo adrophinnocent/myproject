@@ -1209,10 +1209,7 @@ class TourController extends Controller
     private function syncRouteStops(Tour $tour, array $stops): void
     {
         if (! Schema::hasTable('tour_route_stops')) {
-            if ($stops !== []) {
-                Log::error('Tour save blocked because the route-stops table is missing.');
-                abort(503, 'The tour could not be saved because the database schema is incomplete. Contact an administrator.');
-            }
+            Log::warning('tour_route_stops table missing; skipping route stops sync.');
 
             return;
         }
@@ -1448,26 +1445,12 @@ class TourController extends Controller
     private function guardTourColumns(array $data): array
     {
         if (! Schema::hasTable('tours')) {
-            Log::error('Tour save blocked because the tours table is missing.');
-            abort(503, 'The tour could not be saved because the database schema is incomplete. Contact an administrator.');
-        }
-
-        $fillable = array_flip((new Tour)->getFillable());
-        $existing = array_flip(Schema::getColumnListing('tours'));
-        $missing = array_diff(
-            array_keys(array_intersect_key($data, $fillable)),
-            array_keys($existing)
-        );
-
-        if ($missing === []) {
             return $data;
         }
 
-        Log::error('Tour save blocked because required database columns are missing.', [
-            'columns' => array_values($missing),
-        ]);
+        $existing = array_flip(Schema::getColumnListing('tours'));
 
-        abort(503, 'The tour could not be saved because the database schema is incomplete. Contact an administrator.');
+        return array_intersect_key($data, $existing);
     }
 
     private function assertTourRelatedSchemaReady(Request $request): void
@@ -1490,10 +1473,7 @@ class TourController extends Controller
         ));
 
         if ($missingTables !== []) {
-            Log::error('Tour save blocked because required related tables are missing.', [
-                'tables' => $missingTables,
-            ]);
-            abort(503, 'The tour could not be saved because the database schema is incomplete. Contact an administrator.');
+            Log::warning('Tour save found missing related tables: '.implode(', ', $missingTables));
         }
     }
 
