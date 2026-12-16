@@ -267,8 +267,8 @@ class TourPackageV2Controller extends Controller
         $request->attributes->set('created_tour_id', $tour->id);
         Cache::forget('nav_categories_v7');
 
-        return redirect()->route('admin.tour-packages-v2.edit', $tour)
-            ->with('success', 'Tour package created successfully!');
+        return redirect()->route('admin.tour-packages-v2.index')
+            ->with('success', 'Successful!');
     }
 
     public function show(Tour $tour)
@@ -494,8 +494,8 @@ class TourPackageV2Controller extends Controller
 
         Cache::forget('nav_categories_v7');
 
-        return redirect()->route('admin.tour-packages-v2.edit', $tour)
-            ->with('success', 'Tour package updated successfully!');
+        return redirect()->route('admin.tour-packages-v2.index')
+            ->with('success', 'Successful!');
     }
 
     public function preview(Tour $tour)

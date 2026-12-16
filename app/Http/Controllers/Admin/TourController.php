@@ -637,7 +637,7 @@ class TourController extends Controller
         Cache::forget('nav_categories_v7');
 
         return redirect()->route('admin.tours.index')
-            ->with('success', 'Tour created successfully!');
+            ->with('success', 'Successful!');
     }
 
     public function show(Tour $tour)
@@ -1177,7 +1177,7 @@ class TourController extends Controller
         Cache::forget('nav_categories_v7');
 
         return redirect()->route('admin.tours.index')
-            ->with('success', 'Tour updated successfully!');
+            ->with('success', 'Successful!');
     }
 
     public function deleteImage(TourImage $image)
