@@ -1071,31 +1071,31 @@ class TourController extends Controller
         $data['airport_pickup'] = in_array('airport_pickup', $pickupOptions, true) ? 1 : 0;
 
         if ($request->hasFile('featured_image_upload')) {
-            // Store the new file first: a failed upload must never delete the
-            // image the tour is already using.
             $newImage = $this->storeFeaturedImage($request->file('featured_image_upload'));
 
             if ($newImage !== null) {
-                if ($tour->featured_image && ! str_contains($tour->featured_image, 'media/')) {
-                    Storage::disk('public')->delete($tour->featured_image);
-                }
-
                 $data['featured_image'] = $newImage;
             }
         } elseif ($request->filled('featured_image')) {
             $imgPath = (string) $request->input('featured_image');
-            if (str_contains($imgPath, 'unsplash.com')) {
-                $data['featured_image'] = null;
-            } else {
-                if (str_contains($imgPath, '/storage/')) {
-                    $imgPath = Str::after($imgPath, '/storage/');
-                } elseif (str_contains($imgPath, 'storage/')) {
-                    $imgPath = Str::after($imgPath, 'storage/');
-                }
-                $data['featured_image'] = ltrim($imgPath, '/');
+            if (str_contains($imgPath, '/storage/')) {
+                $imgPath = Str::after($imgPath, '/storage/');
+            } elseif (str_contains($imgPath, 'storage/')) {
+                $imgPath = Str::after($imgPath, 'storage/');
             }
+            $data['featured_image'] = ltrim($imgPath, '/');
         } else {
-            $data['featured_image'] = null;
+            // PRESERVE existing featured_image when editing if no new upload or string is provided!
+            $data['featured_image'] = $tour->featured_image;
+        }
+
+        // PRESERVE existing complex array fields if omitted during partial edits
+        foreach (['itinerary', 'inclusions', 'exclusions', 'highlights', 'faqs', 'what_to_bring', 'good_to_know', 'accommodation_options', 'destinations', 'pickup_locations'] as $arrayField) {
+            if (empty($data[$arrayField]) && ! empty($tour->{$arrayField})) {
+                if (! $request->has('clear_'.$arrayField) && ! $request->has('remove_'.$arrayField)) {
+                    $data[$arrayField] = $tour->{$arrayField};
+                }
+            }
         }
 
         if ($request->hasFile('brochure_upload')) {

@@ -413,6 +413,15 @@ class TourPackageV2Controller extends Controller
             $data['brochure_path'] = $brochurePath;
         }
 
+        // PRESERVE existing complex array fields if omitted during partial edits
+        foreach (['itinerary', 'inclusions', 'exclusions', 'highlights', 'faqs', 'what_to_bring', 'good_to_know', 'accommodation_options', 'destinations', 'pickup_locations'] as $arrayField) {
+            if (empty($data[$arrayField]) && ! empty($tour->{$arrayField})) {
+                if (! $request->has('clear_'.$arrayField) && ! $request->has('remove_'.$arrayField)) {
+                    $data[$arrayField] = $tour->{$arrayField};
+                }
+            }
+        }
+
         $data = $this->guardTourColumns($data);
         $originalSlug = $tour->slug;
         $preserveSlug = $data['slug'] === $originalSlug;

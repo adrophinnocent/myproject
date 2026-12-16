@@ -100,24 +100,42 @@ class BlogController extends Controller
         ]);
 
         $blog->title = $request->title;
-        $blog->slug = $request->slug;
+        if ($request->filled('slug')) {
+            $blog->slug = $request->slug;
+        }
         $blog->category_id = $request->category_id;
-        $blog->content = $this->processContentImages($request->content);
-        $blog->excerpt = $request->excerpt;
-        $blog->hero_caption = $request->hero_caption;
-        $blog->meta_title = $request->meta_title;
-        $blog->meta_description = $request->meta_description;
-        $blog->tags = $this->parseTags($request->tags);
-        $blog->is_published = $request->has('is_published');
+
+        if ($request->filled('content')) {
+            $blog->content = $this->processContentImages($request->content);
+        }
+
+        if ($request->filled('excerpt')) {
+            $blog->excerpt = $request->excerpt;
+        }
+
+        if ($request->filled('hero_caption')) {
+            $blog->hero_caption = $request->hero_caption;
+        }
+
+        if ($request->filled('meta_title')) {
+            $blog->meta_title = $request->meta_title;
+        }
+
+        if ($request->filled('meta_description')) {
+            $blog->meta_description = $request->meta_description;
+        }
+
+        if (! empty($request->tags)) {
+            $blog->tags = $this->parseTags($request->tags);
+        }
+
+        $blog->is_published = $request->has('is_published') ? true : $blog->is_published;
 
         if ($blog->is_published && ! $blog->published_at) {
             $blog->published_at = now();
         }
 
         if ($request->hasFile('featured_image')) {
-            if ($blog->featured_image) {
-                Storage::disk('public')->delete($blog->featured_image);
-            }
             $blog->featured_image = $this->storeCoverPhoto($request->file('featured_image'));
         }
 
