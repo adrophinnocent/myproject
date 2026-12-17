@@ -1053,11 +1053,15 @@ class TourController extends Controller
 
         // save_action from the form determines draft vs publish.
         // If is_published is sent directly (without save_action), honor it.
-        $saveAction = $request->input('save_action', 'draft');
-        if ($saveAction === 'publish') {
+        $saveAction = $request->input('save_action', $request->input('status'));
+        if ($saveAction === 'publish' || $saveAction === 'published') {
             $data['is_published'] = 1;
+        } elseif ($saveAction === 'draft') {
+            $data['is_published'] = 0;
+        } elseif ($request->has('is_published')) {
+            $data['is_published'] = (int) (bool) $request->input('is_published');
         } else {
-            $data['is_published'] = $request->has('is_published') ? (int) (bool) $request->input('is_published') : 0;
+            $data['is_published'] = (int) (bool) ($tour->is_published ?? 0);
         }
         $data['is_featured'] = $request->has('is_featured') ? 1 : 0;
         $data['is_bestseller'] = $request->has('is_bestseller') ? 1 : 0;
