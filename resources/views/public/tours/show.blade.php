@@ -758,7 +758,7 @@
             {{-- At a Glance / Key Highlights Section for AI Search & Google --}}
             <div class="bg-amber-50/50 rounded-3xl p-6 md:p-8 mb-10 border border-amber-200/80 shadow-xs">
                 <h2 class="font-display text-xl font-bold text-stone-900 mb-4 flex items-center gap-2">
-                    <span>📌</span> {{ __('At a Glance & Key Safari Highlights') }}
+                    <span>{{ __('At a Glance & Key Safari Highlights') }}</span>
                 </h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs md:text-sm text-stone-700">
                     <div class="p-3 bg-white rounded-xl border border-amber-200/60">
@@ -875,7 +875,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-stone-200">
                     <div>
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 text-xs font-bold uppercase tracking-wider mb-1">
-                            <span>🏨 Select Accommodation Level</span>
+                            <span>{{ __('Select Accommodation Level') }}</span>
                         </div>
                         <h2 class="font-display text-2xl md:text-3xl font-black text-stone-900 leading-tight">
                             {{ __('Accommodation Level & Pricing') }}

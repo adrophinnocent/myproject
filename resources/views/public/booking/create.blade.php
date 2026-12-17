@@ -923,8 +923,7 @@
                                     >
                                         <input type="radio" name="pickup_type" value="hotel_pickup"
                                                :checked="pickupType === 'hotel_pickup'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
-                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">🏨</div>
-                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Hotel Pickup') }}</span>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight mt-2">{{ __('Hotel Pickup') }}</span>
                                         <span class="block text-[10px] text-gray-500 mt-1">{{ __('From your hotel or lodge') }}</span>
                                     </label>
 
@@ -935,8 +934,7 @@
                                     >
                                         <input type="radio" name="pickup_type" value="airport_pickup"
                                                :checked="pickupType === 'airport_pickup'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
-                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">✈️</div>
-                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Airport Pickup') }}</span>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight mt-2">{{ __('Airport Pickup') }}</span>
                                         <span class="block text-[10px] text-gray-500 mt-1">{{ __('Flight details & arrival') }}</span>
                                     </label>
 
@@ -947,8 +945,7 @@
                                     >
                                         <input type="radio" name="pickup_type" value="twina_office"
                                                :checked="pickupType === 'twina_office'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
-                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">🏢</div>
-                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Twina Safaris Office') }}</span>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight mt-2">{{ __('Twina Safaris Office') }}</span>
                                         <span class="block text-[10px] text-gray-500 mt-1">{{ __('Meet at our office') }}</span>
                                     </label>
 
@@ -959,8 +956,7 @@
                                     >
                                         <input type="radio" name="pickup_type" value="designated_meeting_point"
                                                :checked="pickupType === 'designated_meeting_point'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
-                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">📍</div>
-                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Designated Meeting Point') }}</span>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight mt-2">{{ __('Designated Meeting Point') }}</span>
                                         <span class="block text-[10px] text-gray-500 mt-1">{{ __('Configured by Twina Safaris') }}</span>
                                     </label>
 
@@ -971,8 +967,7 @@
                                     >
                                         <input type="radio" name="pickup_type" value="custom_location"
                                                :checked="pickupType === 'custom_location'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
-                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">📌</div>
-                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('Other Location') }}</span>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight mt-2">{{ __('Other Location') }}</span>
                                         <span class="block text-[10px] text-gray-500 mt-1">{{ __('Custom pickup address') }}</span>
                                     </label>
 
@@ -983,8 +978,7 @@
                                     >
                                         <input type="radio" name="pickup_type" value="own_transport"
                                                :checked="pickupType === 'own_transport'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
-                                        <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">🚗</div>
-                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __('I Will Arrange My Own Transport') }}</span>
+                                        <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight mt-2">{{ __('I Will Arrange My Own Transport') }}</span>
                                         <span class="block text-[10px] text-gray-500 mt-1">{{ __('No pickup needed') }}</span>
                                     </label>
 
@@ -997,8 +991,7 @@
                                         >
                                             <input type="radio" name="pickup_type" value="{{ $pl['name'] }}"
                                                    :checked="pickupType === '{{ $pl['name'] }}'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
-                                            <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform mb-4">📍</div>
-                                            <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight">{{ __($pl['name']) }}</span>
+                                            <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight mt-2">{{ __($pl['name']) }}</span>
                                             <span class="block text-[10px] text-gray-500 mt-1">{{ __('Configured pickup point') }}</span>
                                         </label>
                                         @endforeach
@@ -1010,7 +1003,7 @@
                                 {{-- Hotel Pickup Fields --}}
                                 <div x-show="pickupType === 'hotel_pickup'" x-cloak class="mt-8 space-y-4 rounded-2xl border border-amber-100 bg-amber-50 p-6">
                                     <h3 class="text-sm font-black text-amber-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                                        <span>🏨</span> {{ __('Hotel Pickup Details') }}
+                                        <span>{{ __('Hotel Pickup Details') }}</span>
                                     </h3>
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
@@ -1069,7 +1062,7 @@
                                 {{-- Other Location Fields --}}
                                 <div x-show="pickupType === 'custom_location'" x-cloak class="mt-8 space-y-4 rounded-2xl border border-amber-100 bg-amber-50 p-6">
                                     <h3 class="text-sm font-black text-amber-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                                        <span>📌</span> {{ __('Custom Pickup Location') }}
+                                        <span>{{ __('Custom Pickup Location') }}</span>
                                     </h3>
                                     <p class="text-xs text-amber-700 mb-4">{{ __('Custom pickup locations are subject to Twina Safaris confirmation. We will verify accessibility before confirming your booking.') }}</p>
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1091,7 +1084,7 @@
                                 {{-- Designated Meeting Point --}}
                                 <div x-show="pickupType === 'designated_meeting_point'" x-cloak class="mt-8 space-y-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-6">
                                     <h3 class="text-sm font-black text-emerald-900 uppercase tracking-wider mb-2 flex items-center gap-2">
-                                        <span>📍</span> {{ __('Designated Meeting Point') }}
+                                        <span>{{ __('Designated Meeting Point') }}</span>
                                     </h3>
                                     <div class="space-y-3">
                                         <div class="bg-white p-4 rounded-xl border border-gray-100">
@@ -1112,7 +1105,7 @@
                                 {{-- Own Transport --}}
                                 <div x-show="pickupType === 'own_transport'" x-cloak class="mt-8 space-y-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-6">
                                     <h3 class="text-sm font-black text-emerald-900 uppercase tracking-wider mb-2 flex items-center gap-2">
-                                        <span>🚗</span> {{ __('Guest Arranges Own Transport') }}
+                                        <span>{{ __('Guest Arranges Own Transport') }}</span>
                                     </h3>
                                     <div class="space-y-3">
                                         <div class="bg-white p-4 rounded-xl border border-gray-100">
