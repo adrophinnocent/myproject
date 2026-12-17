@@ -69,9 +69,15 @@ class Destination extends Model
 
     public function getTotalItemsAttribute(): int
     {
-        $tourCount = $this->tours()->where('is_published', true)->count();
-        $safariCount = $this->safaris()->where('is_published', true)->count();
+        try {
+            $tourCount = Schema::hasTable('tours') ? $this->tours()->where('is_published', true)->count() : 0;
+            $safariCount = (Schema::hasTable('safaris') && Schema::hasColumn('safaris', 'destination_id'))
+                ? $this->safaris()->where('is_published', true)->count()
+                : 0;
 
-        return $tourCount + $safariCount;
+            return $tourCount + $safariCount;
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 }

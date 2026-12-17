@@ -85,10 +85,12 @@ class DestinationController extends Controller
             ->orderBy('title')
             ->get(['id', 'slug', 'title', 'short_description', 'price', 'duration_days', 'duration_nights', 'featured_image', 'destination_id']);
 
-        $safaris = Safari::published()
-            ->where('destination_id', $destination->id)
-            ->orderBy('title')
-            ->get(['id', 'slug', 'title', 'short_description', 'price', 'duration_days', 'duration_nights', 'featured_image', 'destination_id']);
+        $safaris = (Schema::hasTable('safaris') && Schema::hasColumn('safaris', 'destination_id'))
+            ? Safari::published()
+                ->where('destination_id', $destination->id)
+                ->orderBy('title')
+                ->get(['id', 'slug', 'title', 'short_description', 'price', 'duration_days', 'duration_nights', 'featured_image', 'destination_id'])
+            : collect();
 
         $faqs = Faq::active()->where('destination_id', $destination->id)->get();
 
