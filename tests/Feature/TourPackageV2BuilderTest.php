@@ -78,8 +78,8 @@ class TourPackageV2BuilderTest extends TestCase
         ]);
 
         $tour = Tour::where('title', 'Draft Package V2')->firstOrFail();
-        $response->assertRedirect(route('admin.tour-packages-v2.edit', $tour));
-        $response->assertSessionHas('success', 'Tour package created successfully!');
+        $response->assertRedirect(route('admin.tour-packages-v2.index'));
+        $response->assertSessionHas('success', 'Successful!');
         $this->assertFalse((bool) $tour->is_published);
     }
 
@@ -126,8 +126,8 @@ class TourPackageV2BuilderTest extends TestCase
             'price' => '1800',
         ]));
 
-        $response->assertRedirect(route('admin.tour-packages-v2.edit', $tour));
-        $response->assertSessionHas('success', 'Tour package updated successfully!');
+        $response->assertRedirect(route('admin.tour-packages-v2.index'));
+        $response->assertSessionHas('success', 'Successful!');
         $this->assertEquals(1, Tour::where('slug', 'v2-serengeti-safari-expedition')->count());
         $this->assertEquals('Updated V2 Serengeti Safari', $tour->fresh()->title);
     }
@@ -257,7 +257,7 @@ class TourPackageV2BuilderTest extends TestCase
                 'stop_type' => 'park',
                 'sort_order' => 0,
             ]],
-        ]))->assertRedirect(route('admin.tour-packages-v2.edit', $tour));
+        ]))->assertRedirect(route('admin.tour-packages-v2.index'));
 
         $this->assertSame(1, TourRouteStop::where('tour_id', $tour->id)->count());
         $this->assertSame($stop->id, $tour->routeStops()->firstOrFail()->id);
