@@ -48,6 +48,11 @@ trait Translatable
         }
     }
 
+    public function getTranslation(string $field, ?string $locale = null): mixed
+    {
+        return $this->translate($field, $locale);
+    }
+
     /**
      * Relationship to translations.
      */
