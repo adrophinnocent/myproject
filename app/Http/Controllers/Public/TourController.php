@@ -375,8 +375,8 @@ class TourController extends Controller
     {
         $cleanSlug = str_replace('.html', '', $slug);
 
-        $tour = Safari::where('slug', $cleanSlug)->first()
-            ?? Tour::where('slug', $cleanSlug)->first();
+        $tour = Tour::where('slug', $cleanSlug)->first()
+            ?? Safari::where('slug', $cleanSlug)->first();
 
         if (! $tour) {
             return null;
