@@ -20,5 +20,20 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Model::preventLazyLoading(! app()->isProduction());
+
+        // Self-healing DB check & auto-seeder
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('tours')) {
+                \Illuminate\Support\Facades\DB::table('tours')->where('featured_image', 'LIKE', '%unsplash.com%')->update(['featured_image' => null]);
+
+                if (\App\Models\Tour::where('slug', 'tarangire-serengeti-ngorongoro-4-days')->doesntExist()) {
+                    if (class_exists(\Database\Seeders\FourDaysTarangireSerengetiNgorongoroSeeder::class)) {
+                        (new \Database\Seeders\FourDaysTarangireSerengetiNgorongoroSeeder)->run();
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Ignore during setup
+        }
     }
 }
