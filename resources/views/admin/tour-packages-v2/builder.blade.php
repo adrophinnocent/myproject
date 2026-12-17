@@ -345,8 +345,8 @@
                 @if($tour?->exists)
                     <a href="{{ route('admin.tour-packages-v2.preview', $tour) }}" target="_blank" rel="noopener" class="rounded-xl border border-white/15 px-4 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/5">Preview</a>
                 @endif
-                <button type="submit" data-save-action="draft" class="rounded-xl border border-white/20 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-slate-100 hover:bg-white/5">Save Draft</button>
-                <button type="submit" data-save-action="publish" class="rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-[#071a13] hover:bg-amber-400">Publish</button>
+                <button type="submit" name="save_action" value="draft" data-save-action="draft" class="rounded-xl border border-white/20 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-slate-100 hover:bg-white/5">Save Draft</button>
+                <button type="submit" name="save_action" value="publish" data-save-action="publish" class="rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-[#071a13] hover:bg-amber-400">Publish</button>
             </div>
         </div>
     </form>

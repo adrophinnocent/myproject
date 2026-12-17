@@ -359,12 +359,16 @@ class TourPackageV2Controller extends Controller
             $data['accommodation_options'] = $this->normaliseAccommodationOptions($request);
         }
 
-        $saveAction = $request->input('save_action');
-        $data['is_published'] = $saveAction === 'publish'
-            ? 1
-            : ($saveAction === 'draft'
-                ? 0
-                : ($request->has('is_published') ? (int) $request->boolean('is_published') : (int) $tour->is_published));
+        $saveAction = $request->input('save_action', $request->input('status'));
+        if ($saveAction === 'publish' || $saveAction === 'published') {
+            $data['is_published'] = 1;
+        } elseif ($saveAction === 'draft') {
+            $data['is_published'] = 0;
+        } elseif ($request->has('is_published')) {
+            $data['is_published'] = (int) $request->boolean('is_published');
+        } else {
+            $data['is_published'] = (int) $tour->is_published;
+        }
         foreach (['is_featured', 'is_bestseller', 'is_new', 'limited_offer'] as $flag) {
             if ($request->has($flag)) {
                 $data[$flag] = $request->boolean($flag);
