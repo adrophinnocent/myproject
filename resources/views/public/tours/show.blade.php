@@ -266,8 +266,11 @@
         'Anasa zaidi' => 'Luxury',
     ];
 
-    foreach ($activeAccOptions as &$aoItem) {
-        if (isset($englishTierNames[$aoItem['name']])) {
+    foreach ($activeAccOptions as $idx => &$aoItem) {
+        if (empty($aoItem['id'])) {
+            $aoItem['id'] = 'acc_' . md5(($aoItem['name'] ?? 'tier').'_'.$idx);
+        }
+        if (isset($englishTierNames[$aoItem['name'] ?? ''])) {
             $aoItem['name'] = $englishTierNames[$aoItem['name']];
         }
     }
@@ -918,16 +921,17 @@
                         </thead>
                         <tbody class="divide-y divide-stone-100">
                             @foreach($activeAccOptions as $ao)
-                            <tr @click="selectedTierId = '{{ $ao['id'] }}'"
+                            @php $aoId = $ao['id'] ?? ('acc_'.md5(($ao['name'] ?? 'tier').'_'.$loop->index)); @endphp
+                            <tr @click="selectedTierId = '{{ $aoId }}'"
                                 class="cursor-pointer transition-all hover:bg-amber-50/50"
-                                :class="selectedTierId === '{{ $ao['id'] }}' ? 'bg-amber-50/90 ring-2 ring-amber-500 font-semibold' : ''">
+                                :class="selectedTierId === '{{ $aoId }}' ? 'bg-amber-50/90 ring-2 ring-amber-500 font-semibold' : ''">
 
                                 {{-- Radio Selector --}}
                                 <td class="p-3.5 text-center">
                                     <input type="radio"
                                            name="acc_tier_select"
-                                           aria-label="{{ $ao['name'] }}"
-                                           value="{{ $ao['id'] }}"
+                                           aria-label="{{ $ao['name'] ?? 'Tier' }}"
+                                           value="{{ $aoId }}"
                                            x-model="selectedTierId"
                                            class="w-4 h-4 text-amber-600 focus:ring-amber-500 border-stone-300">
                                 </td>
