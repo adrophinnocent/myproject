@@ -647,11 +647,21 @@ class TourController extends Controller
 
     public function edit(Tour $tour)
     {
-        $categories = Category::orderBy('name')->get();
-        $destinations = Destination::orderBy('name')->get();
-        $existingTranslations = $tour->translations()->orderBy('locale')->get();
+        try {
+            $categories = Schema::hasTable('categories') ? Category::orderBy('name')->get() : collect();
+            $destinations = Schema::hasTable('destinations') ? Destination::orderBy('name')->get() : collect();
+            $existingTranslations = Schema::hasTable('tour_translations') ? $tour->translations()->orderBy('locale')->get() : collect();
 
-        return view('admin.tours.edit', compact('tour', 'categories', 'destinations', 'existingTranslations'));
+            return view('admin.tours.edit', compact('tour', 'categories', 'destinations', 'existingTranslations'));
+        } catch (\Throwable $e) {
+            Log::error('TourController edit error: '.$e->getMessage(), ['exception' => $e]);
+
+            $categories = Category::all();
+            $destinations = Destination::all();
+            $existingTranslations = collect();
+
+            return view('admin.tours.edit', compact('tour', 'categories', 'destinations', 'existingTranslations'));
+        }
     }
 
     /**
