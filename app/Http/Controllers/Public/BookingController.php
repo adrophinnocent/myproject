@@ -324,7 +324,7 @@ class BookingController extends Controller
         $submittedPickup = old('pickup_location', request('pickup_location'));
         $selectedPickupLocation = in_array($submittedPickup, $allowedPickups, true) ? $submittedPickup : $defaultPickup;
         $selectedPickupPoint = collect((array) ($tour->pickup_locations ?? []))->first(
-            fn ($point) => is_array($point) && ($point['name'] ?? null) === $selectedPickupLocation
+            fn ($point) => (is_array($point) && ($point['name'] ?? null) === $selectedPickupLocation) || (is_string($point) && $point === $selectedPickupLocation)
         );
         $initialMapUrl = $this->pickupMapUrl($selectedPickupPoint, $selectedPickupLocation, $tour->meeting_point ?? null);
 

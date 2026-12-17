@@ -985,15 +985,20 @@
                                     {{-- Configured Pickup Locations (from Tour settings) --}}
                                     @if(is_array($tour->pickup_locations) && count($tour->pickup_locations) > 0)
                                         @foreach($tour->pickup_locations as $pl)
+                                        @php
+                                            $plName = is_array($pl) ? ($pl['name'] ?? '') : (is_string($pl) ? $pl : '');
+                                        @endphp
+                                        @if(!empty($plName))
                                         <label
-                                            :class="['relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm', { 'border-amber-500 bg-amber-50/20': pickupType === '{{ $pl['name'] }}' }]"
-                                            @click="pickupType = '{{ $pl['name'] }}'"
+                                            :class="['relative flex flex-col p-6 bg-white border-2 border-gray-100 rounded-[2rem] cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-gold-500 has-[:checked]:bg-gold-50/20 group shadow-sm', { 'border-amber-500 bg-amber-50/20': pickupType === '{{ $plName }}' }]"
+                                            @click="pickupType = '{{ $plName }}'"
                                         >
-                                            <input type="radio" name="pickup_type" value="{{ $pl['name'] }}"
-                                                   :checked="pickupType === '{{ $pl['name'] }}'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
-                                            <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight mt-2">{{ __($pl['name']) }}</span>
+                                            <input type="radio" name="pickup_type" value="{{ $plName }}"
+                                                   :checked="pickupType === '{{ $plName }}'" class="absolute top-4 right-4 w-5 h-5 text-gold-600 border-gray-300 focus:ring-gold-500">
+                                            <span class="block font-black text-gray-900 text-xs uppercase tracking-widest leading-tight mt-2">{{ __($plName) }}</span>
                                             <span class="block text-[10px] text-gray-500 mt-1">{{ __('Configured pickup point') }}</span>
                                         </label>
+                                        @endif
                                         @endforeach
                                     @endif
                                     {{-- Hidden field preserved for backward compatibility --}}
