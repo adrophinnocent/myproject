@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             FourDaysManyaraNgorongoroTarangireSeeder::class,
             FourDaysSerengetiNgorongoroTourSeeder::class,
             TwoDaysArushaManyaraSeeder::class,
+            TwoDaysArushaNgorongoroSeeder::class,
             RoomTypeSeeder::class,
             TourImageSeeder::class,
             BookingSeeder::class,
