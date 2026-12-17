@@ -756,8 +756,25 @@ class TourPackageV2Controller extends Controller
     private function prepareListInput(Request $request): void
     {
         $merge = [];
-        if (is_string($request->input('languages_offered'))) {
-            $merge['languages_offered'] = $this->splitIntoList((string) $request->input('languages_offered'), '/[,;\r\n]+/');
+
+        $jsonFields = [
+            'itinerary', 'route_stops', 'accommodation_options', 'extras', 'faqs',
+            'translations', 'destinations', 'pickup_options', 'pickup_locations',
+            'child_age_brackets', 'best_time_to_go', 'seasonal_pricing',
+            'availability_dates', 'emergency_contact', 'seo_translations',
+            'seo_secondary_keywords',
+        ];
+
+        foreach ($jsonFields as $field) {
+            $val = $request->input($field);
+            if (is_string($val) && trim($val) !== '') {
+                $decoded = json_decode($val, true);
+                if (is_array($decoded)) {
+                    $merge[$field] = $decoded;
+                } else {
+                    $merge[$field] = $this->splitIntoList($val, '/[,\r\n]+/ ');
+                }
+            }
         }
 
         $listFields = [
@@ -773,14 +790,17 @@ class TourPackageV2Controller extends Controller
             'what_to_pack' => 'what_to_pack',
             'visa_and_health' => 'visa_and_health',
             'dates_not_available' => 'dates_not_available',
-            'seo_secondary_keywords' => 'seo_secondary_keywords',
         ];
 
         foreach ($listFields as $inputKey => $column) {
             $val = $request->input($inputKey);
-            if (is_string($val) && $val !== '' && ! is_array($request->input($column))) {
+            if (is_string($val) && $val !== '' && ! isset($merge[$column]) && ! is_array($request->input($column))) {
                 $merge[$column] = $this->splitIntoList($val, '/\r\n|\r|\n/');
             }
+        }
+
+        if (is_string($request->input('languages_offered'))) {
+            $merge['languages_offered'] = $this->splitIntoList((string) $request->input('languages_offered'), '/[,;\r\n]+/');
         }
 
         $activities = $request->input('activities');
@@ -788,6 +808,8 @@ class TourPackageV2Controller extends Controller
             $decoded = json_decode($activities, true);
             if (is_array($decoded)) {
                 $merge['activities'] = array_values(array_filter($decoded, fn ($v) => $v !== null && $v !== ''));
+            } else {
+                $merge['activities'] = $this->splitIntoList($activities, '/[,;\r\n]+/');
             }
         }
 
