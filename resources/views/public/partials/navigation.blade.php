@@ -15,7 +15,7 @@
         'group-tours' => ['desc' => __('Shared adventures')],
      ];
 
-     $navCategories = \App\Models\Category::where('is_active', true)->get();
+     $navCategories = \App\Models\Category::where('is_active', true)->get()->unique(fn($c) => strtolower(trim($c->name)));
 @endphp
 
 <style>
