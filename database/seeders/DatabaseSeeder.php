@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             NdutuMigrationSafariSeeder::class,
             TarangireManyaraNgorongoroMateruniTourSeeder::class,
             FourDaysManyaraNgorongoroTarangireSeeder::class,
+            FourDaysSerengetiNgorongoroTourSeeder::class,
             RoomTypeSeeder::class,
             TourImageSeeder::class,
             BookingSeeder::class,
