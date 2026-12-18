@@ -61,6 +61,12 @@ class AppServiceProvider extends ServiceProvider
                         (new \Database\Seeders\FiveDaysNyerereMikumiSeeder)->run();
                     }
                 }
+
+                if (\App\Models\Tour::where('slug', 'manyara-serengeti-ngorongoro-5-days')->doesntExist()) {
+                    if (class_exists(\Database\Seeders\FiveDaysManyaraSerengetiNgorongoroSeeder::class)) {
+                        (new \Database\Seeders\FiveDaysManyaraSerengetiNgorongoroSeeder)->run();
+                    }
+                }
             }
         } catch (\Throwable $e) {
             // Ignore during setup
