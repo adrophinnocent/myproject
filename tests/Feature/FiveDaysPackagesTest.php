@@ -12,30 +12,46 @@ class FiveDaysPackagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_five_days_safari_package_seeds_as_draft_and_is_editable(): void
+    public function test_five_days_safari_packages_seed_as_drafts_and_are_editable(): void
     {
         $this->seed(FiveDaysSeeder::class);
 
-        $tour = Tour::where('slug', 'arusha-manyara-serengeti-ngorongoro-5-days')->firstOrFail();
-        $this->assertFalse((bool) $tour->is_published, 'Must be draft per instruction');
-        $this->assertEquals('5 Days Arusha, Lake Manyara, Serengeti & Ngorongoro Safari', $tour->title);
-        $this->assertEquals(0.00, (float) $tour->price);
-        $this->assertEquals('Contact us for a quote', $tour->price_note);
-        $this->assertEquals(5, $tour->duration_days);
-        $this->assertEquals(4, $tour->duration_nights);
-        $this->assertCount(5, $tour->itinerary);
-        $this->assertCount(8, $tour->faqs);
+        // 1. Arusha, Manyara, Serengeti & Ngorongoro 5 Days
+        $tour1 = Tour::where('slug', 'arusha-manyara-serengeti-ngorongoro-5-days')->firstOrFail();
+        $this->assertFalse((bool) $tour1->is_published, 'Must be draft per instruction');
+        $this->assertEquals('5 Days Arusha, Lake Manyara, Serengeti & Ngorongoro Safari', $tour1->title);
+        $this->assertEquals(0.00, (float) $tour1->price);
+        $this->assertEquals('Contact us for a quote', $tour1->price_note);
+        $this->assertEquals(5, $tour1->duration_days);
+        $this->assertEquals(4, $tour1->duration_nights);
+        $this->assertCount(5, $tour1->itinerary);
+        $this->assertCount(8, $tour1->faqs);
 
-        // Verify Admin can open and edit the package cleanly
+        // 2. Arusha, Tarangire, Serengeti & Ngorongoro 5 Days
+        $tour2 = Tour::where('slug', 'arusha-tarangire-serengeti-ngorongoro-5-days')->firstOrFail();
+        $this->assertFalse((bool) $tour2->is_published, 'Must be draft per instruction');
+        $this->assertEquals('5 Days Arusha, Tarangire, Serengeti & Ngorongoro Crater Safari', $tour2->title);
+        $this->assertEquals(0.00, (float) $tour2->price);
+        $this->assertEquals('Contact us for a quote', $tour2->price_note);
+        $this->assertEquals(5, $tour2->duration_days);
+        $this->assertEquals(4, $tour2->duration_nights);
+        $this->assertCount(5, $tour2->itinerary);
+        $this->assertCount(8, $tour2->faqs);
+
+        // Verify Admin can open and edit both packages cleanly
         $admin = User::factory()->create(['is_admin' => true]);
 
-        $response = $this->actingAs($admin)->get(route('admin.tours.edit', $tour));
-        $response->assertOk();
-        $response->assertSee('5 Days Arusha, Lake Manyara, Serengeti &amp; Ngorongoro Safari', false);
+        $response1 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour1));
+        $response1->assertOk();
+        $response1->assertSee('5 Days Arusha, Lake Manyara, Serengeti &amp; Ngorongoro Safari', false);
+
+        $response2 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour2));
+        $response2->assertOk();
+        $response2->assertSee('5 Days Arusha, Tarangire, Serengeti &amp; Ngorongoro Crater Safari', false);
 
         // Verify Admin can save updates cleanly and redirect to List page
-        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour), [
-            'title' => '5 Days Arusha, Lake Manyara, Serengeti & Ngorongoro Safari (Updated)',
+        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour2), [
+            'title' => '5 Days Arusha, Tarangire, Serengeti & Ngorongoro Crater Safari (Updated)',
             'price' => '0',
             'duration_days' => '5',
             'save_action' => 'draft',
@@ -43,6 +59,6 @@ class FiveDaysPackagesTest extends TestCase
 
         $updateResponse->assertRedirect(route('admin.tours.index'));
         $updateResponse->assertSessionHas('success', 'Successful!');
-        $this->assertEquals('5 Days Arusha, Lake Manyara, Serengeti & Ngorongoro Safari (Updated)', $tour->fresh()->title);
+        $this->assertEquals('5 Days Arusha, Tarangire, Serengeti & Ngorongoro Crater Safari (Updated)', $tour2->fresh()->title);
     }
 }
