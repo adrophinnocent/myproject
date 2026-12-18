@@ -46,7 +46,17 @@ class TwoDaysPackagesTest extends TestCase
         $this->assertCount(5, $tour3->accommodation_options);
         $this->assertCount(8, $tour3->faqs);
 
-        // Verify Admin can open and edit all 3 packages cleanly
+        // 4. Tarangire & Ngorongoro Crater 2 Days Package
+        $tour4 = Tour::where('slug', 'tarangire-ngorongoro-2-days')->firstOrFail();
+        $this->assertFalse((bool) $tour4->is_published, 'Must be draft per instruction');
+        $this->assertEquals('2 Days Tarangire & Ngorongoro Crater Safari', $tour4->title);
+        $this->assertEquals(0.00, (float) $tour4->price);
+        $this->assertEquals('Contact us for a quote', $tour4->price_note);
+        $this->assertEquals(2, $tour4->duration_days);
+        $this->assertCount(2, $tour4->itinerary);
+        $this->assertCount(8, $tour4->faqs);
+
+        // Verify Admin can open and edit all 4 packages cleanly
         $admin = User::factory()->create(['is_admin' => true]);
 
         $response1 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour1));
@@ -61,16 +71,20 @@ class TwoDaysPackagesTest extends TestCase
         $response3->assertOk();
         $response3->assertSee('2 Days Tarangire &amp; Lake Manyara Safari', false);
 
+        $response4 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour4));
+        $response4->assertOk();
+        $response4->assertSee('2 Days Tarangire &amp; Ngorongoro Crater Safari', false);
+
         // Verify Admin can save updates cleanly and redirect to List page
-        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour3), [
-            'title' => '2 Days Tarangire & Lake Manyara Safari (Updated)',
-            'price' => '657',
+        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour4), [
+            'title' => '2 Days Tarangire & Ngorongoro Crater Safari (Updated)',
+            'price' => '0',
             'duration_days' => '2',
             'save_action' => 'draft',
         ]);
 
         $updateResponse->assertRedirect(route('admin.tours.index'));
         $updateResponse->assertSessionHas('success', 'Successful!');
-        $this->assertEquals('2 Days Tarangire & Lake Manyara Safari (Updated)', $tour3->fresh()->title);
+        $this->assertEquals('2 Days Tarangire & Ngorongoro Crater Safari (Updated)', $tour4->fresh()->title);
     }
 }
