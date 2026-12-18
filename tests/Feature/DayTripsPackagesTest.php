@@ -34,7 +34,16 @@ class DayTripsPackagesTest extends TestCase
         $this->assertCount(1, $tour2->itinerary);
         $this->assertCount(8, $tour2->faqs);
 
-        // Verify Admin can open and edit both Day Trips cleanly
+        // 3. Ngorongoro Day Trip
+        $tour3 = Tour::where('slug', 'ngorongoro-day-trip')->firstOrFail();
+        $this->assertFalse((bool) $tour3->is_published, 'Must be draft per instruction');
+        $this->assertEquals('Ngorongoro Crater Day Trip from Arusha', $tour3->title);
+        $this->assertEquals(463.00, (float) $tour3->price);
+        $this->assertEquals(1, $tour3->duration_days);
+        $this->assertCount(1, $tour3->itinerary);
+        $this->assertCount(8, $tour3->faqs);
+
+        // Verify Admin can open and edit all 3 Day Trips cleanly
         $admin = User::factory()->create(['is_admin' => true]);
 
         $response1 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour1));
@@ -45,16 +54,20 @@ class DayTripsPackagesTest extends TestCase
         $response2->assertOk();
         $response2->assertSee('Lake Manyara National Park Day Trip from Arusha', false);
 
+        $response3 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour3));
+        $response3->assertOk();
+        $response3->assertSee('Ngorongoro Crater Day Trip from Arusha', false);
+
         // Verify Admin can save updates cleanly and redirect to List page
-        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour2), [
-            'title' => 'Lake Manyara National Park Day Trip from Arusha (Updated)',
-            'price' => '260',
+        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour3), [
+            'title' => 'Ngorongoro Crater Day Trip from Arusha (Updated)',
+            'price' => '463',
             'duration_days' => '1',
             'save_action' => 'draft',
         ]);
 
         $updateResponse->assertRedirect(route('admin.tours.index'));
         $updateResponse->assertSessionHas('success', 'Successful!');
-        $this->assertEquals('Lake Manyara National Park Day Trip from Arusha (Updated)', $tour2->fresh()->title);
+        $this->assertEquals('Ngorongoro Crater Day Trip from Arusha (Updated)', $tour3->fresh()->title);
     }
 }

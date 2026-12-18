@@ -823,6 +823,7 @@ class DayTripsSeeder extends Seeder
         $this->call([
             TarangireDayTripSeeder::class,
             ManyaraDayTripSeeder::class,
+            NgorongoroDayTripSeeder::class,
         ]);
     }
 }
