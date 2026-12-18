@@ -824,6 +824,7 @@ class DayTripsSeeder extends Seeder
             TarangireDayTripSeeder::class,
             ManyaraDayTripSeeder::class,
             NgorongoroDayTripSeeder::class,
+            ArushaDayTripSeeder::class,
         ]);
     }
 }
