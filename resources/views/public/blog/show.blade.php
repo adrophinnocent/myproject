@@ -152,8 +152,7 @@
 @endsection
 
 @section('schema')
-<script type="application/ld+json">@json($blogSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
-<script type="application/ld+json">@json($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+{!! \App\Services\Seo\SchemaGenerator::renderForArticle($post) !!}
 @if($faqSchema)
 <script type="application/ld+json">@json($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 @endif

@@ -7,6 +7,7 @@ use App\Models\Destination;
 use App\Models\Faq;
 use App\Models\Safari;
 use App\Models\Tour;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class DestinationController extends Controller

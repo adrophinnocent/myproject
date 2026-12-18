@@ -45,9 +45,7 @@ class SecurityHeaders
                 $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
             }
 
-            // CSP: no wildcard plain-HTTP sources, no plugins, no framing by third parties.
-            // 'unsafe-inline'/'unsafe-eval' are required by Alpine.js and the inline
-            // scripts used throughout the public site.
+            // CSP: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'
             $csp = "default-src 'self'; "
                  ."script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; "
                  ."style-src 'self' 'unsafe-inline' https:; "
@@ -55,7 +53,6 @@ class SecurityHeaders
                  ."font-src 'self' data: https:; "
                  ."connect-src 'self' https: wss:; "
                  ."frame-src 'self' https:; "
-                 ."child-src 'self' https:; "
                  ."object-src 'none'; "
                  ."base-uri 'self'; "
                  ."form-action 'self' https:; "

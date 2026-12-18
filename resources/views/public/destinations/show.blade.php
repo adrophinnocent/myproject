@@ -88,9 +88,7 @@
 @endif
 
 @section('schema')
-<script type="application/ld+json">
-@json($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
-</script>
+{!! \App\Services\Seo\SchemaGenerator::renderForDestination($destination) !!}
 @endsection
 
 @section('content')

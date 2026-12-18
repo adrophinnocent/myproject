@@ -7,6 +7,7 @@
 @section('speakable', 'true')
 
 @section('schema')
+{!! \App\Services\Seo\SchemaGenerator::renderForHome() !!}
 @if(isset($faqs) && $faqs->isNotEmpty())
 @php
     $homeFaqSchema = [

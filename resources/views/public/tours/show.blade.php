@@ -231,16 +231,7 @@
 @section('speakable', 'true')
 
 @section('schema')
-@if($tour->schema_product ?? true)
-<script type="application/ld+json">@json($productSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
-@endif
-@if($tour->schema_tourist_trip ?? true)
-<script type="application/ld+json">@json($tripSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
-@endif
-@if($tour->schema_breadcrumb ?? true)
-<script type="application/ld+json">@json($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
-@endif
-
+{!! \App\Services\Seo\SchemaGenerator::renderForTour($tour) !!}
 @if(($tour->schema_faq ?? true) && $schemaFaqs !== [])
 <script type="application/ld+json">@json($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 @endif
