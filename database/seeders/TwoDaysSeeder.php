@@ -11,6 +11,7 @@ class TwoDaysSeeder extends Seeder
         $this->call([
             TwoDaysArushaTarangireSeeder::class,
             TwoDaysManyaraNgorongoroSeeder::class,
+            TwoDaysTarangireManyaraSeeder::class,
         ]);
     }
 }
