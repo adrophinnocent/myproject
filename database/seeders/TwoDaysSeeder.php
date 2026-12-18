@@ -13,6 +13,7 @@ class TwoDaysSeeder extends Seeder
             TwoDaysManyaraNgorongoroSeeder::class,
             TwoDaysTarangireManyaraSeeder::class,
             TwoDaysTarangireNgorongoroSeeder::class,
+            TwoDaysMikumiSeeder::class,
         ]);
     }
 }

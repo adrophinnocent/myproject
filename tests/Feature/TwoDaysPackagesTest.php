@@ -56,7 +56,17 @@ class TwoDaysPackagesTest extends TestCase
         $this->assertCount(2, $tour4->itinerary);
         $this->assertCount(8, $tour4->faqs);
 
-        // Verify Admin can open and edit all 4 packages cleanly
+        // 5. Mikumi National Park 2 Days Package
+        $tour5 = Tour::where('slug', 'mikumi-2-days')->firstOrFail();
+        $this->assertFalse((bool) $tour5->is_published, 'Must be draft per instruction');
+        $this->assertEquals('2 Days Mikumi National Park Safari', $tour5->title);
+        $this->assertEquals(0.00, (float) $tour5->price);
+        $this->assertEquals('Contact us for a quote', $tour5->price_note);
+        $this->assertEquals(2, $tour5->duration_days);
+        $this->assertCount(2, $tour5->itinerary);
+        $this->assertCount(8, $tour5->faqs);
+
+        // Verify Admin can open and edit all 5 packages cleanly
         $admin = User::factory()->create(['is_admin' => true]);
 
         $response1 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour1));
@@ -75,9 +85,13 @@ class TwoDaysPackagesTest extends TestCase
         $response4->assertOk();
         $response4->assertSee('2 Days Tarangire &amp; Ngorongoro Crater Safari', false);
 
+        $response5 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour5));
+        $response5->assertOk();
+        $response5->assertSee('2 Days Mikumi National Park Safari', false);
+
         // Verify Admin can save updates cleanly and redirect to List page
-        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour4), [
-            'title' => '2 Days Tarangire & Ngorongoro Crater Safari (Updated)',
+        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour5), [
+            'title' => '2 Days Mikumi National Park Safari (Updated)',
             'price' => '0',
             'duration_days' => '2',
             'save_action' => 'draft',
@@ -85,6 +99,6 @@ class TwoDaysPackagesTest extends TestCase
 
         $updateResponse->assertRedirect(route('admin.tours.index'));
         $updateResponse->assertSessionHas('success', 'Successful!');
-        $this->assertEquals('2 Days Tarangire & Ngorongoro Crater Safari (Updated)', $tour4->fresh()->title);
+        $this->assertEquals('2 Days Mikumi National Park Safari (Updated)', $tour5->fresh()->title);
     }
 }
