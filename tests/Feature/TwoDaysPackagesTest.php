@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Tour;
+use App\Models\User;
+use Database\Seeders\TwoDaysSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TwoDaysPackagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_two_days_safari_packages_seed_as_drafts_and_are_editable(): void
+    {
+        $this->seed(TwoDaysSeeder::class);
+
+        // 1. Arusha to Tarangire 2 Days Package
+        $tour1 = Tour::where('slug', 'arusha-tarangire-2-days')->firstOrFail();
+        $this->assertFalse((bool) $tour1->is_published, 'Must be draft per instruction');
+        $this->assertEquals('2 Days Arusha to Tarangire National Park Safari', $tour1->title);
+        $this->assertEquals(0.00, (float) $tour1->price);
+        $this->assertEquals('Contact us for a quote', $tour1->price_note);
+        $this->assertEquals(2, $tour1->duration_days);
+        $this->assertCount(2, $tour1->itinerary);
+        $this->assertCount(8, $tour1->faqs);
+
+        // 2. Lake Manyara & Ngorongoro 2 Days Package
+        $tour2 = Tour::where('slug', 'manyara-ngorongoro-2-days')->firstOrFail();
+        $this->assertFalse((bool) $tour2->is_published, 'Must be draft per instruction');
+        $this->assertEquals('2 Days Lake Manyara & Ngorongoro Crater Safari', $tour2->title);
+        $this->assertEquals(860.00, (float) $tour2->price);
+        $this->assertEquals(2, $tour2->duration_days);
+        $this->assertCount(2, $tour2->itinerary);
+        $this->assertCount(5, $tour2->accommodation_options);
+        $this->assertCount(8, $tour2->faqs);
+
+        // Verify Admin can open and edit both packages cleanly
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $response1 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour1));
+        $response1->assertOk();
+        $response1->assertSee('2 Days Arusha to Tarangire National Park Safari', false);
+
+        $response2 = $this->actingAs($admin)->get(route('admin.tours.edit', $tour2));
+        $response2->assertOk();
+        $response2->assertSee('2 Days Lake Manyara &amp; Ngorongoro Crater Safari', false);
+
+        // Verify Admin can save updates cleanly and redirect to List page
+        $updateResponse = $this->actingAs($admin)->put(route('admin.tours.update', $tour2), [
+            'title' => '2 Days Lake Manyara & Ngorongoro Crater Safari (Updated)',
+            'price' => '860',
+            'duration_days' => '2',
+            'save_action' => 'draft',
+        ]);
+
+        $updateResponse->assertRedirect(route('admin.tours.index'));
+        $updateResponse->assertSessionHas('success', 'Successful!');
+        $this->assertEquals('2 Days Lake Manyara & Ngorongoro Crater Safari (Updated)', $tour2->fresh()->title);
+    }
+}
