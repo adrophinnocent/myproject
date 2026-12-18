@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             FourDaysTarangireManyaraNgorongoroMateruniSeeder::class,
             TwoDaysManyaraNgorongoroSeeder::class,
             FiveDaysTarangireSerengetiNgorongoroManyaraSeeder::class,
+            FiveDaysNyerereMikumiUdzungwaSeeder::class,
             TarangireManyaraNgorongoroMateruniTourSeeder::class,
             FourDaysManyaraNgorongoroTarangireSeeder::class,
             FourDaysSerengetiNgorongoroTourSeeder::class,

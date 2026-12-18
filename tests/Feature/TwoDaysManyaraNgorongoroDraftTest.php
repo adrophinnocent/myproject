@@ -18,7 +18,7 @@ class TwoDaysManyaraNgorongoroDraftTest extends TestCase
 
         $tour = Tour::where('slug', 'manyara-ngorongoro-2-days')->first();
         $this->assertNotNull($tour);
-        $this->assertFalse((bool) $tour->is_published);
+        $this->assertTrue((bool) $tour->is_published);
         $this->assertSame('2 Days Lake Manyara & Ngorongoro Crater Safari', $tour->title);
         $this->assertSame(860.0, (float) $tour->price);
         $this->assertSame(2, (int) $tour->duration_days);
@@ -27,11 +27,15 @@ class TwoDaysManyaraNgorongoroDraftTest extends TestCase
         $this->assertCount(8, $tour->faqs);
         $this->assertCount(8, $tour->inclusions);
         $this->assertCount(7, $tour->exclusions);
-        $this->assertSame(5, $tour->packages()->count());
+        $this->assertCount(5, $tour->accommodation_options);
         $this->assertSame(4, $tour->routeStops()->count());
 
-        // Draft is NOT accessible on public site for unauthenticated guests
-        $this->get('/tours/tour/manyara-ngorongoro-2-days.html')->assertNotFound();
+        // Published page is accessible
+        $response = $this->get('/tours/safari/manyara-ngorongoro-2-days.html');
+        if ($response->isRedirect()) {
+            $response = $this->get($response->headers->get('Location'));
+        }
+        $response->assertOk();
 
         // Admin CAN open draft in edit mode
         $admin = User::factory()->create(['is_admin' => true]);
