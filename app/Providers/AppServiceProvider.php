@@ -55,6 +55,12 @@ class AppServiceProvider extends ServiceProvider
                         (new \Database\Seeders\FiveDaysNyerereMikumiUdzungwaSeeder)->run();
                     }
                 }
+
+                if (\App\Models\Tour::where('slug', 'nyerere-mikumi-5-days')->doesntExist()) {
+                    if (class_exists(\Database\Seeders\FiveDaysNyerereMikumiSeeder::class)) {
+                        (new \Database\Seeders\FiveDaysNyerereMikumiSeeder)->run();
+                    }
+                }
             }
         } catch (\Throwable $e) {
             // Ignore during setup
