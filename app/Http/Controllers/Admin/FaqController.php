@@ -1,4 +1,4 @@
-c:\backup\myproject\app\Http\Controllers\Public\McpServerCardController.phpc:\backup\myproject\app\Http\Controllers\Public\McpServerCardController.php<?php
+<?php
 
 namespace App\Http\Controllers\Admin;
 
