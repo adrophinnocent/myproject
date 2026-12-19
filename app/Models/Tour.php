@@ -283,20 +283,39 @@ class Tour extends Model
     {
         if (! empty($this->featured_image)) {
             $img = trim((string) $this->featured_image);
-            if (str_contains($img, 'unsplash.com')) {
-                return asset('images/banners/hero_fallback.webp');
-            }
-            if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
-                return $img;
-            }
-            if (str_starts_with($img, '/storage/')) {
-                return asset(ltrim($img, '/'));
-            }
-            if (str_starts_with($img, 'storage/')) {
-                return asset($img);
-            }
+            if (! str_contains($img, 'unsplash.com')) {
+                if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
+                    return $img;
+                }
+                if (str_starts_with($img, '/storage/')) {
+                    return asset(ltrim($img, '/'));
+                }
+                if (str_starts_with($img, 'storage/')) {
+                    return asset($img);
+                }
 
-            return Storage::disk('public')->url($img);
+                return Storage::disk('public')->url($img);
+            }
+        }
+
+        // Smart category & destination fallbacks so tours without custom uploads don't all show the same lion photo
+        $title = strtolower((string) ($this->title ?? $this->name ?? ''));
+        $slug = strtolower((string) ($this->slug ?? ''));
+
+        if (str_contains($title, 'kilimanjaro') || str_contains($slug, 'kilimanjaro') || str_contains($title, 'machame') || str_contains($title, 'mandara')) {
+            return asset('images/kilimanjaro/kili-1.webp');
+        }
+        if (str_contains($title, 'elephant') || str_contains($title, 'tarangire') || str_contains($slug, 'tarangire')) {
+            return asset('images/big-five/elephant.webp');
+        }
+        if (str_contains($title, 'rhino') || str_contains($title, 'ngorongoro') || str_contains($slug, 'ngorongoro')) {
+            return asset('images/big-five/rhino.webp');
+        }
+        if (str_contains($title, 'leopard') || str_contains($title, 'ndutu') || str_contains($slug, 'ndutu')) {
+            return asset('images/big-five/leopard.webp');
+        }
+        if (str_contains($title, 'waterfall') || str_contains($title, 'materuni') || str_contains($title, 'chemka') || str_contains($title, 'marangu') || str_contains($title, 'chala')) {
+            return asset('images/big-five/buffalo.webp');
         }
 
         return asset('images/banners/hero_fallback.webp');
