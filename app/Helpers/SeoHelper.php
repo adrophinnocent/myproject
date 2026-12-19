@@ -248,10 +248,10 @@ class SeoHelper
      * Build a unique, useful description. Short content is completed with one
      * subject-specific sentence instead of repeating generic filler.
      */
-    public static function contentDescription(?string $description, string $completion, int $min = 100, int $max = 158): string
+    public static function contentDescription(?string $description, string $completion = '', int $min = 100, int $max = 155): string
     {
         $text = trim(strip_tags((string) $description));
-        if (mb_strlen($text) < $min) {
+        if ($completion !== '' && mb_strlen($text) < $min) {
             $separator = $text === '' || str_ends_with($text, '.') ? ' ' : '. ';
             $text = $text.$separator.trim($completion);
         }
