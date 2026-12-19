@@ -280,7 +280,7 @@
 
                         <div>
                             <label class="{{ $labelClass }}" for="category_id">Primary Category <span class="text-rose-300">*</span></label>
-                            <select id="category_id" name="category_id" class="{{ $inputClass }}" required>
+                            <select id="category_id" name="category_id" class="{{ $inputClass }}">
                                 <option value="">Select Category</option>
                                 @foreach($categories as $cat)
                                     <option value="{{ $cat->id }}" @selected((string) old('category_id', $tour?->category_id) === (string) $cat->id)>{{ $cat->name }}</option>
@@ -291,7 +291,7 @@
 
                         <div>
                             <label class="{{ $labelClass }}" for="tour_type_enum">Tour Type <span class="text-rose-300">*</span></label>
-                            <select id="tour_type_enum" name="tour_type_enum" class="{{ $inputClass }}" required>
+                            <select id="tour_type_enum" name="tour_type_enum" class="{{ $inputClass }}">
                                 <option value="">Select Tour Type</option>
                                 @foreach($tourTypes as $key => $label)
                                     <option value="{{ $key }}" @selected(old('tour_type_enum', $tour?->tour_type_enum) === $key)>{{ $label }}</option>
@@ -404,7 +404,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                             <label class="{{ $labelClass }}" for="destination_id">Primary Destination <span class="text-rose-300">*</span></label>
-                            <select id="destination_id" name="destination_id" class="{{ $inputClass }}" required>
+                            <select id="destination_id" name="destination_id" class="{{ $inputClass }}">
                                 <option value="">Select Destination</option>
                                 @foreach($destinations as $dest)
                                     <option value="{{ $dest->id }}" @selected((string) old('destination_id', $tour?->destination_id) === (string) $dest->id)>{{ $dest->name }}</option>
@@ -510,7 +510,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                             <label class="{{ $labelClass }}" for="difficulty">Difficulty <span class="text-rose-300">*</span></label>
-                            <select id="difficulty" name="difficulty" class="{{ $inputClass }}" required>
+                            <select id="difficulty" name="difficulty" class="{{ $inputClass }}">
                                 <option value="">Select Difficulty</option>
                                 @foreach($difficultyOptions as $key => $label)
                                     <option value="{{ $key }}" @selected(old('difficulty', $tour?->difficulty) === $key)>{{ $label }}</option>
@@ -815,7 +815,7 @@
                                 <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
                                     <div class="md:col-span-4">
                                         <label class="{{ $labelClass }}">Pin Title *</label>
-                                        <input type="text" :name="'route_stops['+index+'][title]'" x-model="stop.title" required maxlength="255" class="{{ $inputClass }}">
+                                        <input type="text" :name="'route_stops['+index+'][title]'" x-model="stop.title" maxlength="255" class="{{ $inputClass }}">
                                     </div>
                                     <div class="md:col-span-2">
                                         <label class="{{ $labelClass }}">Day #</label>
@@ -1844,15 +1844,12 @@
         </div>
     </div>
 
-    {{-- Hidden save_action field ensuring draft vs publish state is always transmitted --}}
-    <input type="hidden" name="save_action" id="tour_save_action" value="draft">
-
     {{-- Form Actions (Save Draft / Publish) --}}
     <div class="flex flex-col sm:flex-row gap-3 justify-end pt-4 border-t border-white/10">
-        <button type="submit" name="save_action" value="draft" @click="document.getElementById('tour_save_action').value = 'draft'" class="px-6 py-3 rounded-xl border border-white/15 text-slate-300 hover:text-white hover:border-amber-400/50 text-sm font-bold min-h-[44px]">
+        <button type="submit" name="save_action" value="draft" @click="document.getElementById('tour-save-action').value = 'draft'" class="px-6 py-3 rounded-xl border border-white/15 text-slate-300 hover:text-white hover:border-amber-400/50 text-sm font-bold min-h-[44px]" formnovalidate>
             Save Draft
         </button>
-        <button type="submit" name="save_action" value="publish" @click="document.getElementById('tour_save_action').value = 'publish'; if (!validatePublish()) { $event.preventDefault(); }" class="btn-gold px-6 py-3 rounded-xl text-sm font-black uppercase tracking-wider min-h-[44px] flex items-center justify-center">
+        <button type="submit" name="save_action" value="publish" @click="document.getElementById('tour-save-action').value = 'publish'; if (!validatePublish()) { $event.preventDefault(); }" class="btn-gold px-6 py-3 rounded-xl text-sm font-black uppercase tracking-wider min-h-[44px] flex items-center justify-center">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
             Publish Tour
         </button>
@@ -2146,9 +2143,12 @@ function tourEditor(initialData) {
             const form = this.$el.closest('form') || this.$el;
             const required = [
                 { tab: 'basic', selector: 'input[name="title"]', label: 'Tour Title' },
+                { tab: 'basic', selector: 'select[name="category_id"]', label: 'Category' },
                 { tab: 'basic', selector: 'select[name="tour_type_enum"]', label: 'Tour Type' },
                 { tab: 'pricing', selector: 'input[name="price"]', label: 'From Price' },
+                { tab: 'destination', selector: 'select[name="destination_id"]', label: 'Destination' },
                 { tab: 'duration', selector: 'input[name="duration_days"]', label: 'Duration (Days)' },
+                { tab: 'experience', selector: 'select[name="difficulty"]', label: 'Difficulty' },
             ];
 
             for (const req of required) {

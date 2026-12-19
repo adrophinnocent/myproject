@@ -73,7 +73,7 @@
         </div>
         @endif
 
-        <form action="{{ route('custom-safari.store') }}" method="POST" class="bg-white rounded-3xl p-6 md:p-10 border border-slate-200/80 shadow-xl space-y-10">
+        <form action="{{ route('custom-safari.store') }}" method="POST" class="bg-white rounded-3xl p-6 md:p-10 border border-slate-200/80 shadow-xl space-y-10" toolname="requestCustomSafari" tooldescription="Submit a custom tailor-made Tanzania safari request.">
             @csrf
 
             {{-- SECTION 1: PERSONAL INFORMATION --}}

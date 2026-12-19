@@ -174,7 +174,7 @@
                     <a href="{{ route('tours.index') }}" class="text-xs font-bold text-amber-800 hover:underline inline-flex items-center min-h-[44px]">{{ __('Clear All') }}</a>
                 </div>
 
-                <form method="GET" action="{{ route('tours.index') }}" id="filter-form" class="filter-form-grid">
+                <form method="GET" action="{{ route('tours.index') }}" id="filter-form" class="filter-form-grid" toolname="searchTours" tooldescription="Search Tanzania safari packages by destination, duration, category or keyword.">
 
                     {{-- 1. Search (Full Width) --}}
                     <div class="col-span-2">

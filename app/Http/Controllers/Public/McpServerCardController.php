@@ -43,9 +43,12 @@ class McpServerCardController extends Controller
                 ['uri' => $site.'/contact', 'name' => 'Contact', 'description' => 'Contact details, phone and email for Twina Safaris.'],
             ],
             'tools' => [
-                ['name' => 'search_tours', 'description' => 'Search safari packages by destination, duration or price.'],
+                ['name' => 'searchTours', 'description' => 'Search for Tanzania safaris, Kilimanjaro treks, and Zanzibar holidays.'],
+                ['name' => 'contactSupport', 'description' => 'Send a message to Twina Safaris support team for general inquiries or safari questions.'],
+                ['name' => 'planSafariTrip', 'description' => 'Submit a comprehensive trip planning request for a Tanzania safari.'],
+                ['name' => 'requestCustomSafari', 'description' => 'Submit a custom tailor-made Tanzania safari request.'],
+                ['name' => 'openCustomSafariPlanner', 'description' => 'Navigate to the bespoke safari planner where users can design their own Tanzania itinerary.'],
                 ['name' => 'get_tour_details', 'description' => 'Fetch full itinerary, inclusions and pricing for a specific tour.'],
-                ['name' => 'request_callback', 'description' => 'Submit a customer inquiry for a specific safari tour.'],
             ],
         ];
 

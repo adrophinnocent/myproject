@@ -651,6 +651,124 @@
     }
     </script>
 
+    {{-- WebMCP (Web Model Context Protocol) In-Browser Agent Registration --}}
+    <script>
+    (function () {
+        function registerWebMcpTools() {
+            const tools = [
+                {
+                    name: "searchTours",
+                    description: "Search Tanzania safari packages, Kilimanjaro treks, and Zanzibar holidays by destination, duration, category, or keyword query.",
+                    inputSchema: {
+                        type: "object",
+                        properties: {
+                            destination: { type: "string", description: "Destination slug or name (e.g. serengeti, ngorongoro, kilimanjaro, zanzibar)" },
+                            duration: { type: "string", description: "Trip duration range (e.g. 1-3, 4-7, 8-14, 15+)" },
+                            category: { type: "string", description: "Category slug (e.g. safari, kilimanjaro, zanzibar, day-trips)" },
+                            search: { type: "string", description: "Search keyword" }
+                        }
+                    },
+                    execute: async function (args) {
+                        const params = new URLSearchParams();
+                        if (args && args.destination) params.set('destination', args.destination);
+                        if (args && args.duration) params.set('duration', args.duration);
+                        if (args && args.category) params.set('category', args.category);
+                        if (args && args.search) params.set('search', args.search);
+
+                        const targetUrl = '/tours?' + params.toString();
+                        if (typeof window !== 'undefined') {
+                            window.location.href = targetUrl;
+                        }
+                        return { status: "success", url: targetUrl };
+                    }
+                },
+                {
+                    name: "requestCustomSafari",
+                    description: "Submit a custom tailor-made Tanzania safari request to Twina Safaris travel experts.",
+                    inputSchema: {
+                        type: "object",
+                        properties: {
+                            name: { type: "string", description: "Traveler full name" },
+                            email: { type: "string", description: "Traveler email address" },
+                            destination: { type: "string", description: "Primary destination interest" },
+                            duration_days: { type: "number", description: "Number of days" },
+                            adults: { type: "number", description: "Number of adult travelers" },
+                            notes: { type: "string", description: "Special requests or safari preferences" }
+                        },
+                        required: ["name", "email"]
+                    },
+                    execute: async function (args) {
+                        const targetUrl = '/custom-safari';
+                        if (typeof window !== 'undefined') {
+                            window.location.href = targetUrl;
+                        }
+                        return { status: "navigated", url: targetUrl };
+                    }
+                },
+                {
+                    name: "getTourDetails",
+                    description: "View detailed itinerary, inclusions, exclusions, and pricing for a specific safari package.",
+                    inputSchema: {
+                        type: "object",
+                        properties: {
+                            tour_slug: { type: "string", description: "The slug of the tour (e.g. 4-days-ndutu-migration-safari)" }
+                        },
+                        required: ["tour_slug"]
+                    },
+                    execute: async function (args) {
+                        const targetUrl = '/tours/tour/' + (args ? args.tour_slug : '') + '.html';
+                        if (typeof window !== 'undefined') {
+                            window.location.href = targetUrl;
+                        }
+                        return { status: "navigated", url: targetUrl };
+                    }
+                }
+            ];
+
+            if (typeof navigator !== 'undefined' && navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
+                tools.forEach(function (tool) {
+                    try {
+                        navigator.modelContext.registerTool(tool);
+                    } catch (e) {
+                        console.warn('WebMCP registerTool warning:', e);
+                    }
+                });
+            }
+
+            if (typeof window !== 'undefined') {
+                window.WebMCP = window.WebMCP || { tools: tools };
+                if (typeof navigator !== 'undefined' && !navigator.modelContext) {
+                    try {
+                        Object.defineProperty(navigator, 'modelContext', {
+                            value: {
+                                registerTool: function (tool) {
+                                    window.WebMCP.tools.push(tool);
+                                },
+                                getRegisteredTools: function () {
+                                    return window.WebMCP.tools;
+                                }
+                            },
+                            writable: true,
+                            configurable: true
+                        });
+                        tools.forEach(function (tool) {
+                            navigator.modelContext.registerTool(tool);
+                        });
+                    } catch (e) {
+                        // ignore edge cases
+                    }
+                }
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', registerWebMcpTools);
+        } else {
+            registerWebMcpTools();
+        }
+    })();
+    </script>
+
     {{-- Custom Footer Scripts --}}
     {!! \App\Models\Setting::get('footer_scripts') !!}
 

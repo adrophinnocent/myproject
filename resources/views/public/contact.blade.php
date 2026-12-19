@@ -55,7 +55,7 @@
                 </div>
                 @endif
 
-                <form method="POST" action="{{ route('contact.send') }}" onsubmit="if(typeof trackContactSubmission==='function') trackContactSubmission('Contact Page');" class="space-y-6">
+                <form method="POST" action="{{ route('contact.send') }}" onsubmit="if(typeof trackContactSubmission==='function') trackContactSubmission('Contact Page');" class="space-y-6" toolname="contactSupport" tooldescription="Send a message to Twina Safaris support team for general inquiries or safari questions.">
                     @csrf
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>

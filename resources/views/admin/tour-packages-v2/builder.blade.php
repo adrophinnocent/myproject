@@ -194,7 +194,7 @@
         @if($tour?->exists)
             @method('PUT')
         @endif
-        <input type="hidden" name="_submission_token" value="{{ old('_submission_token', (string) \Illuminate\Support\Str::uuid()) }}">
+        <input type="hidden" name="_submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
         <input type="hidden" name="_section" id="current-section" value="{{ $initialSection }}">
         <input type="hidden" name="save_action" id="save-action" value="draft">
 
@@ -345,8 +345,8 @@
                 @if($tour?->exists)
                     <a href="{{ route('admin.tour-packages-v2.preview', $tour) }}" target="_blank" rel="noopener" class="rounded-xl border border-white/15 px-4 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/5">Preview</a>
                 @endif
-                <button type="submit" name="save_action" value="draft" data-save-action="draft" class="rounded-xl border border-white/20 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-slate-100 hover:bg-white/5">Save Draft</button>
-                <button type="submit" name="save_action" value="publish" data-save-action="publish" class="rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-[#071a13] hover:bg-amber-400">Publish</button>
+                <button type="submit" data-save-action="draft" class="rounded-xl border border-white/20 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-slate-100 hover:bg-white/5" formnovalidate>Save Draft</button>
+                <button type="submit" data-save-action="publish" class="rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-[#071a13] hover:bg-amber-400">Publish</button>
             </div>
         </div>
     </form>
@@ -391,18 +391,22 @@
     });
     form.querySelectorAll('[data-save-action]').forEach((button) => {
         button.addEventListener('click', () => {
-            actionInput.value = button.dataset.saveAction;
+            if (actionInput) actionInput.value = button.dataset.saveAction;
         });
     });
-    form.addEventListener('submit', (event) => {
-        if (form.dataset.submitting === 'true') {
-            event.preventDefault();
-            return;
-        }
+
+    form.addEventListener('submit', () => {
+        if (form.dataset.submitting === 'true') return;
         form.dataset.submitting = 'true';
-        form.querySelectorAll('[data-save-action]').forEach((button) => {
-            button.disabled = true;
-            button.textContent = button.dataset.saveAction === 'publish' ? 'Publishing…' : 'Saving…';
+        
+        // Update button UI without blocking
+        const buttons = form.querySelectorAll('[data-save-action]');
+        buttons.forEach(btn => {
+            btn.style.opacity = '0.5';
+            btn.style.pointerEvents = 'none';
+            if (btn.dataset.saveAction === actionInput.value) {
+                btn.textContent = btn.dataset.saveAction === 'publish' ? 'Publishing...' : 'Saving...';
+            }
         });
     });
 

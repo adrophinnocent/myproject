@@ -15,7 +15,7 @@
         </div>
     @endif
 
-    <form action="{{ route('trip-plan.store') }}" method="POST" class="bg-white rounded-2xl shadow-lg border border-gray-100 p-8">
+    <form action="{{ route('trip-plan.store') }}" method="POST" class="bg-white rounded-2xl shadow-lg border border-gray-100 p-8" toolname="planSafariTrip" tooldescription="Submit a comprehensive trip planning request for a Tanzania safari, including preferred destinations, travel style, and budget.">
         @csrf
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">

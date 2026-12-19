@@ -11,6 +11,7 @@ class FiveDaysSeeder extends Seeder
         $this->call([
             FiveDaysArushaManyaraSerengetiNgorongoroSeeder::class,
             FiveDaysArushaTarangireSerengetiNgorongoroSeeder::class,
+            FiveDaysTarangireSerengetiNgorongoroManyaraSeeder::class,
         ]);
     }
 }

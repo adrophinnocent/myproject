@@ -176,7 +176,7 @@
     <div class="relative z-50 w-full max-w-6xl mx-auto text-center pb-12 md:pb-20 px-4 mt-auto">
         <div class="max-w-5xl mx-auto mb-10">
             <div class="bg-black/50 backdrop-blur-3xl rounded-[2rem] md:rounded-full p-3 md:p-1.5 border-2 border-white/20 shadow-[0_20px_50px_-12px_rgba(212,175,55,0.4)]">
-                <form action="{{ route('tours.index') }}" method="GET" class="flex flex-col md:flex-row gap-3 md:gap-0">
+                <form action="{{ route('tours.index') }}" method="GET" class="flex flex-col md:flex-row gap-3 md:gap-0" toolname="searchTours" tooldescription="Search Tanzania safari packages by destination, duration, category or keyword.">
                     <div class="relative flex-1">
                         <select name="destination" aria-label="{{ __('Choose a destination') }}" class="w-full bg-white/10 md:bg-transparent border-0 md:border-r border-white/10 rounded-2xl md:rounded-none px-6 py-4 text-white text-sm font-bold focus:ring-0 appearance-none cursor-pointer">
                             <option value="" class="text-gray-900">{{ __('Where to?') }}</option>

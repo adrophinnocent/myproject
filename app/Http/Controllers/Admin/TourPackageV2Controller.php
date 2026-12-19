@@ -289,11 +289,14 @@ class TourPackageV2Controller extends Controller
     {
         try {
             $token = is_string($request->input('_submission_token')) ? trim($request->input('_submission_token')) : '';
+            $saveAction = $request->input('save_action', 'draft');
+            
             if ($token === '') {
                 return $this->handleUpdate($request, $tour);
             }
 
-            $lockKey = 'v2-package-update:'.$tour->id.':'.hash('sha256', $token);
+            // Include saveAction in the lock key to allow switching between draft/publish
+            $lockKey = 'v2-package-update:'.$tour->id.':'.hash('sha256', $token . ':' . $saveAction);
             $doneKey = $lockKey.':done';
 
             try {
@@ -326,11 +329,16 @@ class TourPackageV2Controller extends Controller
         } catch (ValidationException|HttpExceptionInterface $e) {
             throw $e;
         } catch (\Throwable $e) {
-            Log::error('V2 Package update failed: '.$e->getMessage(), ['exception' => $e, 'tour' => $tour->slug]);
+            Log::error('V2 Package update failed: '.$e->getMessage(), [
+                'exception' => $e, 
+                'tour' => $tour->slug,
+                'line' => $e->getLine(),
+                'file' => $e->getFile()
+            ]);
 
             return back()
                 ->withInput()
-                ->withErrors(['save' => 'The package could not be updated. Please review the form and try again.']);
+                ->withErrors(['save' => 'The package could not be updated: ' . $e->getMessage()]);
         }
     }
 
@@ -1002,9 +1010,9 @@ class TourPackageV2Controller extends Controller
             if ($fields === []) continue;
 
             if (trim((string) ($fields['title'] ?? '')) === '') {
-                throw ValidationException::withMessages([
-                    'translations.'.$locale.'.title' => __('A translated title is required when other translation content is provided.'),
-                ]);
+                // If title is missing from manual input, fallback to tour title or skip if truly empty
+                if (empty($fields['description']) && empty($fields['itinerary'])) continue;
+                $fields['title'] = $tour->title;
             }
 
             $fields['manually_edited'] = true;
