@@ -1,7 +1,7 @@
 @extends('public.layouts.app')
 
 @section('title', 'About Us - Twina Safaris')
-@section('meta_description', 'Meet Twina Safaris, a Tanzania-based team creating tailor-made Serengeti safaris, Kilimanjaro treks and Zanzibar holidays with expert local guides.')
+@section('meta_description', 'Meet Twina Safaris, a Moshi, Kilimanjaro-based team creating tailor-made Serengeti safaris, Kilimanjaro treks and Zanzibar holidays with expert local guides.')
 
 @section('speakable', 'true')
 
@@ -52,7 +52,7 @@
                 </div>
                 <div class="space-y-6 text-gray-700 text-lg leading-relaxed font-light">
                     <p>
-                        {{ __('Twina Safaris was founded with a simple mission: to share the beauty, wildlife and culture of Tanzania with travelers from around the world. What started as a passion for adventure and nature has grown into a Tanzania-based safari company creating tailor-made travel experiences.') }}
+                        {{ __('Twina Safaris was founded with a simple mission: to share the beauty, wildlife and culture of Tanzania with travelers from around the world. Based in Moshi, Kilimanjaro, our team creates tailor-made travel experiences.') }}
                     </p>
                     <p>
                         {{ __('From the endless plains of the Serengeti to the majestic peak of Mount Kilimanjaro and the pristine beaches of Zanzibar, we believe every journey should be more than just a trip—it should be a life-changing experience. Our team combines local knowledge, professional expertise, and genuine hospitality to ensure that every guest discovers the true spirit of Africa.') }}
